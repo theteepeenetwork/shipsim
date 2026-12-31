@@ -1,6 +1,6 @@
 # Handoff: where things stand
 
-31 December 2026. For anybody, or any coding agent, picking this up. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
+31 December 2026. For ChatGPT, which reviews the design, and Claude, which builds it. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
 
 ## What is built
 
@@ -61,7 +61,18 @@ The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is t
 
 ## Working together
 
-- Work on a branch and open a pull request into `main`. The owner merges.
-- One coherent change to a commit. Say in the pull request what you tested and what you did not.
-- Change a test only when the rule it checks was meant to change, and list each one.
+**ChatGPT critiques the design and changes no code. Claude builds. The owner decides what is taken up, and merges.**
+
+For a critique:
+
+- Judge the running game: the newest pictures are in [shots/liner](shots/liner). Older folders in `shots` show earlier versions.
+- Put it in a GitHub issue, one for each round, most important first.
+- For each point: which picture and where in it, what is wrong, what it should look like instead, and which line of the brief it serves.
+- Say what works too, so that it is not lost.
+- Keep to the milestone in hand. Leave ideas for later ones in a list at the end.
+
+For the build:
+
+- Work on a branch, one coherent change to a commit, and answer each point with a new picture from the same camera.
+- Say what was tested and what was not. Change a test only when the rule it checks was meant to change, and list each one.
 - Update this file when something here stops being true.
