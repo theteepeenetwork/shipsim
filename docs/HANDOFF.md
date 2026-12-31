@@ -9,18 +9,18 @@
 - **Every deck is there from the first day**: 3, 4 and 5 of them. The lowest is open. The rest are closed, with blinds down, dust sheets and a rope across the doorways, until the player pays to open them, in port, in order. Opening one changes nothing about her shape.
 - Two ways to look at her. On a deck, everything above it is lifted off from bow to stern. From outside (the Ship button, or F) nothing is cut away. A closed deck can be looked at too.
 - Rooms of any shape up to 8 by 8, with a door and furniture the player chooses, or a standard room for one click.
-- **Milestone 1 of the redesign, a prototype for the owner to judge:** this ship, on the branch `narrow`. Pictures are in [shots/decks](shots/decks). The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 1 of the redesign, the ship approved, the rest still to do:** she is on the branch `narrow`, which the owner has yet to merge. Pictures are in [shots/decks](shots/decks). The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
 - The look is 3D, made entirely in code. Any outside art must be CC0 and listed in `CREDITS.md`. Never trace or copy the reference pictures.
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
+- The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
 ## Not decided: ask the owner
 
-1. **Whether the 14 by 70 ship replaces the 20-wide one.** It answers the first two points of design review round 1.
-2. **Whether an open deck should cost something to run.** See below: today opening one is a single payment.
+1. **Whether an open deck should cost something to run.** See below: today opening one is a single payment.
 
 ## Answer to the proposal on decks, ship classes and dry dock (31 December)
 
