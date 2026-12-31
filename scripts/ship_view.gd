@@ -176,6 +176,7 @@ func launch() -> void:
 	whole = true
 	fresh = false
 	launched = 0.0
+	before = []
 	if not g.autotest:      # from outside while the streamers fall
 		g.outside = true
 		reveal = true
@@ -185,8 +186,36 @@ func launch() -> void:
 
 func step_back() -> void:
 	# All of her from outside with nothing cut away, or back to the deck being worked on.
-	g.outside = not (g.outside and whole)
+	if g.outside and whole:
+		g.outside = false
+		whole = before.is_empty() or before[2]
+		glide = [] if whole else [before[0], before[1]]
+		before = []
+		return
+	if not g.outside:
+		before = [iso.zoom, iso.origin, whole]
+	g.outside = true
 	whole = true
+
+
+var before := []               # [zoom, origin, whole] from when she was last looked at from outside
+
+
+func open_in() -> void:
+	# Where a game begins: close enough to see faces, on the stretch of deck where there is something, or will be first.
+	var mid := 13.0
+	if not g.rooms.is_empty():
+		mid = 0.0
+		for r in g.rooms:
+			mid += r.rect.get_center().x / g.rooms.size()
+	var r: Rect2 = g.room_px(Rect2i(int(clampf(mid, 11.0, g.hull_w - 11.0)) - 11, 0, 22, g.GH))
+	var box: Vector2 = iso.bounds(r, 0.6).size / iso.zoom
+	var area: Rect2 = window_area()
+	whole = false
+	fresh = false
+	glide = []
+	iso.zoom = clampf(minf(area.size.x / box.x, area.size.y / box.y), float(fit()[0]), 44.0)
+	iso.origin = area.get_center() + iso.origin - iso.to_view(r.get_center(), 0.3)
 
 
 func draw_launch(ci: CanvasItem) -> void:
@@ -692,7 +721,13 @@ func ghosts(ci: CanvasItem) -> void:
 	if g.draft.on() and (g.draft.stage != "shape" or g.draft.dragged()):
 		draw_draft(ci, g.draft)
 	elif (tool == "stairs" or tool == "lift") and g.is_deck(hover):
-		wash(ci, g.tile_rect(hover), not (g.levels.flight(hover) if tool == "stairs" else g.levels.shaft(hover)).is_empty())
+		for x in Ships.WELLS:      # everywhere one could go, and the one a click would take
+			for row in Ships.WELL_ROWS:
+				var w := Vector2i(x, row + g.view_deck * g.DECK_OFF)
+				if not (g.levels.flight(w) if tool == "stairs" else g.levels.shaft(w)).is_empty():
+					RoomArt.box(ci, on_screen(g.tile_rect(w)).grow(2.0), Color(BRASS, 0.18 + 0.12 * sin(t * 5.0)), 6, BRASS, 2)
+		var to: Vector2i = g.levels.near_well(tool, hover)
+		wash(ci, g.tile_rect(to), not (g.levels.flight(to) if tool == "stairs" else g.levels.shaft(to)).is_empty())
 	elif tool == "bulldoze" and g.stairs.has(hover):
 		wash(ci, g.tile_rect(hover), false)
 	elif (tool == "wall" or tool == "carpet") and g.is_deck(hover):

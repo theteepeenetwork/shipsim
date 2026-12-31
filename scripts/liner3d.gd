@@ -164,6 +164,8 @@ static func hull(k: Kit, aft: float, paint: Array, boats: int) -> void:
 		hung.append(clampi(int((i + 0.5) * n / boats), 0, n - 1))
 	for i in n + 1:
 		k.box(Vector3(x0 + i * bay, lo, B + 0.16), Vector3(0.22, hi - lo, 0.2), WHITE, 0.03)
+		if i % 3 == 1:
+			muster(k, Vector3(x0 + i * bay, lo + 0.62, B + 0.29))
 		if i < n:
 			var c: float = x0 + (i + 0.5) * bay
 			for w in [-1.6, 0.0, 1.6]:
@@ -190,6 +192,28 @@ static func hull(k: Kit, aft: float, paint: Array, boats: int) -> void:
 	for z in [1.7, 3.0, B - 3.0, B - 1.7]:
 		k.box(Vector3(edge(0.0, -1.0).x - 0.02, -1.32, z), Vector3(0.14, 0.62, 0.98), CREASE, 0.05)
 		k.box(Vector3(edge(0.0, -1.0).x - 0.05, -1.25, z), Vector3(0.14, 0.48, 0.82), GLASS, 0.03)
+
+
+static func muster(k: Kit, at: Vector3) -> void:
+	# The green board over a muster station: somebody, and arrows in from both sides.
+	k.box(at, Vector3(0.62, 0.5, 0.05), "1f9d63", 0.02)
+	k.ball(at + Vector3(0, 0.38, 0.03), Vector3(0.06, 0.06, 0.02), "ffffff")
+	k.box(at + Vector3(0, 0.12, 0.03), Vector3(0.12, 0.2, 0.02), "ffffff", 0.0)
+	for s in [-1.0, 1.0]:
+		k.box(at + Vector3(s * 0.2, 0.2, 0.03), Vector3(0.12, 0.06, 0.02), "ffffff", 0.0)
+
+
+static func vents(k: Kit, x: float, y: float) -> void:
+	# On the roof abaft the top house: a cowl at either side, and a louvred box over each pair of stairwells.
+	for z in [C - 4.6, C + 4.6]:
+		k.post(Vector3(x, y, z), 0.24, 0.26, 0.75, WHITE)
+		k.ball(Vector3(x - 0.1, y + 0.85, z), Vector3(0.36, 0.34, 0.34), WHITE)
+		k.ball(Vector3(x - 0.3, y + 0.86, z), Vector3(0.18, 0.24, 0.24), DARK)
+	for z in [C - 2.4, C + 2.4]:
+		k.box(Vector3(x, y, z), Vector3(1.5, 0.6, 1.3), WHITE, 0.06)
+		for i in 3:
+			k.box(Vector3(x, y + 0.14 + i * 0.14, z + 0.66), Vector3(1.2, 0.05, 0.04), STEEL, 0.0)
+			k.box(Vector3(x - 0.76, y + 0.14 + i * 0.14, z), Vector3(0.04, 0.05, 1.0), STEEL, 0.0)
 
 
 static func lifeboat(k: Kit, x: float, y: float, z: float) -> void:
@@ -269,6 +293,7 @@ static func house(k: Kit, aft: float, paint: Array, decks: int, cut: int) -> voi
 	roof(k, x0 - 0.25, x1 + 0.35, 4.0, top + STOREY, TEAK, 1.4)
 	across(k, plan(x0 - 0.25, x1 + 0.35, 1.4, 4.0, top), top + STOREY + 0.05, top + STOREY - 0.13, WHITE)
 	stern_front(k, x0, top, 1.4)
+	vents(k, x0 - 2.1, top)
 	ribbon(k, walls, top + 0.32, 0.8, x0)
 	sun_deck(k, x0, x1, top + STOREY + 0.05, paint)
 
@@ -421,7 +446,7 @@ static func sun_deck(k: Kit, a: float, b: float, y: float, paint: Array) -> void
 
 static func funnel(k: Kit, at: Vector3, paint: Array) -> void:
 	# Four rings, each a little further aft than the one below: `paint` is the ship's own colour.
-	var rows := [[0.0, 1.7, NAVY], [1.7, 0.5, ACCENT], [2.2, 1.5, paint[0]], [3.7, 0.7, DARK]]
+	var rows := [[0.0, 1.7, NAVY], [1.7, 0.5, ACCENT], [2.2, 1.5, paint[-1] if paint.size() > 2 else paint[0]], [3.7, 0.7, DARK]]
 	for e in rows:
 		var ring_a := PackedVector3Array()
 		var ring_b := PackedVector3Array()

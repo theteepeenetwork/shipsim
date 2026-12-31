@@ -117,7 +117,7 @@ func run(game) -> void:
 	var fare3: float = g.quote_ticket()
 	star_ok = note(gz.fare_mult() == 1.0 and is_equal_approx(fare3, fare0), "three stars move no fare") and star_ok
 	# a Spa, and four: the fare goes up 3%. Then a bad cruise, and one is taken away.
-	var spa = g.place_room("spa", Vector2i(30, 3), 0, true)
+	var spa = g.place_room("spa", Vector2i(29, 3), 0, true)
 	var table = g.place_room("table", Vector2i(36, 8), 2, true)
 	var suite = g.place_room("suite", Vector2i(28, 0), 0, true)
 	var built: bool = note(spa != null and table != null and suite != null, "no room on the test ship for a Spa, a Captain's Table and a Suite")

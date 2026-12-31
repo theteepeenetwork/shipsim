@@ -79,6 +79,8 @@ func begin(game) -> void:
 		elif a.begins_with("--open="):      # --open=3: the first three decks open, whatever is on them
 			while g.decks < mini(a.to_int(), g.most_decks()):
 				g.open_deck()
+		elif a == "--openin":
+			opened_in = true
 		elif a.begins_with("--closeup="):      # --closeup=zoom,x,y: the camera on one square
 			closeup = a.substr(10).split_floats(",")
 		elif a.begins_with("--hover="):      # --hover=x,y: the pointer on one square, for a picture of the build ghost
@@ -142,7 +144,10 @@ func begin(game) -> void:
 			g.set_speed(4)
 		return
 	if g.shot_kind == "fresh":
+		g.view.open_in()
 		return      # a picture of a brand new game
+	if not (g.autotest or g.shot_mode or perf_mode):
+		g.view.open_in()
 	if g.autotest or g.shot_mode:
 		g.build_demo_ship()
 		if g.shot_mode:
@@ -223,6 +228,7 @@ func begin(game) -> void:
 		g.set_speed(4)
 
 
+var opened_in := false
 var fidget: bool = OS.get_cmdline_user_args().has("--fidget")
 var looks := 0
 
@@ -344,6 +350,8 @@ func frame(delta: float) -> void:
 		shot_t += delta
 		if shot_hover.x >= 0:
 			g.hover = shot_hover
+		if opened_in:      # --openin: from where a game begins
+			g.view.open_in()
 		if closeup.size() == 3:
 			g.view.whole = false
 			g.view.iso.zoom = closeup[0]

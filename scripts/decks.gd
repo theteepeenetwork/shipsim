@@ -70,6 +70,8 @@ func refusal(type: String, cell: Vector2i, door: int, size: Vector2i = Vector2i.
 				return "Leave the doorway clear"
 			if g.stairs.has(c):
 				return "The stairs are in the way"
+			if is_well(c):
+				return "This square is a stairwell"
 			if g.reserved(c):
 				return "Somebody's door opens here"
 	return "No room for its door: R turns it" if door >= 0 else "No room for a door"
@@ -100,6 +102,25 @@ func open_up(carpeted: Array) -> void:
 			if not through.is_empty() and not through.any(func(q): return not is_wall(q)):
 				openings[through[0]] = true
 			run = []
+
+
+func is_well(c: Vector2i) -> bool:
+	# A stairwell: kept for stairs or a lift, whether there is one in it yet or not.
+	return c.x in Ships.WELLS and (c.y - g.deck_of(c) * g.DECK_OFF) in Ships.WELL_ROWS and g.on_ship(c)
+
+
+func near_well(tool: String, c: Vector2i) -> Vector2i:
+	# The stairwell a click here means: the nearest within three squares that will take one. The square itself if none will.
+	var best: Vector2i = c
+	var near := 3.5
+	for x in Ships.WELLS:
+		for row in Ships.WELL_ROWS:
+			var w := Vector2i(x, row + g.deck_of(c) * g.DECK_OFF)
+			var away: float = Vector2(w - c).length()
+			if away < near and not (flight(w) if tool == "stairs" else shaft(w)).is_empty():
+				near = away
+				best = w
+	return best
 
 
 func clear_beside(c: Vector2i) -> bool:
@@ -153,7 +174,7 @@ func lift_stops(foot: Vector2i) -> Array:
 
 
 func bare(c: Vector2i) -> bool:
-	return g.walkable(c) and not g.reserved(c)
+	return g.walkable(c) and not g.held(c)
 
 
 func flight(c: Vector2i) -> Array:
@@ -162,7 +183,7 @@ func flight(c: Vector2i) -> Array:
 	var up: Vector2i = c + Vector2i(0, g.DECK_OFF)
 	var down: Vector2i = c - Vector2i(0, g.DECK_OFF)
 	for pair in [[c, up], [down, c]]:
-		if pair[0].y < 0 or not g.is_deck(pair[1]) or not g.is_deck(pair[0]) or linked(pair[0], pair[1]):
+		if pair[0].y < 0 or not is_well(pair[0]) or not is_well(pair[1]) or not g.is_deck(pair[1]) or not g.is_deck(pair[0]) or linked(pair[0], pair[1]):
 			continue
 		if [pair[0], pair[1]].all(func(q): return bare(q) or (g.stairs.has(q) and not g.is_lift(q))):
 			return pair
@@ -171,7 +192,7 @@ func flight(c: Vector2i) -> Array:
 
 func shaft(c: Vector2i) -> Array:
 	# The decks a lift built on this square would serve, [lowest, highest]: as many as are clear, without a break.
-	if not bare(c):
+	if not bare(c) or not is_well(c):
 		return []
 	var foot: Vector2i = g.lift_foot(c)
 	var lo: int = g.deck_of(c)
@@ -370,7 +391,7 @@ func furnish() -> void:
 		for y in g.GH:
 			for x in range(from, w - 1):
 				var c := Vector2i(x, y + d * g.DECK_OFF)
-				if lanes.has(c) or g.carpets.has(c) or (d == 0 and absi(y - g.GANGWAY.y) <= 2) or (d > 0 and Ships.SPINE.has(y)) or Ships.RAILS.has(y) or not bare(c):
+				if lanes.has(c) or g.carpets.has(c) or (d == 0 and absi(y - g.GANGWAY.y) <= 2) or (d > 0 and Ships.SPINE.has(y)) or Ships.RAILS.has(y) or is_well(c) or not bare(c):
 					continue
 				var roll: int = absi((x * 73856093) ^ (c.y * 19349663)) % 100
 				if y == 0 or y == g.GH - 1:

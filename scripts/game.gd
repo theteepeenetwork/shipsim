@@ -726,6 +726,11 @@ func entry_for(rect: Rect2i, d: int, gap: int = -1) -> Array:
 
 
 func reserved(c: Vector2i) -> bool:
+	# Not to be built on: a square somebody needs, or a stairwell.
+	return held(c) or (not loading and levels.is_well(c))
+
+
+func held(c: Vector2i) -> bool:
 	return c == GANGWAY or c == GANGWAY + Vector2i(1, 0) or stairs.has(c) or entries.has(c) or (not loading and levels.keeps_clear(c))
 
 
@@ -742,7 +747,7 @@ func can_place(type: String, cell: Vector2i, d: int, size: Vector2i = Vector2i.Z
 			if not walkable(c) or reserved(c):
 				return false
 	var e: Vector2i = entry_for(rect, d, gap)[0]
-	return walkable(e) and not rect.has_point(e) and not stairs.has(e)
+	return walkable(e) and not rect.has_point(e) and not stairs.has(e) and (loading or not levels.is_well(e))
 
 
 func measure_room(r) -> void:
@@ -893,9 +898,10 @@ func paint(c: Vector2i) -> void:
 		if not upper_deck:
 			announce_text("%s to where? Open another deck first, from View." % ("A lift" if tool == "lift" else "Stairs"))
 			return
+		c = levels.near_well(tool, c)
 		var ends: Array = levels.shaft(c) if tool == "lift" else levels.flight(c)
 		if ends.is_empty():
-			announce_text("Stairs and lifts need a clear tile in the same spot on both decks, and a deck above it.")
+			announce_text("Stairs and lifts go in the stairwells, the brass plates in the deck. There is no free one here with an open deck above or below it.")
 			return
 		if money < link_cost:
 			announce_text("The accountant says no. (Not enough money.)")
@@ -3255,9 +3261,9 @@ func update_hud() -> void:
 	elif tool == "wall":
 		lbl_info.text = "Wall: drag to paint. Nobody can walk through it, and queues stop at it. Right-click to cancel."
 	elif tool == "stairs":
-		lbl_info.text = "Stairs: click a tile that is clear here and on the deck above. Single file each way, and every flight tires passengers out. Cheap, so build several. Tab changes deck."
+		lbl_info.text = "Stairs: click a stairwell, one of the brass plates. Single file each way, and every flight tires passengers out. Cheap, so build several. Tab changes deck."
 	elif tool == "lift":
-		lbl_info.text = "Lift: click a tile that is clear on two decks or more, and one shaft serves them all. One car carrying %d at a time; people queue at the doors, so leave them room. Nobody gets tired." % LIFT_CAP
+		lbl_info.text = "Lift: click a stairwell, one of the brass plates, and one shaft serves every open deck. One car carrying %d at a time; people queue at the doors, so leave them room. Nobody gets tired." % LIFT_CAP
 	elif tool == "" and is_lift(hover):
 		var HL: Dictionary = lifts[lift_foot(hover)]
 		lbl_info.text = "Lift: car is %s, %d aboard, carried %d this cruise. Holds %d." % ["between decks" if HL["moving"] else ("on " + deck_name(int(HL["deck"])).to_lower()), (HL["riders"] as Array).size(), int(HL["carried"]), LIFT_CAP]

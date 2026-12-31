@@ -258,6 +258,12 @@ func rebuild() -> void:
 	for c in g.stairs:
 		if g.seen(c) and not g.is_lift(c):
 			lay(still, "prop:%s" % ("steps" if g.levels.linked(c, c + Vector2i(0, g.DECK_OFF)) else "hatch"), middle(c))
+	for e in g.most_decks():      # stairwells with nothing in them yet
+		for x in Ships.WELLS:
+			for row in Ships.WELL_ROWS:
+				var w := Vector2i(x, row + e * g.DECK_OFF)
+				if g.levels.is_well(w) and g.seen(w) and not g.stairs.has(w) and not g.grid_room.has(w):
+					lay(still, "prop:well", middle(w))
 	for r in g.rooms:
 		if g.seen(r.rect.position) and r != g.draft.room:      # the one being rearranged is drawn as it will be
 			room(r)
@@ -485,6 +491,11 @@ func prop(what: String) -> Mesh:
 				k.tube(Vector3(-0.46, 0.55, z), Vector3(0.42, 1.55, z), 0.035, GOLD)
 				for i in 3:
 					k.tube(Vector3(-0.44 + i * 0.42, 0, z), Vector3(-0.44 + i * 0.42, 0.56 + i * 0.48, z), 0.025, "ffffff")
+		"well":      # a plate over the shaft, framed in brass
+			k.box(Vector3.ZERO, Vector3(0.96, 0.035, 0.96), GOLD, 0.01)
+			k.box(Vector3(0, 0.012, 0), Vector3(0.8, 0.035, 0.8), "6d7f95", 0.01)
+			for i in 4:
+				k.box(Vector3(-0.27 + i * 0.18, 0.03, 0), Vector3(0.05, 0.025, 0.66), "8fa1b5", 0.0)
 		"hatch":
 			k.box(Vector3.ZERO, Vector3(0.96, 0.05, 0.96), CAP, 0.02)
 			for i in 5:
@@ -597,7 +608,7 @@ func boats() -> int:
 
 func hull(d: int) -> void:
 	var gates: Array = g.gangs.gates(g) if g.view.at_quay() else []
-	var key := "%s|%d|%d|%d|%d|%s|%s" % [g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
+	var key := "%s|%s|%d|%d|%d|%d|%s|%s" % [g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
 	if key == hull_key:
 		return
 	hull_key = key
@@ -615,6 +626,8 @@ func hull(d: int) -> void:
 	var lean: float = at.y - Liner.half_at(L_NAME + 1.0, -0.9)
 	side.position = Vector3(at.x, -0.9, Liner.C + at.y + 0.2)
 	side.rotation.y = atan(lean)
+	if g.follies.has("funnel"):      # and the real one is gilded to match
+		paint = [paint[0], paint[1], "ffc83a"]
 	Liner.build(k, L, paint, boats(), int(she["decks"]), -1 if g.outside else d)
 	k.flat(outline(L, 0.34), -0.004, "e9d3b0")
 	upper_works(k, d, L, B, paint, gates)
@@ -1024,7 +1037,7 @@ func follies(t: float) -> void:
 	if f.count() == 0:
 		return
 	if f.has("funnel"):
-		lay(live, "prop:funnel", Vector3(0.62, 0, 0.7))
+		lay(live, "prop:funnel", Vector3(1.25, 0, 1.25))      # inside the curve of the stern
 	if f.has("helipad"):
 		lay(live, "prop:pad", pad_at())
 		if g.count_rooms("suite") > 0 and g.phase != g.PH_SEA:      # it waits in port for the Suites, and goes home when she sails

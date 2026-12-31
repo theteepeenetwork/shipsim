@@ -22,13 +22,15 @@ const OPEN := 12         # columns of open deck on the lowest deck
 const STEP := 6          # and how much further forward the wall stands on each deck above. All three ships must agree, or rooms could not come across
 const MOST := 5          # decks on the biggest ship
 const DOORWAYS := [2, 6, 7, 11]      # rows with a way through the wall: along both corridors by the rails, and two abreast in the middle
+const WELLS := [17, 25, 33, 41, 49, 56]      # columns with stairwells in them, and the rows those are in: the only places for stairs
+const WELL_ROWS := [4, 9]                   # and lifts, one above another on every deck, and never built over
 
 const SHIPS := [      # cols: how far forward she can be built on. paint: the band round the hull, and below the water
 	{"id": "small", "name": "Plucky Duckling", "size": "small", "cols": 40, "decks": 3, "paint": ["2f6fd0", "24477f"]},
 	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 50, "decks": 4, "paint": ["1f9a86", "14594f"]},
 	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 60, "decks": 5, "paint": ["b8323f", "6e1f2b"]},
 ]
-const DECK_COST := [0.0, 4000.0, 8000.0, 10000.0, 14000.0]      # to open the second deck, the third and so on
+const DECK_COST := [0.0, 4000.0, 12000.0, 15000.0, 20000.0]      # to open the second deck, the third and so on
 
 const OUTDOORS := ["pool"]               # open sky only
 const EITHER := ["bar", "buffet"]        # everything else belongs indoors

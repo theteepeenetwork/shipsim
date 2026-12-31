@@ -384,7 +384,7 @@ func refresh(delta: float) -> void:
 	elif tool == "wall" or tool == "carpet":
 		t = "Drag across the deck to paint. Right-click to stop."
 	elif tool == "stairs" or tool == "lift":
-		t = "Click a square that is clear on both decks. Tab swaps decks."
+		t = "Click one of the brass plates in the deck. Tab swaps decks."
 	elif g.money < float(g.DEFS[tool]["cost"]):
 		t = "Not enough money for this one."
 	else:

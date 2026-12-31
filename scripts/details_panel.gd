@@ -190,10 +190,10 @@ func fill_build(t: String) -> void:
 				sub = "Drag across the deck to paint."
 				items.append({"k": "text", "v": "Passengers walk 35% faster on corridor and go out of their way to use it."})
 			"stairs":
-				sub = "Click a square that is clear on both decks."
+				sub = "Click one of the brass plates in the deck."
 				items.append({"k": "text", "v": "Single file each way, and every flight tires passengers out. Cheap, so build several."})
 			"lift":
-				sub = "Click a square that is clear on both decks."
+				sub = "Click one of the brass plates in the deck."
 				items.append({"k": "text", "v": "One car carrying %d at a time. People queue at the doors, so leave them room. Nobody gets tired." % g.LIFT_CAP})
 			"bulldoze":
 				sub = "Click a room, or drag over walls and corridor."

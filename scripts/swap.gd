@@ -45,7 +45,7 @@ static func find(g, type: String) -> Dictionary:
 					continue
 				for d in [r.door, 0, 2, 1, 3]:
 					var e: Vector2i = g.entry_for(there, d)[0]
-					if (open.has(e) or r.rect.has_point(e)) and not there.has_point(e) and not g.stairs.has(e):
+					if (open.has(e) or r.rect.has_point(e)) and not there.has_point(e) and not g.stairs.has(e) and not g.levels.is_well(e):
 						spots.append([absi(x - r.rect.position.x) + absi(y - r.rect.position.y), Vector2i(x, y), d])
 		doors[r.entry] += 1
 		spots.sort_custom(func(a, b): return a[0] < b[0])      # as near to where the old one stood as it will go
@@ -63,7 +63,7 @@ static func clear(g, r, rect: Rect2i, open: Dictionary, doors: Dictionary) -> bo
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var c := Vector2i(x, y)
-			if not (open.has(c) or r.rect.has_point(c)) or int(doors.get(c, 0)) > 0 or g.stairs.has(c) or g.levels.keeps_clear(c) or c == g.GANGWAY or c == g.GANGWAY + Vector2i(1, 0):
+			if not (open.has(c) or r.rect.has_point(c)) or int(doors.get(c, 0)) > 0 or g.stairs.has(c) or g.levels.keeps_clear(c) or g.levels.is_well(c) or c == g.GANGWAY or c == g.GANGWAY + Vector2i(1, 0):
 				return false
 	return true
 
@@ -81,12 +81,12 @@ static func takes(g, r, rect: Rect2i, d: int) -> bool:
 			if not bare(g, r, c) or kept(g, r, c):
 				return false
 	var e: Vector2i = g.entry_for(rect, d)[0]
-	return bare(g, r, e) and not rect.has_point(e) and not g.stairs.has(e)
+	return bare(g, r, e) and not rect.has_point(e) and not g.stairs.has(e) and not g.levels.is_well(e)
 
 
 static func kept(g, r, c: Vector2i) -> bool:
 	# A doorway, the gangway or a flight of stairs: nothing may stand on it.
-	if c == g.GANGWAY or c == g.GANGWAY + Vector2i(1, 0) or g.stairs.has(c) or g.levels.keeps_clear(c):
+	if c == g.GANGWAY or c == g.GANGWAY + Vector2i(1, 0) or g.stairs.has(c) or g.levels.keeps_clear(c) or g.levels.is_well(c):
 		return true
 	for other in g.rooms:
 		if other != r and other.entry == c:

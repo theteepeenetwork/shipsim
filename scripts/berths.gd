@@ -8,8 +8,7 @@ extends RefCounted
 # left open from rail to rail, always in the same column on every deck, and that is where the stairs and lifts go.
 
 const Ships = preload("res://scripts/ships.gd")
-const ACROSS := [17, 25, 33, 41, 49, 56]
-const STAIR_ROWS := [4, 9, 3, 10]
+const ACROSS := Ships.WELLS
 
 
 static func open_decks(g) -> Array:
@@ -98,10 +97,10 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 
 
 static func stair_spot(g, tool: String, from: int) -> Vector2i:
-	# A square in one of the ways across for stairs up from deck `from`, or for a lift. (-1, -1) if there is none.
+	# A stairwell for stairs up from deck `from`, or for a lift. (-1, -1) if they are all taken.
 	var best := Vector2i(-1, -1)
 	var most := 0
-	for row in STAIR_ROWS:
+	for row in Ships.WELL_ROWS:
 		for x in ACROSS:
 			var c := Vector2i(x, row + from * g.DECK_OFF)
 			if not g.is_deck(c):
@@ -113,23 +112,7 @@ static func stair_spot(g, tool: String, from: int) -> Vector2i:
 					best = c
 			elif g.levels.flight(c) == [c, c + Vector2i(0, g.DECK_OFF)]:
 				return c
-	if best.x >= 0:
-		return best
-	for y in g.GH:      # those are taken: anywhere with clear floor all round it, on both decks
-		for x in range(Ships.wall_at(from) + 2, g.hull_w):
-			var c := Vector2i(x, y + from * g.DECK_OFF)
-			var ends: Array = [c, c + Vector2i(0, g.DECK_OFF)]
-			if roomy(g, ends[0]) and roomy(g, ends[1]) and (tool == "lift" or g.levels.flight(c) == ends):
-				return c
 	return best
-
-
-static func roomy(g, c: Vector2i) -> bool:
-	for y in [-1, 0, 1]:
-		for x in [-1, 0, 1]:
-			if not g.levels.bare(c + Vector2i(x, y)):
-				return false
-	return true
 
 
 static func climb(g, tool: String, from: int) -> bool:

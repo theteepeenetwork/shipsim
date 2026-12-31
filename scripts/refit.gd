@@ -24,10 +24,10 @@ const UPGRADES := [
 	{
 		"id": "hull", "name": "New Ship", "key": "hull_cols", "base": 40.0,
 		"blurb": "The next one up. Rooms, crew, decks and refits all come across.",
-		"base_text": "Plucky Duckling: 40 squares to build on, up to 3 decks",
+		"base_text": "Plucky Duckling: 40 squares long, 3 decks",
 		"levels": [
-			{"cost": 10000.0, "value": 50.0, "text": "Duchess of Bilge: 50 squares, up to 4 decks"},
-			{"cost": 24000.0, "value": 60.0, "text": "Queen Mildred the Second: 60 squares, up to 5 decks"},
+			{"cost": 16000.0, "value": 50.0, "text": "Duchess of Bilge: 50 squares long, 4 decks"},
+			{"cost": 34000.0, "value": 60.0, "text": "Queen Mildred the Second: 60 squares long, 5 decks"},
 		],
 	},
 	{

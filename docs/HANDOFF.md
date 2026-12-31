@@ -9,7 +9,9 @@
 - **Every deck is there from the first day**: 3, 4 and 5 of them. The lowest is open. The rest are closed, with blinds down, dust sheets and a rope across the doorways, until the player pays to open them, in port, in order. Opening one changes nothing about her shape.
 - Two ways to look at her. On a deck, everything above it is lifted off from bow to stern. From outside (the Ship button, or F) nothing is cut away. A closed deck can be looked at too.
 - Rooms of any shape up to 8 by 8, with a door and furniture the player chooses, or a standard room for one click.
-- **Milestone 1 of the redesign, the ship approved, the rest still to do:** she is on the branch `narrow`, which the owner has yet to merge. Pictures are in [shots/decks](shots/decks). The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- A game opens close in, on the after end of the deck in hand, and goes back there from the outside view.
+- **Stairs and lifts have permanent places**: brass-framed plates in the deck, in the same squares on every deck, which nothing can be built over. A click near one means that one. Muster stations are marked along the boat deck, and the ventilators stand on the roof over the stairwells.
+- **Milestone 1 of the redesign, the ship approved, the rest built and waiting for the owner's eye:** she is on the branch `narrow`, which the owner has yet to merge. Pictures are in [shots/milestone1](shots/milestone1), older ones in [shots/decks](shots/decks). The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
@@ -26,22 +28,40 @@
 
 | Proposal | Answer |
 |---|---|
-| Complete ships, with decks opened as you pay | **Built.** The rules already kept one number, how many decks there are, with every deck's place fixed. That number now means how many are open. Prices are the same, and a seeded career ends on the same dollar |
+| Complete ships, with decks opened as you pay | **Built.** The rules already kept one number, how many decks there are, with every deck's place fixed. That number now means how many are open |
 | Deck existence, visibility and use kept apart | **Built.** `most_decks()` and `on_ship()` say what exists, `decks` and `is_deck()` what is open, `view_deck` and `outside` what is on the screen |
 | Whole-ship view, and cutaways that take the forward superstructure too | **Built.** It also did away with the tower that stood alone on the large ship |
 | Looking must not change the simulation | **Tested.** `FIDGET=--fidget tests/seed_check.sh` changes the view every step, and the cruises come out identical |
 | Ready-made structural modules in dry dock | **Advise against.** With every deck there from the start they would sell the same space twice, and an inserted section would move the squares that rooms, stairs and lifts are kept by |
 | Several ship classes, each with its own hull | **Later.** Everything aboard comes across to a bigger ship because all three share a hull. A class with another footprint needs a rule for what happens to the rooms, or has to be a second ship rather than a replacement |
-| Expansion must not pay automatically | **Agreed, not built.** An open deck has no running cost yet. It belongs with the price tuning below, because the forecast, the Purser's advice and the career all have to know of it |
+| Expansion must not pay automatically | **Agreed, not built.** An open deck has no running cost yet. The forecast, the Purser's advice and the career would all have to know of it |
 | Small ships worth keeping | **Not true yet.** The Purser always leads on to the next ship |
 
-## Left in milestone 1
+## Known limitations at the end of milestone 1
 
-- Start play closer in: rooms are still small with the whole ship in view.
-- Permanent places for stairs, lifts, vents and muster stations. Shafts already line up from deck to deck, but the player chooses where they go.
-- Look at the helipad, barge, orchestra and pennants on the new shape. They have been moved but not judged.
-- Her name is on her side near the bow, but only legible close up.
-- Tune prices: a captain who follows the Purser's advice ends 35 cruises with about twice the money he had on the 20-wide ship, and puts off buying the next ship.
+- The muster stations and ventilators are scenery: there is no drill and nothing to maintain.
+- There are no separate service lifts. Crew and passengers share.
+- On the terraces, a stairwell that would come out in a doorway is not usable on that deck.
+- Her name is on her side near the bow and on the stern, but only legible close up.
+- **The bigger ships are not needed to win.** A captain who follows the Purser's advice reaches 200 seats on the small one, with three decks. On the 20-wide ship the same captain needed the medium one.
+
+## Prices
+
+The third, fourth and fifth decks went from $8,000, $10,000 and $14,000 to $12,000, $15,000 and $20,000, the medium ship from $10,000 to $16,000 and the large from $24,000 to $34,000. The second deck is still $4,000. Six careers each (seeds 1 to 6), averages:
+
+| | Mood | Money at the 200th seat | Reached on cruise |
+|---|---|---|---|
+| 20-wide ship | 59.5% | $42,000 | 20 to 25 |
+| This ship, old prices | 62.7% | $59,000 | 20 to 25 |
+| This ship, new prices | 61.9% | $54,000 | 20 to 25 |
+
+One cruise earns roughly $10,000 to $30,000 by then, so the last two rows differ from the first by less than one cruise.
+
+## What the end of milestone 1 changed
+
+- Stairwells: `ships.gd`, `berths.gd`, `decks.gd`, `game.gd`, `drafting.gd`, `swap.gd`; the plates and the hints `ship3d.gd`, `ship_view.gd`, `details_panel.gd`, `menu_bar.gd`.
+- The opening view: `ship_view.gd`, `test_hooks.gd` (`--openin` for a picture of it). Vents, muster boards: `liner3d.gd`. The gilded funnel, moved inside the curve of the stern: `ship3d.gd`, `follies_view.gd`. Prices: `ships.gd`, `refit.gd`.
+- Tests moved off squares that are now stairwells: `furniture_tests.gd` (design, rearrange, kept), `selftests.gd` (luxury), `stars_tests.gd`, `decks_tests.gd` (places). `playtester_advice.gd` now clicks a stairwell to build stairs. `test_refit.gd` has the new prices. New: the wells test in `decks_tests.gd`.
 
 ## Where things are
 

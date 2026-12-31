@@ -3347,13 +3347,13 @@ func luxury_self_test() -> void:
 	g.lux.open_all = false
 	g.money = 50000.0
 	var rank_ok: bool = g.career.rank() == 0 and not g.lux.may_build(g, "spa") and not g.lux.may_build(g, "table") and g.lux.may_build(g, "buffet")
-	rank_ok = rank_ok and g.place_room("spa", Vector2i(30, 3), 0) == null and g.place_room("table", Vector2i(36, 8), 2) == null and g.money == 50000.0 and g.rooms.all(func(r): return not Luxury.TYPES.has(r.type))
+	rank_ok = rank_ok and g.place_room("spa", Vector2i(29, 3), 0) == null and g.place_room("table", Vector2i(36, 8), 2) == null and g.money == 50000.0 and g.rooms.all(func(r): return not Luxury.TYPES.has(r.type))
 	rank_ok = rank_ok and g.lux.lock_tip(g, "spa").contains("Captain of Some Repute") and g.lux.refusal(g, "table").contains("Commodore of Cocktails")
 	for goal in g.career.GOALS:      # sixteen anchors make a Captain of Some Repute, twenty-eight a Commodore
 		if g.career.anchors() < 16:
 			g.career.done[goal["id"]] = true
 	rank_ok = rank_ok and g.career.rank() == 3 and g.lux.may_build(g, "spa") and not g.lux.may_build(g, "table")
-	var spa = g.place_room("spa", Vector2i(30, 3), 0)
+	var spa = g.place_room("spa", Vector2i(29, 3), 0)
 	rank_ok = rank_ok and spa != null and g.money == 50000.0 - 9000.0
 	for goal in g.career.GOALS:
 		if g.career.anchors() < 28:
@@ -3362,7 +3362,7 @@ func luxury_self_test() -> void:
 	var table = g.place_room("table", Vector2i(36, 8), 2)
 	rank_ok = rank_ok and table != null and g.money == 50000.0 - 21000.0
 	if spa == null or table == null:
-		print("LUXURY TEST: FAIL  the test ship has no room for a Spa at (30, 3) and a Captain's Table at (36, 8)")
+		print("LUXURY TEST: FAIL  the test ship has no room for a Spa at (29, 3) and a Captain's Table at (36, 8)")
 		return
 	rank_ok = rank_ok and g.DEFS["spa"]["size"] == Vector2i(4, 3) and g.DEFS["table"]["size"] == Vector2i(5, 3) and g.STAFFED.has("spa") and g.STAFFED.has("table") and g.lux.aboard(g) and g.lux.spas == 1 and g.lux.tables == 1 \
 		and Engineering.WEAR.has("spa") and Engineering.WEAR.has("table") and g.BUILD_ORDER.has("spa") and g.BUILD_ORDER.has("table") and not g.career_stats(false)["rooms"].has("spa")
@@ -3571,7 +3571,7 @@ func luxury_self_test() -> void:
 	g.career.t_covers = 0
 	g.lux.open_all = false      # a save may hold what the rank would not let you build again
 	save_ok = save_ok and not g.lux.aboard(g) and g.load_game(96) and g.count_rooms("spa") == 1 and g.count_rooms("table") == 1 and g.rooms.size() == rooms_n and g.lux.aboard(g) \
-		and first_room("spa").rect == Rect2i(30, 3, 4, 3) and first_room("table").rect == Rect2i(36, 8, 5, 3) and g.career.t_spa == 2 and g.career.t_covers == 2
+		and first_room("spa").rect == Rect2i(29, 3, 4, 3) and first_room("table").rect == Rect2i(36, 8, 5, 3) and g.career.t_spa == 2 and g.career.t_covers == 2
 	var old: Dictionary = data.duplicate(true)
 	old["rooms"] = (old["rooms"] as Array).filter(func(it): return not Luxury.TYPES.has(str(it["type"])))
 	(old["career"] as Dictionary).erase("t_spa")
@@ -3589,8 +3589,8 @@ func luxury_self_test() -> void:
 	g.day_t = 0.5 * g.DAY_LEN
 	g.lux.open_all = true
 	g.lux.sail(g)
-	var spa_a = g.place_room("spa", Vector2i(30, 3), 0, true)
-	var spa_b = g.place_room("spa", Vector2i(30, 8), 2, true)
+	var spa_a = g.place_room("spa", Vector2i(29, 3), 0, true)
+	var spa_b = g.place_room("spa", Vector2i(29, 8), 2, true)
 	var tab_a = g.place_room("table", Vector2i(36, 8), 2, true)
 	var tab_b = g.place_room("table", Vector2i(42, 8), 2, true)
 	var edge_ok: bool = spa_a != null and spa_b != null and tab_a != null and tab_b != null and g.lux.aboard(g) and g.lux.spas == 2 and g.lux.tables == 2

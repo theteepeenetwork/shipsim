@@ -49,6 +49,7 @@ func run(game) -> void:
 	g.phase = g.PH_PORT
 	g.save_game(96)
 	places()
+	wells()
 	upwards()
 	opening()
 	next_ship()
@@ -68,7 +69,7 @@ func places() -> void:
 		for type in g.DEFS:
 			var size: Vector2i = g.DEFS[type]["size"]
 			var out := Vector2i(Ships.starts(d) + 1, row + 8)
-			var inside := Vector2i(w + 2, row + 8)
+			var inside := Vector2i(w + (6 if d == 0 else 2), row + 8)      # clear of the stairwells
 			var across := Vector2i(w - 1, row + 8)
 			var may_out: bool = type in ["pool", "bar", "buffet"]
 			if size.x <= Ships.wall_at(d) - out.x - 1:      # the terraces are narrow: a Theatre would not fit on one anyway
@@ -95,6 +96,41 @@ func places() -> void:
 	var pool = g.place_room("pool", Vector2i(2, 9), 2)
 	note(pool != null and g.money == money - float(g.DEFS["pool"]["cost"]) and not g.levels.scenery.has(c0), "a Pool in their place, at its own price")
 	verdict("PLACES", "%d places tried on 3 decks" % tried)
+
+
+func wells() -> void:
+	# The stairwells: one above another on every ship, kept clear, and the only places for stairs and lifts.
+	var seen := 0
+	for hull in 3:
+		empty_ship(3, hull)
+		for x in Ships.WELLS:
+			for y in Ships.WELL_ROWS:
+				var at := Vector2i(x, y)
+				if not g.levels.is_well(at):
+					continue
+				seen += 1
+				for d in g.decks:
+					var c: Vector2i = at + Vector2i(0, d * g.DECK_OFF)
+					var inside: bool = x > Ships.wall_at(d)      # the terraces above are shorter than the deck below
+					note(not inside or g.levels.is_well(c), "ship %d: the well at %s carries on to deck %d" % [hull, at, d + 1])
+					if inside:
+						note(not g.can_place("toilet", c + Vector2i.LEFT, 2) and g.levels.refusal("toilet", c + Vector2i.LEFT, 2) in ["This square is a stairwell", "The wall is in the way"], "nothing is built over %s" % c)
+						note(g.walkable(c), "but %s can be walked over" % c)
+	empty_ship(3, 2)
+	g.money = 5000.0
+	g.tool = "stairs"
+	g.paint(Vector2i(37, 6))
+	note(g.stairs.is_empty() and g.money == 5000.0, "no stairs a long way from a well")
+	g.paint(Vector2i(34, 5))
+	note(g.levels.linked(Vector2i(33, 4), Vector2i(33, 4 + g.DECK_OFF)) and g.money == 5000.0 - g.STAIR_COST, "a click beside a well means the well")
+	g.tool = "lift"
+	g.paint(Vector2i(33, 9))
+	note(g.levels.lift_stops(Vector2i(33, 9)) == [0, 1, 2], "a lift in the other one, to every open deck")
+	g.tool = "wall"
+	g.paint(Vector2i(41, 4))
+	note(not g.walls.has(Vector2i(41, 4)), "no wall across a well")
+	g.tool = ""
+	verdict("WELLS", "%d stairwells on 3 ships" % seen)
 
 
 func upwards() -> void:

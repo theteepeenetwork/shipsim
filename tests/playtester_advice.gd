@@ -240,13 +240,7 @@ func shelf_deck() -> void:
 	await shot("strip_stairs")
 	await click_strip()
 	check(g.menu.open == "build" and g.tool == "stairs", "the Build shelf opens with the Stairs in hand")
-	var foot := Vector2i(-1, -1)
-	for x in range(8, 26):
-		for y in [9, 10, 8, 11]:
-			var c := Vector2i(x, y + g.view_deck * g.DECK_OFF)
-			var lo := Vector2i(x, y)
-			if foot.x < 0 and g.walkable(lo) and g.walkable(lo + Vector2i(0, g.DECK_OFF)) and not g.reserved(lo):
-				foot = c
+	var foot: Vector2i = load("res://scripts/berths.gd").stair_spot(g, "stairs", 0) + Vector2i(0, g.view_deck * g.DECK_OFF)      # one of the brass plates
 	await place("the Stairs", foot)
 	check(g.stairs.size() == 2, "a flight of stairs joins the decks")
 	await shot("stairs_built")

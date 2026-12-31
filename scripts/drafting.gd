@@ -143,7 +143,7 @@ func door_fits(d: int, i: int) -> bool:
 	if i < 0 or i >= side(d):
 		return false
 	var e: Vector2i = g.entry_for(rect, d, i)[0]
-	return g.walkable(e) and not g.stairs.has(e)
+	return g.walkable(e) and not g.stairs.has(e) and not g.levels.is_well(e)
 
 
 func point_door(at: Vector2) -> void:
