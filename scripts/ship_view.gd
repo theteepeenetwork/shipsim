@@ -157,7 +157,11 @@ func fit() -> Array:
 	iso.zoom = 1.0
 	iso.origin = Vector2.ZERO
 	var top: float = g.view_deck * Iso.STOREY
-	for p in Ship3D.outline(g.hull_w, 0.5):
+	var round_her: Array = Array(Ship3D.outline(g.hull_w, 0.5))
+	if Ship3D.Liner.on():
+		round_her.append_array([Vector2(Ship3D.Liner.length(), 10), Vector2(Ship3D.Liner.length() * 0.8, 10)])
+		top = 11.0
+	for p in round_her:
 		for y in [Ship3D.KEEL + 0.6, top + 0.8]:
 			var q: Vector2 = iso.see(Vector3(p.x, y, p.y))
 			box = Rect2(q, Vector2.ZERO) if box.position == Vector2.INF else box.expand(q)
@@ -263,7 +267,7 @@ func pan(by: Vector2) -> void:
 	iso.origin += by
 	# she never quite leaves the window
 	var mid: Vector2 = iso.see(Vector3(clampf(0.0, 0.0, g.hull_w), 0, 10))
-	var bow: Vector2 = iso.see(Vector3(g.hull_w, 0, 10))
+	var bow: Vector2 = iso.see(Vector3(Ship3D.Liner.length() if Ship3D.Liner.on() else float(g.hull_w), 0, 10))
 	var area: Rect2 = window_area()
 	iso.origin.x += maxf(0.0, area.position.x + 60.0 - bow.x) - maxf(0.0, mid.x - area.end.x + 60.0)
 	iso.origin.y += maxf(0.0, area.position.y + 40.0 - mid.y) - maxf(0.0, bow.y - area.end.y + 40.0)

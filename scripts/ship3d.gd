@@ -11,6 +11,7 @@ const Folk = preload("res://scripts/people3d.gd")
 const Pieces = preload("res://scripts/pieces3d.gd")
 const Roster = preload("res://scripts/roster.gd")
 const Ships = preload("res://scripts/ships.gd")
+const Liner = preload("res://scripts/liner3d.gd")
 
 const TALL := 1.12          # a room's far walls where there is only sea behind them
 const MID := 0.62           # and where there is somebody behind them to be seen over the top
@@ -575,6 +576,8 @@ static func outline(long: float, grow: float, from: float = 0.0) -> PackedVector
 	# tip again. A deck that starts further forward than the one below has a squarer end.
 	var tip := Vector2(long + bow + grow, BEAM * 0.5)
 	var p := PackedVector2Array()
+	if Liner.on():      # her after decks run straight on into the rest of her
+		return after_deck(long + 0.75, grow, from)
 	for i in 15:
 		p.append(curve(tip, Vector2(long - 0.2, -0.5 - grow), Vector2(long - 9.0, -grow), i / 14.0))
 	var r: float = 2.2 if from == 0.0 else 0.4
@@ -586,6 +589,19 @@ static func outline(long: float, grow: float, from: float = 0.0) -> PackedVector
 		p.append(Vector2(from + r + cos(a2) * (r + grow), BEAM - r + sin(a2) * (r + grow)))
 	for i in 15:
 		p.append(curve(Vector2(long - 9.0, BEAM + grow), Vector2(long - 0.2, BEAM + 0.5 + grow), tip, i / 14.0))
+	return p
+
+
+static func after_deck(end: float, grow: float, from: float) -> PackedVector2Array:
+	var p := PackedVector2Array([Vector2(end, BEAM * 0.5)])
+	for i in 14:
+		p.append(Vector2(lerpf(end, end - 9.0, i / 13.0), -grow))
+	var r: float = 2.6 if from == 0.0 else 0.4
+	for i in 9:
+		var a: float = -PI / 2 - PI / 2 * i / 8.0
+		p.append(Vector2(from + r + cos(a) * (r + grow), r + sin(a) * (r + grow)))
+	for i in range(p.size() - 1, -1, -1):
+		p.append(Vector2(p[i].x, BEAM - p[i].y))
 	return p
 
 
@@ -616,6 +632,14 @@ func hull(d: int) -> void:
 	var name_from: float = L - 9.0 - 0.36 * plate.text.length()
 	side.position = Vector3(L - 9.0, -2.4, B + 0.36)
 	plate.pixel_size = minf(0.0068, 0.145 / str(she["name"]).length())
+	if Liner.on():
+		Liner.build(k, L, paint, boats())
+		k.flat(outline(L, 0.34), -0.004, "e9d3b0")
+		upper_works(k, d, L, B, paint, gates)
+		hull_node.mesh = k.mesh()
+		side.visible = false
+		sun.directional_shadow_max_distance = 260.0
+		return
 	k.band(outline(L, 0.34), 0.0, -0.4, CAP)
 	k.band(outline(L, 0.34), -0.4, -2.7, HULL, 0.1)
 	k.band(outline(L, 0.22), -2.7, -2.92, paint[0])
@@ -646,6 +670,21 @@ func hull(d: int) -> void:
 		for z in [3.4, 4.8, 6.2, 13.8, 15.2, 16.6]:
 			window(k, Vector3(-0.3 + row * 0.04, -1.34 - row * 0.96, z), -90.0)
 	k.box(Vector3(-0.34, -1.75, 10), Vector3(0.12, 0.86, 4.6), paint[0], 0.05)
+	upper_works(k, d, L, B, paint, gates)
+	# the foredeck, where nothing can be built: a winch, bollards and a flagstaff
+	var top: float = d * Iso.STOREY
+	k.post(Vector3(L + 1.5, top, 10), 0.3, 0.34, 0.34, "7a8499")
+	k.post(Vector3(L + 1.5, top + 0.33, 10), 0.4, 0.4, 0.09, paint[0])
+	k.tube(Vector3(L + 1.8, top + 0.16, 10), Vector3(L + 2.9, top + 0.05, 10), 0.05, "59616f")
+	k.tube(Vector3(L + bow - 0.4, top, 10), Vector3(L + bow - 0.1, top + 1.5, 10), 0.035, GOLD)
+	k.box(Vector3(L + bow - 0.5, top + 1.1, 10), Vector3(0.7, 0.4, 0.03), "e8413b", 0.01)
+	for z in [7.6, 12.4]:
+		for x in [0.3, 0.75]:
+			k.post(Vector3(L + x, top, z), 0.1, 0.12, 0.26, "59616f")
+	hull_node.mesh = k.mesh()
+
+
+func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array) -> void:
 	# the decks between here and there: a storey of windows each
 	for up in range(1, d + 1):
 		var y: float = up * Iso.STOREY
@@ -665,7 +704,6 @@ func hull(d: int) -> void:
 			elif row % 2 == 0 and row > 0 and row < g.GH - 2 and g.levels.is_wall(c + Vector2i(0, 1)):
 				window(k, Vector3(from, y - 1.12, row + 1.0), -90.0)
 		k.flat(outline(L, 0.12, from), y - 0.004, "e9d3b0")
-	var top: float = d * Iso.STOREY
 	for e in d + 1:
 		var at: float = e * Iso.STOREY
 		var from: float = Ships.starts(e)
@@ -696,16 +734,6 @@ func hull(d: int) -> void:
 				inner.reverse()
 				k.band(inner, at + h, at, LILAC)
 				tubes(k, side, at + h, 0.09, CAP)
-	# the foredeck, where nothing can be built: a winch, bollards and a flagstaff
-	k.post(Vector3(L + 1.5, top, 10), 0.3, 0.34, 0.34, "7a8499")
-	k.post(Vector3(L + 1.5, top + 0.33, 10), 0.4, 0.4, 0.09, paint[0])
-	k.tube(Vector3(L + 1.8, top + 0.16, 10), Vector3(L + 2.9, top + 0.05, 10), 0.05, "59616f")
-	k.tube(Vector3(L + bow - 0.4, top, 10), Vector3(L + bow - 0.1, top + 1.5, 10), 0.035, GOLD)
-	k.box(Vector3(L + bow - 0.5, top + 1.1, 10), Vector3(0.7, 0.4, 0.03), "e8413b", 0.01)
-	for z in [7.6, 12.4]:
-		for x in [0.3, 0.75]:
-			k.post(Vector3(L + x, top, z), 0.1, 0.12, 0.26, "59616f")
-	hull_node.mesh = k.mesh()
 
 
 static func tubes(k: Kit, p: PackedVector2Array, y: float, r: float, col: String) -> void:
