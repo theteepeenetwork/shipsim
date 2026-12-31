@@ -19,6 +19,7 @@ const LOW := 0.3            # the near walls
 const CAP := "fbf9f6"
 const LILAC := "a893c4"
 const GOLD := "e0a64e"
+const DUST := "b9b8b2"       # a closed deck, and the covers on it
 const TEAK := "ecc592"
 const HALL := "f3e6d2"      # the floor indoors
 const L_NAME := 50.8          # where her name is along her side
@@ -226,7 +227,7 @@ static func finish(pile: Dictionary) -> void:
 # ---------------------------------------------------------------- the layout: only when it changes
 func rebuild() -> void:
 	clear(still)
-	var d: int = g.view_deck
+	var d: int = g.top_in_view()
 	hull(d)
 	for e in d + 1:      # the planks you can build on, out as far as the wall and, on this deck, the floor beyond it
 		var y: float = e * Iso.STOREY
@@ -235,14 +236,15 @@ func rebuild() -> void:
 			var a := -1
 			var b := -1
 			for x in range(Ships.starts(e), g.hull_w):
-				if g.is_deck(Vector2i(x, row + e * g.DECK_OFF)):
+				if g.on_ship(Vector2i(x, row + e * g.DECK_OFF)):
 					a = x if a < 0 else a
 					b = x + 1
 			if a >= 0:
-				ground_at(Rect2(a, row, mini(b, w) - a, 1), y + 0.006, 0, Color(TEAK))
-				if e == d and b > w:
-					ground_at(Rect2(w, row, b - w, 1), y + 0.006, 5, Color(HALL))
-	partition(d)
+				ground_at(Rect2(a, row, mini(b, w) - a, 1), y + 0.006, 0, Color(TEAK) if e < g.decks else Color(TEAK).lerp(Color(DUST), 0.45))
+				if e == d and b > w and not g.outside:
+					ground_at(Rect2(w, row, b - w, 1), y + 0.006, 5, Color(HALL) if e < g.decks else Color(HALL).lerp(Color(DUST), 0.7))
+	if not g.outside:
+		partition(d)
 	for c in g.carpets:
 		if g.seen(c):
 			carpet(c)
@@ -268,14 +270,14 @@ func partition(d: int) -> void:
 	var w: int = Ships.wall_at(d)
 	for row in g.GH:
 		var c := Vector2i(w, row + d * g.DECK_OFF)
-		if not g.is_deck(c) or g.grid_room.has(c):
+		if not g.on_ship(c) or g.grid_room.has(c):
 			continue
 		if g.levels.is_wall(c):
 			lay(still, "prop:divide", middle(c))
 		else:
 			for side in [-1, 1]:
 				var next: Vector2i = c + Vector2i(0, side)
-				if g.levels.is_wall(next) or not g.is_deck(next) or g.grid_room.has(next):
+				if g.levels.is_wall(next) or not g.on_ship(next) or g.grid_room.has(next):
 					lay(still, "prop:jamb", middle(c) + Vector3(0, 0, side * 0.47))
 
 
@@ -595,7 +597,7 @@ func boats() -> int:
 
 func hull(d: int) -> void:
 	var gates: Array = g.gangs.gates(g) if g.view.at_quay() else []
-	var key := "%d|%d|%d|%s|%s" % [g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
+	var key := "%s|%d|%d|%d|%d|%s|%s" % [g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
 	if key == hull_key:
 		return
 	hull_key = key
@@ -613,7 +615,7 @@ func hull(d: int) -> void:
 	var lean: float = at.y - Liner.half_at(L_NAME + 1.0, -0.9)
 	side.position = Vector3(at.x, -0.9, Liner.C + at.y + 0.2)
 	side.rotation.y = atan(lean)
-	Liner.build(k, L, paint, boats(), int(she["decks"]) + 1)
+	Liner.build(k, L, paint, boats(), int(she["decks"]), -1 if g.outside else d)
 	k.flat(outline(L, 0.34), -0.004, "e9d3b0")
 	upper_works(k, d, L, B, paint, gates)
 	hull_node.mesh = k.mesh()
@@ -621,15 +623,15 @@ func hull(d: int) -> void:
 
 func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array) -> void:
 	# the decks between here and there: a storey of windows each
-	for up in range(1, d + 1):
+	for up in range(1, d + (2 if g.outside else 1)):
 		var y: float = up * Iso.STOREY
 		var from: float = Ships.starts(up)
 		k.band(outline(L, 0.12, from), y, y - 0.24, CAP)
 		k.band(outline(L, 0.02, from), y - 0.24, y - Iso.STOREY, "f6f7fb")
 		tubes(k, outline(L, 0.14, from), y - 0.26, 0.045, "c4c9dc")
 		var x2: float = from + 1.4
-		while x2 < L - 8.6:
-			window(k, Vector3(x2, y - 1.12, B), 0.0)
+		while x2 < maxf(L - 8.6, minf(L - 0.6, Liner.shoulder() - 0.5)):
+			window(k, Vector3(x2, y - 1.12, B), 0.0, up > g.decks)
 			x2 += 1.3
 		for row in g.GH:      # its front, on to the terrace below: doors where there are doorways, and windows between
 			var c := Vector2i(int(from), row + (up - 1) * g.DECK_OFF)
@@ -637,8 +639,10 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 				k.box(Vector3(from, y - Iso.STOREY, row + 0.5), Vector3(0.12, 1.2, 1.0), GOLD, 0.03)
 				k.box(Vector3(from - 0.03, y - Iso.STOREY, row + 0.5), Vector3(0.12, 1.1, 0.84), "4a3a4a", 0.02)
 			elif row % 2 == 0 and row > 0 and row < g.GH - 2 and g.levels.is_wall(c + Vector2i(0, 1)):
-				window(k, Vector3(from, y - 1.12, row + 1.0), -90.0)
+				window(k, Vector3(from, y - 1.12, row + 1.0), -90.0, up > g.decks)
 		k.flat(outline(L, 0.12, from), y - 0.004, "e9d3b0")
+	for e in range(g.decks, d + 1):
+		dust_sheets(k, e, e == d and not g.outside)
 	for e in d + 1:
 		var at: float = e * Iso.STOREY
 		var from: float = Ships.starts(e)
@@ -657,7 +661,7 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 		open.insert(0, Vector2(wall_x, edge[14].y))
 		open.append(Vector2(wall_x, B - edge[14].y))
 		rail(k, open, at, gates if e == 0 else [])
-		if e == d:      # and beyond it the ship's own side, cut down so as to see in
+		if e == d and not g.outside:      # and beyond it the ship's own side, cut down so as to see in
 			far.append(Vector2(wall_x, edge[14].y))
 			near.insert(0, Vector2(wall_x, B - edge[14].y))
 			for side in [far, near]:
@@ -676,12 +680,34 @@ static func tubes(k: Kit, p: PackedVector2Array, y: float, r: float, col: String
 		k.tube(Vector3(p[i].x, y, p[i].y), Vector3(p[i + 1].x, y, p[i + 1].y), r, col)
 
 
-static func window(k: Kit, at: Vector3, turned: float) -> void:
+func dust_sheets(k: Kit, d: int, indoors: bool) -> void:
+	# A closed deck: what is stored on it stands under covers, in the open and, if you are looking in, inside. A rope keeps people off.
+	var y: float = d * Iso.STOREY
+	var w: int = Ships.wall_at(d)
+	for x in range(Ships.starts(d) + 1, int(g.hull_w) - 1 if indoors else w - 1):
+		for row in range(1, g.GH - 1):
+			var c := Vector2i(x, row + d * g.DECK_OFF)
+			var roll: int = absi((x * 73856093) ^ (c.y * 19349663)) % 100
+			if absi(x - w) < 2 or Ships.SPINE.has(row) or not g.on_ship(c) or roll > (34 if x < w else 9):
+				continue
+			var tall: float = 0.28 + (roll % 4) * 0.09 + (0.2 if x > w else 0.0)
+			k.box(Vector3(x + 0.5, y, row + 0.5), Vector3(0.94 if roll % 3 == 0 else 1.64, 0.05, 0.86), DUST, 0.02)
+			k.box(Vector3(x + 0.5, y, row + 0.5), Vector3(0.8 if roll % 3 == 0 else 1.5, tall, 0.7), "f2efe6", 0.12)
+	for row in Ships.DOORWAYS:
+		k.tube(Vector3(w + 0.1, y + 0.55, row + 0.02), Vector3(w + 0.1, y + 0.55, row + 0.98), 0.045, "b8323f")
+
+
+static func window(k: Kit, at: Vector3, turned: float, shut: bool = false) -> void:
 	var was: Transform3D = k.base
 	k.base = was * Transform3D(Basis(Vector3.UP, deg_to_rad(turned)), at)
 	k.box(Vector3.ZERO, Vector3(0.94, 0.54, 0.1), "ffffff", 0.09)
-	k.box(Vector3(0, 0.055, 0.04), Vector3(0.8, 0.43, 0.08), "23588c", 0.08)
-	k.box(Vector3(-0.18, 0.3, 0.06), Vector3(0.32, 0.11, 0.07), "7fc4e6", 0.03)
+	if shut:      # the blind is down
+		k.box(Vector3(0, 0.055, 0.04), Vector3(0.8, 0.43, 0.08), "b9b4a6", 0.08)
+		for i in 3:
+			k.box(Vector3(0, 0.13 + i * 0.11, 0.08), Vector3(0.74, 0.02, 0.03), "8f8a7d", 0.0)
+	else:
+		k.box(Vector3(0, 0.055, 0.04), Vector3(0.8, 0.43, 0.08), "23588c", 0.08)
+		k.box(Vector3(-0.18, 0.3, 0.06), Vector3(0.32, 0.11, 0.07), "7fc4e6", 0.03)
 	k.base = was
 
 

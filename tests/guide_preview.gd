@@ -115,7 +115,7 @@ func _mock_hud() -> void:
 	boxes.append([Rect2(622, 706, 54, 32), "Tours"])
 	boxes.append([targets["provisions"], "Provisions"])
 	boxes.append([Rect2(978, 706, 68, 32), "Jam map"])
-	boxes.append([Rect2(1050, 706, 78, 32), "Add deck"])
+	boxes.append([Rect2(1050, 706, 78, 32), "Open deck"])
 	boxes.append([targets["board"], "BOARD"])
 	boxes.append([targets["goals"], "Goals"])
 	boxes.append([targets["menu"], "Menu"])

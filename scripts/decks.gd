@@ -43,6 +43,8 @@ func outdoors(c: Vector2i) -> bool:
 func in_view(c: Vector2i) -> bool:
 	# On the deck being worked on, or out in the open on one below it.
 	var d: int = g.deck_of(c)
+	if g.outside:
+		return outdoors(c)
 	return d == g.view_deck or (d < g.view_deck and outdoors(c))
 
 
@@ -182,7 +184,7 @@ func shaft(c: Vector2i) -> Array:
 
 
 func raise_lifts() -> void:
-	# A new deck has just gone on top: the yard runs every shaft that reached the old one up to it.
+	# The next deck has just been opened: the yard runs every shaft that reached the old one up to it.
 	for foot in g.lifts:
 		var stops: Array = lift_stops(foot)
 		if not stops.is_empty() and int(stops[-1]) == g.decks - 2 and bare(foot + Vector2i(0, (g.decks - 1) * g.DECK_OFF)):

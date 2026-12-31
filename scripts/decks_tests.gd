@@ -5,6 +5,7 @@ extends RefCounted
 # subject, ending in PASS or FAIL.
 
 const Berths = preload("res://scripts/berths.gd")
+const Ship3D = preload("res://scripts/ship3d.gd")
 const PaxScript = preload("res://scripts/passenger.gd")
 const PaxTypes = preload("res://scripts/passenger_types.gd")
 const SaveGame = preload("res://scripts/savegame.gd")
@@ -49,6 +50,7 @@ func run(game) -> void:
 	g.save_game(96)
 	places()
 	upwards()
+	opening()
 	next_ship()
 	walk("stairs")
 	walk("lift")
@@ -99,7 +101,7 @@ func upwards() -> void:
 	empty_ship(1, 2)
 	var made := 0
 	for d in Ships.get_ship(2)["decks"]:
-		# Fill the open part of this deck, then put another on top of it.
+		# Fill the open-air part of this deck, then open the one above it.
 		for type in ["pool", "bar", "buffet", "bar"]:
 			for x in range(Ships.starts(d), Ships.wall_at(d)):
 				for y in [1, 8]:
@@ -109,7 +111,7 @@ func upwards() -> void:
 		if g.decks < g.most_decks():
 			g.deck_button()
 			g.deck_button()
-			note(g.decks == d + 2 and g.view_deck == d + 1, "deck %d is built, and on the screen" % (d + 2))
+			note(g.decks == d + 2 and g.view_deck == d + 1, "deck %d is open, and on the screen" % (d + 2))
 		note(g.rooms.size() == had, "nothing lost under deck %d" % (d + 2))
 		for r in g.rooms:
 			for y in range(r.rect.position.y, r.rect.end.y):
@@ -122,6 +124,59 @@ func upwards() -> void:
 	g.deck_button()
 	note(g.decks == 5 and g.money == money, "and no sixth")
 	verdict("UPWARDS", "%d rooms in the open on 5 decks, and nothing over any of them" % made)
+
+
+func plating() -> Array:
+	# Her outside, as drawn with nothing cut away: how far she reaches each way, and the squares there is deck on.
+	g.outside = true
+	var model = Ship3D.new()      # one of our own: a run without a window has none on show
+	model.g = g
+	model.hull(g.top_in_view())
+	var mesh: Mesh = model.hull_node.mesh
+	var box: AABB = mesh.get_aabb()
+	var lit := 0      # its colours, boiled down to a number
+	for i in mesh.get_surface_count():
+		lit = hash([lit, mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]])
+	for n in [model.hull_node, model.plate, model.side, model]:
+		n.free()
+	g.outside = false
+	var squares := 0
+	for x in g.GW:
+		for y in g.GT:
+			squares += int(g.on_ship(Vector2i(x, y)))
+	return [box, squares, lit]
+
+
+func opening() -> void:
+	# Every deck is there from the start, closed or open. Opening one changes what may be done on it, and nothing about her shape.
+	for hull in 3:
+		empty_ship(1, hull)
+		var she: Array = plating()
+		note(she[0].size.y > g.most_decks() * 1.5 and she[0].end.x > 60.0, "%s is drawn whole" % Ships.get_ship(hull)["name"])
+		for d in range(1, g.most_decks()):
+			var c := Vector2i(Ships.wall_at(d) + 3, 5 + d * g.DECK_OFF)
+			note(g.on_ship(c) and not g.is_deck(c) and not g.can_place("bar", c, 2), "deck %d is there, and closed" % (d + 1))
+			g.show_deck(d)
+			note(g.view_deck == d and g.decks == d, "a closed deck can be looked at, and is still closed")
+			note(g.mouse_tile(g.view.iso.to_view(g.centre(c))) == c or not g.is_deck(g.mouse_tile(g.view.iso.to_view(g.centre(c)))), "no click goes through deck %d" % (d + 1))
+			var had: Array = [g.rooms.size(), g.stairs.size(), g.hull_w]
+			var money: float = g.money
+			var price: float = g.deck_price()
+			g.phase = g.PH_SEA
+			g.deck_button()
+			g.deck_button()
+			note(g.decks == d and g.money == money, "not at sea")
+			g.phase = g.PH_PORT
+			g.deck_button()
+			g.deck_button()
+			note(g.decks == d + 1 and g.money == money - price and g.is_deck(c), "deck %d opens for %d" % [d + 1, int(price)])
+			note(had == [g.rooms.size(), g.stairs.size(), g.hull_w], "and nothing else moves")
+			var now: Array = plating()
+			note(now[0].is_equal_approx(she[0]) and now[1] == she[1], "she is the same shape with deck %d open" % (d + 1))
+			note(now[2] != she[2], "but it can be seen that it is")
+			she = now
+	g.view_deck = 0
+	verdict("OPENING", "3 ships whole from the start, and the same shape with every deck open")
 
 
 func aboard() -> Dictionary:

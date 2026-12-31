@@ -364,13 +364,13 @@ func room_or_swap(g, id: String, type: String, why: String) -> Dictionary:
 
 
 func more_deck(g, id: String, what_for: String) -> Dictionary:
-	# No deck left: another one on top while she can carry it, and then a bigger ship.
+	# No deck left: the next of hers to be opened, and then a bigger ship.
 	var why: String = "There is no clear deck left for %s %s." % ["another" if what_for != "Toilets" else "more", what_for]
 	var dark: int = no_way_up(g)
 	if dark > 0:
 		return item(id, "Stairs", g.STAIR_COST, "%s has no way up." % g.deck_name(dark), "build:stairs", ["stairs", dark - 1])
 	if g.decks < g.most_decks():
-		return item(id, "another deck", g.deck_price(), why + " %s would go on top, and she can carry %d." % [g.deck_name(g.decks), g.most_decks()], "view", ["deck"])
+		return item(id, "another deck", g.deck_price(), why + " %s is there already, closed up. She has %d." % [g.deck_name(g.decks), g.most_decks()], "view", ["deck"])
 	if not g.refit.is_maxed("hull"):
 		var next: Dictionary = Ships.get_ship(g.refit.level("hull") + 1)
 		return item(id, "a bigger ship", g.refit.next_cost("hull"), why + " The yard has the %s: longer, up to %d decks, and everything comes across." % [next["name"], next["decks"]], "dock", ["refit", "hull"])

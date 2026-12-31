@@ -232,10 +232,11 @@ var fc_sailed := {}          # the forecast as it stood when the ship sailed, to
 var loading := false
 var menu_bg: ColorRect
 var v_gone := {"walkouts": 0, "casino": 0.0, "shop": 0.0}   # figures from rooms bulldozed mid-cruise
-var decks := 1               # how many she has. Bought one at a time, in port
+var decks := 1               # how many are open. She has most_decks() of them from the start; the rest are opened one at a time, in port
 var upper_deck: bool:        # more than one
 	get: return decks > 1
-var view_deck := 0           # which deck is being worked on: 0 is the lowest
+var view_deck := 0           # which deck is being looked at: 0 is the lowest. It may be a closed one. Only the view and the mouse may ask
+var outside := false         # looking at the whole ship from outside instead, with nothing cut away
 var levels = Decks.new()     # decks.gd: the wall, the stairs, and the way from one deck to another
 var stairs := {}             # tile with stairs or a lift on it -> the tiles on other decks it leads to
 var lifts := {}              # the tile as it would be on the lowest deck -> {deck, to, up, t, moving, riders, carried}; the shaft is in stairs too
@@ -456,8 +457,15 @@ func deck_of(c: Vector2i) -> int:
 func is_deck(c: Vector2i) -> bool:
 	if c.x < 0 or c.y < 0 or c.x >= GW or c.y >= GT:
 		return false
+	return deck_of(c) < decks and on_ship(c)
+
+
+func on_ship(c: Vector2i) -> bool:
+	# Whether there is any deck there at all, open or closed.
+	if c.x < 0 or c.y < 0 or c.x >= GW or c.y >= GT:
+		return false
 	var dk: int = deck_of(c)
-	if dk >= decks or c.x < Ships.starts(dk):
+	if dk >= most_decks() or c.x < Ships.starts(dk):
 		return false
 	var y: int = c.y - dk * DECK_OFF      # row within its own deck
 	if y >= GH:
@@ -475,11 +483,15 @@ func is_deck(c: Vector2i) -> bool:
 func mouse_tile(p: Vector2) -> Vector2i:
 	# The tile under a screen position on the deck being looked at.
 	var c := Vector2i(-1, -5)
-	for d in range(view_deck, -1, -1):      # and where there is none, the open decks below that can be seen from it
+	for d in range(top_in_view(), -1, -1):      # and where there is none, the open decks below that can be seen from it
 		c = tile_of(view.iso.from_view(p, d))
 		if is_deck(c) and deck_of(c) == d and levels.in_view(c):
 			return c
-	return Vector2i(c.x, -5) if c.y < 0 or c.y >= GH else c
+	return Vector2i(c.x, -5) if c.y < 0 or c.y >= GH or is_deck(c) else c      # never a square hidden under the decks above it
+
+
+func top_in_view() -> int:
+	return most_decks() - 1 if outside else view_deck
 
 
 func walk_dist(a: Vector2i, b: Vector2i) -> float:
@@ -879,7 +891,7 @@ func paint(c: Vector2i) -> void:
 	if tool == "stairs" or tool == "lift":
 		var link_cost: float = LIFT_COST if tool == "lift" else STAIR_COST
 		if not upper_deck:
-			announce_text("%s to where? Add a deck first, from View." % ("A lift" if tool == "lift" else "Stairs"))
+			announce_text("%s to where? Open another deck first, from View." % ("A lift" if tool == "lift" else "Stairs"))
 			return
 		var ends: Array = levels.shaft(c) if tool == "lift" else levels.flight(c)
 		if ends.is_empty():
@@ -949,33 +961,34 @@ func deck_name(d: int) -> String:
 
 
 func deck_button() -> void:
-	# One more deck on top. The first press says what it costs, the second builds it.
+	# The next deck up is opened. The first press says what it costs, the second does it.
 	if decks >= most_decks():
-		announce_text("She has all the decks she can carry. Any more and she would fall over.")
+		announce_text("Every deck she has is open. There is nothing above this one but seagulls.")
 		return
 	if phase != PH_PORT:
-		announce_text("A whole new deck is a job for the shipyard. Ask again in port.")
+		announce_text("Opening a deck is a job for the shipyard. Ask again in port.")
 		return
 	if money < deck_price():
-		announce_text("Another deck costs %s. The accountant is shaking his head." % cash(deck_price()))
+		announce_text("Opening %s costs %s. The accountant is shaking his head." % [deck_name(decks), cash(deck_price())])
 		return
 	if not deck_ask:
 		deck_ask = true
-		announce_text("%s costs %s, and stands on the inside part of the one below. Press Add deck again to build it." % [deck_name(decks), cash(deck_price())])
+		announce_text("%s is under dust sheets. Lights, water and safety papers come to %s. Press Open deck again to go ahead." % [deck_name(decks), cash(deck_price())])
 		return
 	deck_ask = false
 	money -= deck_price()
-	add_deck()
+	open_deck()
 	var way_up: bool = levels.reached(decks - 1)
 	announce_text("%s is open.%s" % [deck_name(decks - 1), " The lift goes up to it already." if way_up else " It needs a way up: build Stairs (cheap, single file, tiring) or a Lift (dear, carries eight)."])
 	career_check()
 
 
-func add_deck() -> void:
+func open_deck() -> void:
 	decks += 1
 	levels.raise_lifts()
 	yard_rules()
 	view_deck = decks - 1
+	outside = false
 	selected = null
 	rebuild_nav()
 
@@ -3276,19 +3289,20 @@ func _input(e: InputEvent) -> void:
 		office.visible = false
 		get_viewport().set_input_as_handled()
 		return
-	# Tab goes up a deck and from the top back to the bottom (Shift+Tab goes down), as do Page Up and Page Down, unless the keyboard is walking the menu.
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB, KEY_PAGEUP, KEY_PAGEDOWN] and upper_deck and get_viewport().gui_get_focus_owner() == null and not modal_open() and open_panel_name() == "":
+	# Tab goes round the open decks (Shift+Tab the other way). Page Up and Page Down go through the closed ones too, unless the keyboard is walking the menu.
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB, KEY_PAGEUP, KEY_PAGEDOWN] and get_viewport().gui_get_focus_owner() == null and not modal_open() and open_panel_name() == "":
 		var down: bool = e.keycode == KEY_PAGEDOWN or (e.keycode == KEY_TAB and e.shift_pressed)
 		if e.keycode == KEY_TAB:
 			show_deck(posmod(view_deck + (-1 if down else 1), decks))
 		else:
-			show_deck(clampi(view_deck + (-1 if down else 1), 0, decks - 1))
+			show_deck(clampi(view_deck + (-1 if down else 1), 0, most_decks() - 1))
 		get_viewport().set_input_as_handled()
 
 
 func show_deck(n: int) -> void:
-	if n >= 0 and n < decks and view_deck != n:
+	if n >= 0 and n < most_decks() and (view_deck != n or outside):
 		view_deck = n
+		outside = false
 		selected = null
 
 
@@ -3317,6 +3331,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				return      # reading the prompt, not building under it
 			click_px = e.position
 			last_paint = mouse_tile(e.position)
+			if tool != "" and view_deck >= decks and not is_deck(last_paint):
+				announce_text("%s is closed. Open it from View before anything is built there." % deck_name(view_deck))
+				return
 			if draft.on():
 				if view_deck != draft.deck():
 					show_deck(draft.deck())
@@ -4106,10 +4123,10 @@ func apply_refit() -> void:
 
 
 func yard_rules() -> void:
-	# The yard sells the next ship once this one has every deck she can carry.
+	# The yard sells the next ship once every deck of this one is open.
 	refit.held.clear()
 	if decks < most_decks() and not refit.is_maxed("hull"):
-		refit.held["hull"] = "Add deck %d first" % (decks + 1)
+		refit.held["hull"] = "Open deck %d first" % (decks + 1)
 
 
 func open_refit() -> void:
@@ -4143,7 +4160,7 @@ func new_ship() -> void:
 	view_deck = decks - 1
 	view.launch()
 	sfx("horn")
-	announce_text("I name this ship %s. Everything has come across, down to the last deckchair, and she can carry %d decks." % [ship["name"], ship["decks"]])
+	announce_text("I name this ship %s. Everything has come across, down to the last deckchair, and she has %d decks, %d of them open." % [ship["name"], ship["decks"], decks])
 
 
 func open_prices() -> void:

@@ -76,6 +76,9 @@ func begin(game) -> void:
 			g.menu.set_open.call_deferred(a.substr(8))
 		elif a.begins_with("--tool="):
 			g.set_deferred("tool", a.substr(7))
+		elif a.begins_with("--open="):      # --open=3: the first three decks open, whatever is on them
+			while g.decks < mini(a.to_int(), g.most_decks()):
+				g.open_deck()
 		elif a.begins_with("--closeup="):      # --closeup=zoom,x,y: the camera on one square
 			closeup = a.substr(10).split_floats(",")
 		elif a.begins_with("--hover="):      # --hover=x,y: the pointer on one square, for a picture of the build ghost
@@ -220,9 +223,17 @@ func begin(game) -> void:
 		g.set_speed(4)
 
 
+var fidget: bool = OS.get_cmdline_user_args().has("--fidget")
+var looks := 0
+
+
 func hurry() -> void:
 	# In place of the ordinary step: a test flies through its cruises, and a picture is fast-forwarded to the moment we want it of.
 	for i in (40 if g.autotest else 20):
+		if fidget:      # --fidget: somebody who cannot leave the view alone. Nothing about the cruise may come out differently
+			looks += 1
+			g.view_deck = looks % g.most_decks()
+			g.outside = looks % 7 == 0
 		g.sim_step(0.05)
 
 
@@ -375,6 +386,7 @@ func shot_ready() -> bool:
 		return g.phase == g.PH_SEA and g.day_t > 30.0
 	if g.shot_kind == "play" or g.shot_kind == "upper":
 		g.view_deck = shot_deck if shot_deck >= 0 else (1 if g.shot_kind == "upper" else 0)
+		g.outside = OS.get_cmdline_user_args().has("--outside")
 		if OS.get_cmdline_user_args().has("--storm") and g.phase == g.PH_SEA:
 			g.weather.today = 2
 		return g.phase == g.PH_SEA and g.day_t > 30.0

@@ -222,17 +222,17 @@ func shelf_deck() -> void:
 				g.rebuild_nav()
 			put += 1
 	faked("the main deck is filled: %d Crew Messes and walls where there was still room for Toilets (place_room, walls)" % put)
-	if not await strip_says("wants", "Purser's advice: another deck, $4,000. There is no clear deck left for more Toilets. Deck 2 would go on top, and she can carry 5.", "View"):
+	if not await strip_says("wants", "Purser's advice: another deck, $4,000. There is no clear deck left for more Toilets. Deck 2 is there already, closed up. She has 5.", "View"):
 		return
 	await shot("strip_upper_deck")
 	await click_strip()
-	check(g.menu.open == "view" and g.menu.viewb["deck"].is_visible_in_tree(), "the View shelf opens, with Add deck on it")
+	check(g.menu.open == "view" and g.menu.viewb["deck"].is_visible_in_tree(), "the View shelf opens, with Open deck on it")
 	await shot("view_from_strip")
 	var money: float = g.money
 	var price: float = g.deck_price()
-	await click_ctrl(g.menu.viewb["deck"], "Add deck")
+	await click_ctrl(g.menu.viewb["deck"], "Open deck")
 	await sleep(0.3)
-	await click_ctrl(g.menu.viewb["deck"], "Add deck again, as the tannoy asks")
+	await click_ctrl(g.menu.viewb["deck"], "Open deck again, as the tannoy asks")
 	await sleep(0.4)
 	check(g.decks == 2 and is_equal_approx(g.money, money - price), "there is a second deck, for $%d" % int(price))
 	if not await strip_says("stairs", "Purser's advice: Stairs, $300. Deck 2 has no way up.", "Build"):

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the three seed-7 ships and compares them with tests/baseline. Usage: tests/seed_check.sh [save]
+# Runs the three seed-7 ships and compares them with tests/baseline. Usage: [FIDGET=--fidget] tests/seed_check.sh [save]
 # GODOT must point at the Godot 4 console binary (or be on PATH as "godot").
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
@@ -7,7 +7,8 @@ ok=0
 run() { # name, flags
   "$G" --headless --path . -- --autotest --seed=7 $2 2>&1 | grep -vE "^Godot Engine|^$|^OpenGL|^Vulkan" > "tests/baseline/$1.new" &
 }
-run default ""; run starter "--starter"; run upper "--upper --upperextra --stairs=1 --lifts=1"; wait
+# with FIDGET=--fidget the view is never still, and looking may not change a thing
+run default "$FIDGET"; run starter "--starter $FIDGET"; run upper "--upper --upperextra --stairs=1 --lifts=1 $FIDGET"; wait
 for n in default starter upper; do
   if [ "$1" = "save" ]; then mv "tests/baseline/$n.new" "tests/baseline/$n.txt"; echo "saved $n ($(wc -l < tests/baseline/$n.txt) lines)";
   elif cmp -s "tests/baseline/$n.new" "tests/baseline/$n.txt"; then echo "SEED CHECK $n: IDENTICAL"; rm "tests/baseline/$n.new";

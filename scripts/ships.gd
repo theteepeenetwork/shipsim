@@ -6,6 +6,9 @@ extends RefCounted
 # never covers anything built in the open. All three share one hull, BEAM across and LENGTH long: a bigger ship opens more of
 # it, further forward, so moving to one leaves every square where it was.
 #
+# All her decks are there from the day she is launched. The lowest is open; the rest are closed up until they are paid for,
+# and opening one changes nothing about her shape. How many are open is game.gd's `decks`.
+#
 # Which ship she is is the level of the dock's "hull" (scripts/refit.gd): 0 small, 1 medium, 2 large. A save from when that
 # was a Hull Extension therefore comes home as the right ship.
 
@@ -25,7 +28,7 @@ const SHIPS := [      # cols: how far forward she can be built on. paint: the ba
 	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 50, "decks": 4, "paint": ["1f9a86", "14594f"]},
 	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 60, "decks": 5, "paint": ["b8323f", "6e1f2b"]},
 ]
-const DECK_COST := [0.0, 4000.0, 8000.0, 10000.0, 14000.0]      # the second deck, the third and so on
+const DECK_COST := [0.0, 4000.0, 8000.0, 10000.0, 14000.0]      # to open the second deck, the third and so on
 
 const OUTDOORS := ["pool"]               # open sky only
 const EITHER := ["bar", "buffet"]        # everything else belongs indoors

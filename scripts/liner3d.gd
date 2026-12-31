@@ -119,9 +119,11 @@ static func fixed(y: float) -> Callable:
 	return func(_x): return y
 
 
-static func build(k: Kit, aft: float, paint: Array, boats: int, floors: int) -> void:
+static func build(k: Kit, aft: float, paint: Array, boats: int, decks: int, cut: int = -1) -> void:
+	# `decks` is how many she has, open or closed. With `cut`, everything above the floor of that deck is lifted off, bow to
+	# stern, so that no part of her is left standing by itself.
 	hull(k, aft, paint, boats)
-	house(k, aft, paint, floors)
+	house(k, aft, paint, decks, cut)
 	foredeck(k, paint)
 
 
@@ -228,46 +230,101 @@ static func plan(x0: float, x1: float, inset: float, round_by: float, y: float) 
 	return p
 
 
-static func house(k: Kit, aft: float, paint: Array, floors: int) -> void:
-	# Everything forward of the squares you can build on. The bigger the ship, the less of it there is: her own decks take its place.
-	var x0: float = aft + 0.75
-	var x1: float = L * 0.93
-	var top: int = floors - 1      # set back all round, with the bridge in front of the one below it
-	var rake: float = (x1 - x0) * 0.05      # how far each storey steps back from the bow
-	var step: float = (x1 - x0) * 0.06      # and up from the stern
-	for i in floors:
+static func house(k: Kit, aft: float, paint: Array, decks: int, cut: int) -> void:
+	# Everything forward of the squares you can build on, a storey to each deck and flush with it, and what stands on the roof.
+	var a: float = aft + 0.75
+	var front: float = L * 0.93
+	var rake: float = minf(1.25, (front - a - 2.6) / decks)      # how far each storey steps back from the bow
+	for i in decks if cut < 0 else cut:
 		var y: float = i * STOREY
-		var a: float = x0 + maxf(0.0, i - 2) * step
-		var b: float = x1 - i * rake
-		var inset: float = 0.0 if i < top else 1.0
+		var b: float = front - i * rake
 		var r: float = minf(4.5, (b - a) * 0.55)
-		var base: PackedVector2Array = plan(a, b, inset + (0.9 if i > 0 and i < top else 0.12), r, y)
-		var slab: PackedVector2Array = plan(a - 0.25, b + 0.35, inset, r, y)
-		k.band(base, y + STOREY, y, "dfe3e2" if i > 0 and i < top else WHITE)
-		wall_across(k, base, y, WHITE)
-		k.band(slab, y + STOREY + 0.05, y + STOREY - 0.13, WHITE)
-		k.flat(slab, y + STOREY + 0.05, TEAK if i >= 2 else WHITE)
-		across(k, slab, y + STOREY + 0.05, y + STOREY - 0.13, WHITE)
-		stern_front(k, a, y, inset, i)
+		var base: PackedVector2Array = plan(a, b, 0.9 if i > 0 else 0.12, r, y)
+		k.band(base, y + STOREY, y, "dfe3e2" if i > 0 else WHITE)
+		roof(k, a, b + 0.35, r, y + STOREY, TEAK if i == decks - 1 else WHITE)
 		var cabins_to: float = minf(b - r, shoulder())      # balconies as far as her side is straight, and glass from there
-		if i > 0 and i < top and cabins_to - a > 2.0:
-			balconies(k, a + 0.3, cabins_to, y, inset)
+		if i > 0 and cabins_to - a > 2.0:
+			balconies(k, a + 0.3, cabins_to, y, 0.0)
 			ribbon(k, base, y + 0.3, 0.85, cabins_to + 0.2)
-		elif i == 0:
+		elif i > 0:
+			ribbon(k, base, y + 0.3, 0.85, a)
+		else:
 			var x: float = a + 1.0
 			while x < shoulder() - 1.0:
 				k.box(Vector3(x, y + 0.42, B - 0.2), Vector3(1.0, 0.74, 0.2), CREASE, 0.04)
 				k.box(Vector3(x, y + 0.48, B - 0.16), Vector3(0.84, 0.6, 0.18), GLASS, 0.03)
 				x += 1.45
 			ribbon(k, base, y + 0.42, 0.66, shoulder() - 0.5)
-		else:
-			ribbon(k, base, y + 0.32, 0.8, a)
-	bridge(k, x1 - (top - 1) * rake + 0.4, (top - 1) * STOREY)
-	sun_deck(k, x0 + maxf(0.0, top - 2) * step, x1 - top * rake, floors * STOREY + 0.05, paint)
+	if cut >= 0:
+		crew_spaces(k, a, front - cut * rake, cut * STOREY)
+		return
+	bridge(k, front - (decks - 1) * rake + 0.4, (decks - 1) * STOREY)
+	# the top house stands on the roof of the last deck, set in all round, and is the same whatever is open below it
+	var x0: float = Ships.starts(decks) + 4.0
+	var x1: float = front - decks * rake - 1.6
+	var top: float = decks * STOREY
+	var walls: PackedVector2Array = plan(x0, x1, 1.6, 4.0, top)
+	k.band(walls, top + STOREY, top, WHITE)
+	across(k, walls, top + STOREY, top, WHITE)
+	roof(k, x0 - 0.25, x1 + 0.35, 4.0, top + STOREY, TEAK, 1.4)
+	across(k, plan(x0 - 0.25, x1 + 0.35, 1.4, 4.0, top), top + STOREY + 0.05, top + STOREY - 0.13, WHITE)
+	stern_front(k, x0, top, 1.4)
+	ribbon(k, walls, top + 0.32, 0.8, x0)
+	sun_deck(k, x0, x1, top + STOREY + 0.05, paint)
 
 
-static func wall_across(k: Kit, p: PackedVector2Array, y: float, col: String) -> void:
-	across(k, p, y + STOREY, y, col)
+static func roof(k: Kit, a: float, b: float, r: float, y: float, col: String, inset: float = 0.0) -> void:
+	var slab: PackedVector2Array = plan(a, b, inset, r, y - STOREY)
+	k.band(slab, y + 0.05, y - 0.13, WHITE)
+	k.flat(slab, y + 0.05, col)
+
+
+static func crew_spaces(k: Kit, a: float, b: float, y: float) -> void:
+	# The part of the deck that is never yours, cut open like the rest: a passage up the middle, with bunks, stores and plant
+	# either side of it.
+	var r: float = minf(4.5, (b - a) * 0.55)
+	var p: PackedVector2Array = plan(a, b, 0.0, r, y)
+	k.flat(p, y + 0.07, "8fa0a8")      # clear of the roof it lies on
+	var inner: PackedVector2Array = plan(a, b - 0.1, 0.1, r, y)
+	inner.reverse()
+	k.band(p, y + 0.5, y, WHITE)
+	k.band(inner, y + 0.5, y, "a9b7bd")
+	for i in p.size() - 1:
+		k.tube(Vector3(p[i].x, y + 0.5, p[i].y), Vector3(p[i + 1].x, y + 0.5, p[i + 1].y), 0.08, WHITE)
+	var wide := func(x: float) -> float: return minf(C, half_at(minf(x, L - 1.0), minf(y, 2.0)) - 0.3) - 0.15
+	k.box(Vector3(a, y, C - wide.call(a) * 0.5 - 0.5), Vector3(0.14, 0.5, wide.call(a) - 1.0), WHITE, 0.0)      # the bulkhead, with a door in it
+	k.box(Vector3(a, y, C + wide.call(a) * 0.5 + 0.5), Vector3(0.14, 0.5, wide.call(a) - 1.0), WHITE, 0.0)
+	k.box(Vector3(a, y, C), Vector3(0.1, 0.46, 1.9), ACCENT, 0.02)
+	var end: float = b - r * 0.75
+	if end - a < 1.5:
+		return
+	k.box(Vector3((a + end) * 0.5, y + 0.07, C), Vector3(end - a, 0.02, 1.7), "6f828c", 0.0)
+	for s in [-1.0, 1.0]:
+		k.box(Vector3((a + end) * 0.5, y, C + s), Vector3(end - a, 0.42, 0.09), CREASE, 0.0)
+	var n: int = maxi(1, roundi((end - a) / 3.4))
+	var long: float = (end - a) / n
+	for i in n:
+		var x: float = a + (i + 0.5) * long
+		var room: float = wide.call(x + long * 0.5) - 1.1
+		if room < 1.0:
+			break
+		for s in [-1.0, 1.0]:
+			var z: float = C + s * (1.1 + room * 0.5)
+			k.box(Vector3(x + long * 0.5, y, z), Vector3(0.09, 0.42, room), CREASE, 0.0)
+			match (i * 2 + int(s > 0.0)) % 3:
+				0:      # bunks
+					for j in maxi(1, int(room / 1.5)):
+						var at := Vector3(x, y, C + s * (1.8 + j * 1.5))
+						k.box(at, Vector3(1.7, 0.24, 0.8), STEEL, 0.03)
+						k.box(at + Vector3(0.1, 0.2, 0), Vector3(1.4, 0.12, 0.72), "4f7fa0", 0.05)
+						k.box(at + Vector3(-0.66, 0.22, 0), Vector3(0.32, 0.14, 0.6), "f3f0e8", 0.05)
+				1:      # stores
+					for j in maxi(1, int(room / 1.2)):
+						for q in 2:
+							k.box(Vector3(x - 0.6 + q * 1.1, y, C + s * (1.7 + j * 1.15)), Vector3(0.85, 0.4 + 0.2 * ((j + q) % 2), 0.85), ["b98a55", "a87945"][(j + q) % 2], 0.03)
+				_:      # tanks and pumps
+					k.box(Vector3(x, y, z), Vector3(long * 0.55, 0.3, room * 0.7), "5d727d", 0.05)
+					k.tube(Vector3(x - long * 0.22, y + 0.5, z), Vector3(x + long * 0.22, y + 0.5, z), minf(0.4, room * 0.2), "6fa39a")
 
 
 static func across(k: Kit, p: PackedVector2Array, hi: float, lo: float, col: String) -> void:
@@ -277,21 +334,17 @@ static func across(k: Kit, p: PackedVector2Array, hi: float, lo: float, col: Str
 		PackedVector3Array([Vector3(p[m - 1].x, lo, p[m - 1].y), Vector3(p[m].x, lo, p[m].y)]), col, Vector3.LEFT)
 
 
-static func stern_front(k: Kit, x: float, y: float, inset: float, i: int) -> void:
-	# What you see from your own decks: her after end, all glass, with doors in the middle and a rail along the step.
+static func stern_front(k: Kit, x: float, y: float, inset: float) -> void:
+	# The after end of the top house: all glass, with doors in the middle.
 	var wide: float = minf(C, half_at(x, 2.0) - 0.3) - 0.4 - inset
 	var n: int = int(wide * 2.0 / 1.4)
 	for j in n:
 		var z: float = C + (j - (n - 1) * 0.5) * 1.4
-		if absf(z - C) > 1.4 or i > 0:
+		if absf(z - C) > 1.4:
 			k.box(Vector3(x - 0.02, y + 0.34, z), Vector3(0.12, 0.86, 1.12), CREASE, 0.03)
 			k.box(Vector3(x - 0.05, y + 0.4, z), Vector3(0.12, 0.74, 0.96), GLASS, 0.02)
-	if i == 0:
-		k.box(Vector3(x - 0.04, y, C), Vector3(0.14, 1.2, 2.3), TEAK, 0.03)
-		k.box(Vector3(x - 0.08, y, C), Vector3(0.14, 1.08, 2.0), GLASS, 0.02)
-	if i >= 2:
-		var at := Vector3(x + 0.1 if i > 2 else x - 0.15, y + STOREY + 0.05, C)
-		rail(k, at - Vector3(0, 0, wide), at + Vector3(0, 0, wide))
+	k.box(Vector3(x - 0.04, y, C), Vector3(0.14, 1.2, 2.3), TEAK, 0.03)
+	k.box(Vector3(x - 0.08, y, C), Vector3(0.14, 1.08, 2.0), GLASS, 0.02)
 
 
 static func balconies(k: Kit, a: float, b: float, y: float, inset: float) -> void:

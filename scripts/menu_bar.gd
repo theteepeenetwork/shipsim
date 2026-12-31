@@ -56,7 +56,6 @@ var hovered = null
 var tip_key := ""
 var fc_t := 0.0
 var show_forecast := false
-var had_upper := -1
 var padlock: Texture2D
 
 
@@ -156,12 +155,12 @@ func setup(game) -> void:
 	advice_strip.chosen.connect(func(): g.advice.go(g, g.advice.best(g)))
 
 	# ---- the View shelf
-	var vs: Panel = panel(Vector2(430, 620), Vector2(340, 85), true)
+	var vs: Panel = panel(Vector2(430, 620), Vector2(632, 85), true)
 	shelves["view"] = vs
 	viewb["jam"] = make("shelf", "Jam map", Vector2(12, 11), Vector2(150, 64), vs)
 	viewb["jam"].sub = "Show the queues"
 	viewb["jam"].chosen.connect(func(): g.show_heat = not g.show_heat)
-	viewb["deck"] = make("shelf", "Add deck", Vector2(168, 11), Vector2(160, 64), vs)
+	viewb["deck"] = make("shelf", "Open deck", Vector2(168, 11), Vector2(160, 64), vs)
 	viewb["deck"].chosen.connect(func(): g.deck_button())
 	viewb["main"] = make("shelf", "Down a deck", Vector2(334, 11), Vector2(140, 64), vs)
 	viewb["main"].chosen.connect(func(): g.show_deck(g.view_deck - 1))
@@ -295,7 +294,7 @@ func refresh(delta: float) -> void:
 			if (id == "stairs" or id == "lift") and not g.upper_deck:
 				b.locked = true
 				b.dear = false
-				b.tip = "Needs another deck to go to. Add one from View."
+				b.tip = "Needs another deck to go to. Open one from View."
 				continue
 			if g.DEFS.has(id) and not g.lux.may_build(g, id):      # the Spa and the Captain's Table wait for rank
 				b.locked = true
@@ -346,20 +345,14 @@ func refresh(delta: float) -> void:
 		if not cruise["fireworks"].locked:
 			cruise["fireworks"].tip = g.follies.shelf_tip()
 	elif open == "view":
-		var up: int = 1 if g.upper_deck else 0
-		if up != had_upper:
-			had_upper = up
-			viewb["main"].visible = up == 1
-			viewb["upper"].visible = up == 1
-			shelves["view"].size.x = 632.0 if up == 1 else 340.0
 		viewb["jam"].active = g.show_heat
 		viewb["main"].sub = "To the open air" if g.view_deck == 1 else "Page Down"
 		viewb["upper"].sub = "Page Up"
 		lock(viewb["main"], g.view_deck == 0, "This is the lowest deck.")
-		lock(viewb["upper"], g.view_deck == g.decks - 1, "This is the top deck.")
+		lock(viewb["upper"], g.view_deck == g.most_decks() - 1, "This is the top deck.")
 		var full: bool = g.decks >= g.most_decks()
-		viewb["deck"].sub = "She has all %d" % g.decks if full else "%s, in port" % g.cash(g.deck_price())
-		lock(viewb["deck"], full or not port, "She has all the decks she can carry. A bigger ship from Dry Dock carries more." if full else "A whole new deck is a job for the shipyard. Ask again in port.")
+		viewb["deck"].sub = "All %d are open" % g.decks if full else "Deck %d, %s" % [g.decks + 1, g.cash(g.deck_price())]
+		lock(viewb["deck"], full or not port, "Every deck she has is open. A bigger ship from Dry Dock has more." if full else "Opening a deck is a job for the shipyard. Ask again in port.")
 	lock(btn["board"], not port, "They are coming up the gangway as we speak. Ready again when this cruise ends." if g.phase == g.PH_BOARDING else "Everyone is already aboard. Ready again when this cruise ends.")
 
 	fc_t -= delta

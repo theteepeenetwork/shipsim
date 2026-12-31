@@ -88,7 +88,7 @@ func refused() -> void:
 	begin(2)
 	await open_dock()
 	var row: Dictionary = g.refit_panel.rows["hull"]
-	check(row["buy"].disabled and row["why"].text == "Add deck 2 first", "her row says \"%s\"" % row["why"].text)
+	check(row["buy"].disabled and row["why"].text == "Open deck 2 first", "her row says \"%s\"" % row["why"].text)
 	await shot("dock_refuses")
 	await shut_dock()
 	await shut_shelf()
@@ -101,9 +101,9 @@ func two_decks() -> void:
 		await sleep(0.3)
 		var money: float = g.money
 		var price: float = g.deck_price()
-		await click_ctrl(g.menu.viewb["deck"], "Add deck")
+		await click_ctrl(g.menu.viewb["deck"], "Open deck")
 		await sleep(0.3)
-		await click_ctrl(g.menu.viewb["deck"], "Add deck again, as the tannoy asks")
+		await click_ctrl(g.menu.viewb["deck"], "Open deck again, as the tannoy asks")
 		await sleep(0.5)
 		check(g.decks == d + 1 and g.view_deck == d and is_equal_approx(g.money, money - price), "%d decks, looking at the new one, for $%d" % [g.decks, int(price)])
 		await shut_shelf()

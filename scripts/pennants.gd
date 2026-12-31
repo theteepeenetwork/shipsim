@@ -31,7 +31,7 @@ func _process(_delta: float) -> void:
 
 func ends() -> Array:
 	# A dressing line from the flagstaff on the foredeck back to the near rail.
-	var up: float = g.view_deck * 1.5
+	var up: float = (g.most_decks() if g.outside else g.view_deck) * 1.5
 	return [g.view.iso.see(Vector3(69.3, 3.4, 7)), g.view.iso.see(Vector3(g.hull_w - 7.0, up + 1.5, 14.4))]
 
 

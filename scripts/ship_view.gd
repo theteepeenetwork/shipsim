@@ -105,9 +105,11 @@ func _process(delta: float) -> void:
 		if live_t < 1.0 / 30.0:
 			return
 		live_t = fmod(live_t, 1.0 / 30.0)
+	if g.outside and (g.tool != "" or g.draft.on()):      # work to be done: back inside
+		g.outside = false
 	if ship != null:
 		ship.simple(low)
-		var key := "%d|%d|%d|%s|%d|%s|%d|%s|%d" % [g.refit.level("gangway") * 10 + g.refit.level("lifeboats"), g.layout_rev, g.view_deck, g.decks, g.hull_w, at_quay(), g.rooms.size(), low, 0 if g.draft.room == null else vid(g.draft.room)]
+		var key := "%s|%d|%d|%d|%s|%d|%s|%d|%s|%d" % [g.outside, g.refit.level("gangway") * 10 + g.refit.level("lifeboats"), g.layout_rev, g.view_deck, g.decks, g.hull_w, at_quay(), g.rooms.size(), low, 0 if g.draft.room == null else vid(g.draft.room)]
 		if key != layout_key:
 			layout_key = key
 			ship.rebuild()
@@ -174,8 +176,17 @@ func launch() -> void:
 	whole = true
 	fresh = false
 	launched = 0.0
+	if not g.autotest:      # from outside while the streamers fall
+		g.outside = true
+		reveal = true
 	iso.zoom = 70.0
 	iso.origin = window_area().get_center() - (iso.see(Vector3(g.hull_w - 2.0, g.view_deck * Iso.STOREY, Ship3D.Liner.C)) - iso.origin)
+
+
+func step_back() -> void:
+	# All of her from outside with nothing cut away, or back to the deck being worked on.
+	g.outside = not (g.outside and whole)
+	whole = true
 
 
 func draw_launch(ci: CanvasItem) -> void:
@@ -194,15 +205,19 @@ func draw_launch(ci: CanvasItem) -> void:
 	var plate := Rect2(320, 300, 640, 104)
 	RoomArt.box(ci, plate, Color(0.05, 0.13, 0.21, 0.92 * fade), 12, Color(BRASS, fade), 2)
 	ci.draw_string(font, plate.position + Vector2(0, 52), str(she["name"]), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 34, Color(BRASS, fade))
-	ci.draw_string(font, plate.position + Vector2(0, 82), "%d squares to build on from the stern, and room for %d decks" % [she["cols"], she["decks"]], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, Color(CREAM, fade))
+	ci.draw_string(font, plate.position + Vector2(0, 82), "%d decks, %d of them open, and %d squares to build on from the stern" % [she["decks"], g.decks, she["cols"]], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, Color(CREAM, fade))
 
 
 const LAUNCH := 4.5
+var reveal := false            # and she goes back to being cut away after them
 var launched := LAUNCH         # seconds since the new ship went down the slip
 
 
 func look(delta: float) -> void:
 	launched = minf(LAUNCH, launched + delta)
+	if reveal and launched >= LAUNCH:
+		reveal = false
+		g.outside = false
 	if whole:
 		var want: Array = fit()
 		var k: float = 1.0 if fresh or g.autotest else 1.0 - exp(-delta * (16.0 if launched >= LAUNCH else 1.7))
@@ -304,7 +319,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				zoom_by(1.2, window_area().get_center())
 			KEY_MINUS, KEY_KP_SUBTRACT:
 				zoom_by(1.0 / 1.2, window_area().get_center())
-			KEY_F, KEY_HOME:
+			KEY_F:
+				step_back()
+			KEY_HOME:
 				whole = true
 			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
 				whole = false
@@ -328,6 +345,11 @@ func draw_names(ci: CanvasItem) -> void:
 		var c: Vector2 = iso.to_view(px.position + Vector2(px.size.x * 0.5, 0), 1.42)
 		RoomArt.box(ci, Rect2(c - Vector2(w * 0.5, size * 0.5 + 2.0), Vector2(w, size + 5.0)), Color(0.07, 0.1, 0.16, 0.78), 6)
 		ci.draw_string(font, c + Vector2(5.0 - w * 0.5, size * 0.5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, size, CREAM)
+	if not g.outside:
+		var c: Vector2 = iso.see(Vector3(lerpf(g.hull_w, Ship3D.Liner.L * 0.93, 0.45), g.view_deck * Iso.STOREY + 0.6, Ship3D.Liner.C))
+		var w: float = font.get_string_size("Crew only", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0
+		RoomArt.box(ci, Rect2(c - Vector2(w * 0.5, size * 0.5 + 2.0), Vector2(w, size + 5.0)), Color(0.07, 0.1, 0.16, 0.78), 6)
+		ci.draw_string(font, c + Vector2(5.0 - w * 0.5, size * 0.5), "Crew only", HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(CREAM, 0.8))
 	g.gangs.draw(ci, g, self)      # one, or as many as Dry Dock has fitted
 	for c in g.stairs:
 		if g.seen(c) and g.is_lift(c):
@@ -362,17 +384,20 @@ func draw_live(ci: CanvasItem) -> void:
 			var gx: float = fposmod(t * (26.0 + i * 9.0) + i * 470.0, 1420.0) - 70.0
 			var gy: float = 120.0 + i * 170.0 + sin(t * 0.7 + i * 2.1) * 40.0
 			gull(ci, Vector2(gx, gy), sin(t * 7.0 + i) * 3.0)
-	if g.upper_deck:
-		pill(ci)
+	pill(ci)
 	draw_launch(ci)
 
 
 func pill(ci: CanvasItem) -> void:
 	var elsewhere := 0
 	for p in g.pax:
-		if p.state != g.ST_GONE and p.state != g.ST_ASHORE and g.deck_of(g.tile_of(p.pos)) != g.view_deck:
+		if p.state != g.ST_GONE and p.state != g.ST_ASHORE and (g.outside or g.deck_of(g.tile_of(p.pos)) != g.view_deck):
 			elsewhere += 1
-	var txt: String = "DECK %d of %d  ·  %d on other decks  ·  Page Up, Page Down" % [g.view_deck + 1, g.decks, elsewhere]
+	var txt: String = "DECK %d of %d  ·  %d on other decks  ·  Page Up, Page Down" % [g.view_deck + 1, g.most_decks(), elsewhere]
+	if g.outside:
+		txt = "%d of %d decks open  ·  %d aboard  ·  F goes back inside" % [g.decks, g.most_decks(), elsewhere]
+	elif g.view_deck >= g.decks:
+		txt = "DECK %d of %d  ·  CLOSED  ·  %s to open, from View" % [g.view_deck + 1, g.most_decks(), g.cash(Ships.deck_cost(g.view_deck))]
 	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	deck_pill = Rect2(1268 - w - 16, 678, w + 16, 18)
 	if g.menu.open != "" and g.menu.shelves.has(g.menu.open):      # sit on top of the shelf instead
