@@ -56,6 +56,7 @@ func run(game) -> void:
 	walk("stairs")
 	walk("lift")
 	clicks()
+	partitions()
 	g.load_game(96)
 	SaveGame.remove(96)
 
@@ -353,3 +354,39 @@ func clicks() -> void:
 	view.look(1.0)
 	note(wrong == 0, "%d wrong" % wrong)
 	verdict("CLICKS", "%d places on 5 decks" % tried)
+
+
+func partitions() -> void:
+	# What each wall of a room is drawn as: one partition between two rooms, never two and never none, and nothing full height
+	# with a room behind it.
+	empty_ship(3, 2)
+	var built: Array = [g.place_room("cabins", Vector2i(18, 0), 0), g.place_room("cabins", Vector2i(21, 0), 0),      # side by side against the ship's side
+		g.place_room("checkin", Vector2i(28, 6), 0), g.place_room("toilet", Vector2i(28, 4), 2),      # back to back
+		g.place_room("bar", Vector2i(3, 5), 0), g.place_room("pool", Vector2i(2, 9), 2)]
+	note(not built.has(null), "all six fit")
+	if built.has(null):
+		verdict("PARTITIONS", "")
+		return
+	var ship := Ship3D.new()
+	ship.g = g
+	var shared := 0
+	for cut_down in [false, true]:
+		for r in built:
+			var said: PackedStringArray = ship.shell_key(r.type, r.rect, r.door, r.gap, [], cut_down).split(":")
+			for side in 4:
+				var way: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][side]
+				var long: int = r.rect.size.x if side % 2 == 0 else r.rect.size.y
+				note(said[6 + side].length() == long, "%s: a letter for each square of side %d" % [r.type, side])
+				for i in long:
+					var c: Vector2i = r.rect.position + [Vector2i(i, r.rect.size.y - 1), Vector2i(0, i), Vector2i(i, 0), Vector2i(r.rect.size.x - 1, i)][side]
+					var other = g.grid_room.get(c + way)
+					var want := "l" if side < 2 else ("c" if cut_down else "f")
+					if other != null and r.type != "pool" and other.type != "pool":
+						want = "n" if side < 2 else "s"
+						shared += int(side >= 2 and not cut_down)
+					elif side >= 2 and not g.is_deck(c + way):
+						want = "w" if side == 2 else "f"
+					note(said[6 + side][i] == want, "%s side %d square %d is %s, not %s" % [r.type, side, i, said[6 + side][i], want])
+	ship.free()
+	note(shared == 4, "two squares of partition between the cabins and two behind the desk")
+	verdict("PARTITIONS", "%d rooms, %d squares of shared wall" % [built.size(), shared])

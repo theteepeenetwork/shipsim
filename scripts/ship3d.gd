@@ -13,15 +13,19 @@ const Roster = preload("res://scripts/roster.gd")
 const Ships = preload("res://scripts/ships.gd")
 const Liner = preload("res://scripts/liner3d.gd")
 
-const TALL := 1.12          # a room's far walls where there is only sea behind them
-const MID := 0.62           # and where there is somebody behind them to be seen over the top
-const LOW := 0.3            # the near walls
+const FULL := 1.34          # a far wall. Whoever is in the passage behind it shows over the top from the chest up
+const CUT := 0.44           # one with another room behind it, or any while something is being built: cut down to see over
+const LOW := 0.2            # the near walls, cut down to see in
+const THICK := 0.12
+const PANEL := "efe6d4"      # the passage side of every wall, and the skirting along it
+const SKIRT := "b58a5c"
 const CAP := "fbf9f6"
 const LILAC := "a893c4"
 const GOLD := "e0a64e"
 const DUST := "b9b8b2"       # a closed deck, and the covers on it
 const TEAK := "ecc592"
-const HALL := "f3e6d2"      # the floor indoors
+const HALL := "dccdb4"      # the carpet indoors
+const RUNNER := "bfae95"    # and along the passages
 const L_NAME := 50.8          # where her name is along her side
 const BEAM := float(Ships.BEAM)
 const KEEL := -3.3          # the water, below the lowest deck
@@ -72,6 +76,7 @@ var ghost_paint := ShaderMaterial.new()
 var ground := ShaderMaterial.new()
 var film := ShaderMaterial.new()
 var water := ShaderMaterial.new()
+var shade := ShaderMaterial.new()      # people behind a full wall
 var sun := DirectionalLight3D.new()
 var cam := Camera3D.new()
 var stage: Node = self       # where the batches go: the ship, or the studio a room is photographed in
@@ -89,6 +94,7 @@ var ghost_key := ""
 var gait := {}              # who -> [where they were, which way they face, how far through a step, how hard they are walking]
 var marks: Array = []       # for the flat layer: [where in the world, what, whose number]
 var low := false
+var building := false         # something is in the hand: the walls come down and the squares show
 var lit := -1
 var tile := PlaneMesh.new()
 var plate := Label3D.new()  # her name, on the stern
@@ -103,6 +109,7 @@ func setup(game) -> void:
 	ground.shader = load("res://scripts/deck.gdshader")
 	film.shader = load("res://scripts/spot.gdshader")
 	film.render_priority = 1
+	shade.shader = load("res://scripts/behind.gdshader")
 	water.shader = load("res://scripts/sea.gdshader")
 	tile.size = Vector2.ONE
 	var e := Environment.new()
@@ -182,6 +189,8 @@ func batch(pile: Dictionary, key: String) -> Batch:
 			b.node.sorting_offset = -1.0
 		elif key == "film":
 			b = Batch.new(tile, film, false)
+		elif key.begins_with("behind:"):
+			b = Batch.new(mesh_for(key.replace("behind:", "who:")), shade, false)
 		else:
 			b = Batch.new(mesh_for(key), toy, true)
 		stage.add_child(b.node)
@@ -226,6 +235,8 @@ static func finish(pile: Dictionary) -> void:
 
 # ---------------------------------------------------------------- the layout: only when it changes
 func rebuild() -> void:
+	building = g.tool != "" or g.draft.on()
+	ground.set_shader_parameter("grid", 1.0 if building else 0.0)
 	clear(still)
 	var d: int = g.top_in_view()
 	hull(d)
@@ -242,8 +253,16 @@ func rebuild() -> void:
 			if a >= 0:
 				ground_at(Rect2(a, row, mini(b, w) - a, 1), y + 0.006, 0, Color(TEAK) if e < g.decks else Color(TEAK).lerp(Color(DUST), 0.45))
 				if e == d and b > w and not g.outside:
-					ground_at(Rect2(w, row, b - w, 1), y + 0.006, 5, Color(HALL) if e < g.decks else Color(HALL).lerp(Color(DUST), 0.7))
+					ground_at(Rect2(w, row, b - w, 1), y + 0.006, 5, hall(e, HALL))
 	if not g.outside:
+		for lane in [[Ships.RAILS[0], 1], [Ships.SPINE[0], Ships.SPINE.size()], [Ships.RAILS[1], 1]]:      # the passages: along both sides and up the middle
+			var x: float = Ships.wall_at(d) + 0.5
+			var end: float = x
+			while g.on_ship(Vector2i(int(end + 0.5), lane[0] + d * g.DECK_OFF)) and end < g.hull_w - 0.5:
+				end += 1.0
+			var y: float = d * Iso.STOREY
+			ground_at(Rect2(x, lane[0] + 0.1, end - x, lane[1] - 0.2), y + 0.009, 3, hall(d, "8c9ea8"))
+			ground_at(Rect2(x, lane[0] + 0.16, end - x, lane[1] - 0.32), y + 0.012, 5, hall(d, RUNNER))
 		partition(d)
 	for c in g.carpets:
 		if g.seen(c):
@@ -269,6 +288,11 @@ func rebuild() -> void:
 			room(r)
 	finish(still)
 	loungers()
+
+
+func hall(d: int, col: String) -> Color:
+	# A colour of the floor indoors, with the dust of a closed deck on it.
+	return Color(col) if d < g.decks else Color(col).lerp(Color(DUST), 0.7)
 
 
 func partition(d: int) -> void:
@@ -328,19 +352,35 @@ func carpet(c: Vector2i) -> void:
 			ground_at(Rect2(m - s * 0.5, s), o.y + 0.018, 3, Color(GOLD))
 
 
-func shell_key(type: String, rect: Rect2i, door: int, gap: int = -1) -> String:
-	# Which squares of the far walls have only sea behind them, and so may stand their full height.
-	var top := 0
-	var right := 0
-	for x in rect.size.x:
-		if not g.is_deck(rect.position + Vector2i(x, -1)):
-			top |= 1 << x
-	for y in rect.size.y:
-		if not g.is_deck(rect.position + Vector2i(rect.size.x, y)):
-			right |= 1 << y
+func shell_key(type: String, rect: Rect2i, door: int, gap: int = -1, kit: Array = [], cut_down: bool = false, alone: bool = false) -> String:
+	# A letter for each square of each side, saying what stands there. Far sides: w the ship's own side, with windows in it,
+	# f a full wall, s the partition shared with the room behind it, c a wall cut down. Near sides: l a low one, n nothing,
+	# because the room next door's partition is there already.
+	var sides: Array = ["", "", "", ""]
+	for side in 4:
+		var out: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][side]
+		for i in (rect.size.x if side % 2 == 0 else rect.size.y):
+			var c: Vector2i = rect.position + [Vector2i(i, rect.size.y - 1), Vector2i(0, i), Vector2i(i, 0), Vector2i(rect.size.x - 1, i)][side] + out
+			var next: bool = not alone and walled(c) and type != "pool"
+			if side < 2:
+				sides[side] += "n" if next else "l"
+			elif not alone and not g.is_deck(c):
+				sides[side] += "w" if side == 2 else "f"
+			else:
+				sides[side] += "s" if next else ("c" if cut_down else "f")
 	if gap < 0:
 		gap = int((rect.size.x if door % 2 == 0 else rect.size.y) / 2.0)
-	return "shell:%s:%d:%d:%d:%d:%d:%d" % [type, rect.size.x, rect.size.y, door, top, right, gap]
+	var sign := -9.0
+	for it in kit:
+		if it[0].begins_with("sign_"):
+			sign = it[1]
+	return "shell:%s:%d:%d:%d:%d:%s:%s:%s:%s:%.2f" % [type, rect.size.x, rect.size.y, door, gap, sides[0], sides[1], sides[2], sides[3], sign if sides[2].contains("w") else -9.0]
+
+
+func walled(c: Vector2i) -> bool:
+	# Whether a room with walls is drawn there. A pool has none, and the one being rearranged is drawn on its own.
+	var r = g.grid_room.get(c)
+	return r != null and r.type != "pool" and r != g.draft.room
 
 
 static func furniture(r) -> Array:
@@ -365,7 +405,7 @@ func pose(studio: Node, r) -> void:
 	var pile := {}
 	stage = studio
 	inside(pile, r.type, r.rect, furniture(r))
-	lay(pile, shell_key(r.type, r.rect, r.door, r.gap), corner(r.rect.position))
+	lay(pile, shell_key(r.type, r.rect, r.door, r.gap, [], false, true), corner(r.rect.position))
 	finish(pile)
 	stage = self
 
@@ -374,24 +414,28 @@ func room(r) -> void:
 	var o: Vector3 = corner(r.rect.position)
 	var s := Vector2(r.rect.size)
 	inside(still, r.type, r.rect, furniture(r))
-	lay(still, shell_key(r.type, r.rect, r.door, r.gap), o)
+	lay(still, shell_key(r.type, r.rect, r.door, r.gap, furniture(r), building), o)
 	if r.type in ["cabins", "bar", "buffet", "suite", "spa", "table", "casino", "theatre"] and not low:      # lamplight
 		film_at(still, o + Vector3(s.x * 0.5, 0.05, s.y * 0.45), s * 1.05, 2, Color(1.0, 0.75, 0.35, 0.34))
 	# the mat outside the door: queues grow away from it
 	var e: Array = g.entry_for(r.rect, r.door, r.gap)
-	var m: Vector3 = middle(e[0]) - Vector3(e[1].x, 0, e[1].y) * 0.3
+	var m: Vector3 = middle(e[0]) - Vector3(e[1].x, 0, e[1].y) * 0.26
 	lay(still, "prop:mat", m + Vector3(0, 0.024, 0), rad_to_deg(atan2(float(e[1].x), float(e[1].y))))
 
 
 # ---------------------------------------------------------------- walls
-static func wall(k: Kit, a: Vector2, b: Vector2, h: float, inner: String, trim: String = "") -> void:
-	var t := 0.12
+static func wall(k: Kit, a: Vector2, b: Vector2, h: float, inner: String, trim: String = "", thick: float = THICK) -> void:
+	# `inner` is all you see of a far wall, and `trim` the panelling along the bottom of it. No lip along the top: a wall
+	# is part of the ship, not the edge of a tray.
 	var mid := Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5)
-	var size := Vector3(absf(b.x - a.x) + t, h, absf(b.y - a.y) + t)
-	k.box(mid, size, inner, 0.015)
-	k.box(mid + Vector3(0, h - 0.02, 0), Vector3(size.x + 0.09, 0.08, size.z + 0.09), CAP, 0.025)
-	if trim != "" and h > 0.5:
-		k.box(mid, Vector3(size.x + 0.03, 0.28, size.z + 0.03), trim, 0.012)
+	var size := Vector3(absf(b.x - a.x) + thick, h, absf(b.y - a.y) + thick)
+	k.box(mid, size, inner, 0.0)
+	k.box(mid + Vector3(0, h - 0.01, 0), Vector3(size.x + 0.012, 0.035, size.z + 0.012), CAP, 0.0)
+	if trim != "":
+		var up: float = 0.36 if h > 1.0 else (0.2 if h > 0.3 else 0.06)
+		k.box(mid, Vector3(size.x + 0.02, up, size.z + 0.02), trim, 0.0)
+		if h > 1.0:
+			k.box(mid + Vector3(0, up, 0), Vector3(size.x + 0.05, 0.035, size.z + 0.05), CAP, 0.01)
 
 
 func shell(key: String) -> Mesh:
@@ -401,58 +445,73 @@ func shell(key: String) -> Mesh:
 	var w := int(p[2])
 	var h := int(p[3])
 	var door := int(p[4])
+	var gap := int(p[5])
 	var look: Array = Pieces.LOOK[type]
-	var gap := int(p[7])
-	var open_air: bool = type == "pool"
 	for side in 4:      # 0 bottom, 1 left, 2 top, 3 right, as the doors are numbered
-		var length: int = w if side % 2 == 0 else h
+		var what: String = p[6 + side]
 		var i := 0
-		while i < length:
+		while i < what.length():
+			var kind: String = what[i]
 			if side == door and i == gap:
-				doorway(k, side, i, w, h, side >= 2 and not open_air)
+				if type != "pool":
+					doorway(k, side, i, w, h, FULL if kind == "f" or kind == "w" else (CUT if side >= 2 else LOW), look)
 				i += 1
 				continue
-			var high: float = LOW
-			if side == 2:
-				high = TALL if int(p[5]) & (1 << i) else MID
-			elif side == 3:
-				high = TALL if int(p[6]) & (1 << i) else MID
 			var j: int = i + 1
-			while j < length and not (side == door and j == gap) and (side < 2 or (int(p[5 if side == 2 else 6]) >> j) & 1 == int(high == TALL)):
+			while j < what.length() and what[j] == kind and not (side == door and j == gap):
 				j += 1
 			var a: Vector2 = [Vector2(i, h), Vector2(0, i), Vector2(i, 0), Vector2(w, i)][side]
 			var b: Vector2 = [Vector2(j, h), Vector2(0, j), Vector2(j, 0), Vector2(w, j)][side]
-			if open_air:      # a pool has a kerb and a rope, not walls
+			if type == "pool":      # a kerb, not walls
 				wall(k, inset(a, w, h), inset(b, w, h), 0.09, "ffffff")
 			else:
-				wall(k, inset(a, w, h), inset(b, w, h), high, look[0] if side >= 2 else LILAC, look[1])
-				if high == TALL and j - i >= 2 and side == 3:
-					porthole(k, Vector3(w - 0.13, 0.72, (i + j) * 0.5), false)
+				match kind:
+					"l":
+						wall(k, inset(a, w, h), inset(b, w, h), LOW, PANEL, SKIRT)
+					"s":      # on the line between the two rooms, half in each
+						wall(k, a, b, CUT, look[0], look[1])
+					"c":
+						wall(k, inset(a, w, h), inset(b, w, h), CUT, look[0], look[1])
+					"f":
+						wall(k, inset(a, w, h), inset(b, w, h), FULL, look[0], look[1])
+					"w":      # against the ship's side, and as thick as it
+						wall(k, Vector2(a.x + 0.13, 0), Vector2(b.x - 0.13, 0), FULL, look[0], look[1], 0.26)
+						if not type in ["theatre", "casino", "toilet"]:
+							for x in range(i, j):
+								if absf(x + 0.5 - float(p[10])) > 0.65:
+									pane(k, Vector3(x + 0.5, 0.62, 0.13))
 			i = j
 	return k.mesh()
 
 
 static func inset(p: Vector2, w: int, h: int) -> Vector2:
-	# Walls stand just inside their own squares, so that two rooms side by side have a wall each.
+	# A wall with a passage outside it stands just inside the room's own squares.
 	return Vector2(clampf(p.x, 0.07, w - 0.07), clampf(p.y, 0.07, h - 0.07))
 
 
-static func doorway(k: Kit, side: int, i: int, w: int, h: int, lintel: bool) -> void:
+static func doorway(k: Kit, side: int, i: int, w: int, h: int, high: float, look: Array) -> void:
+	# A gap in the wall with a wooden frame let into it, and a brass strip across the floor. A full wall carries on over the top.
 	var a: Vector2 = inset([Vector2(i, h), Vector2(0, i), Vector2(i, 0), Vector2(w, i)][side], w, h)
 	var b: Vector2 = inset([Vector2(i + 1, h), Vector2(0, i + 1), Vector2(i + 1, 0), Vector2(w, i + 1)][side], w, h)
-	for p in [a, b]:
-		if lintel:
-			k.box(Vector3(p.x, 0, p.y), Vector3(0.15, 1.2, 0.15), GOLD, 0.03)
-		else:
-			k.post(Vector3(p.x, 0, p.y), 0.07, 0.08, 0.42, GOLD)
-			k.ball(Vector3(p.x, 0.48, p.y), Vector3.ONE * 0.09, GOLD)
-	if lintel:
-		k.box(Vector3((a.x + b.x) * 0.5, 1.16, (a.y + b.y) * 0.5), Vector3(absf(b.x - a.x) + 0.17, 0.12, absf(b.y - a.y) + 0.17), GOLD, 0.03)
+	var along: Vector2 = (b - a).normalized()
+	var deep := Vector3(0.17, 0, 0.17)
+	for p in [a + along * 0.05, b - along * 0.05]:
+		k.box(Vector3(p.x, 0, p.y), Vector3(lerpf(deep.x, 0.1, absf(along.x)), high + 0.05 if high < FULL else 1.12, lerpf(deep.z, 0.1, absf(along.y))), GOLD, 0.01)
+	var mid := Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5)
+	var ln: float = a.distance_to(b)
+	k.box(mid + Vector3(0, 0.005, 0), Vector3(lerpf(0.14, ln - 0.1, absf(along.x)), 0.03, lerpf(0.14, ln - 0.1, absf(along.y))), GOLD, 0.0)
+	if high >= FULL:
+		k.box(mid + Vector3(0, 1.12, 0), Vector3(lerpf(0.17, ln + 0.1, absf(along.x)), 0.08, lerpf(0.17, ln + 0.1, absf(along.y))), GOLD, 0.01)
+		k.base = Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0))
+		wall(k, a, b, FULL - 1.2, look[0])
+		k.base = Transform3D.IDENTITY
 
 
-static func porthole(k: Kit, at: Vector3, along: bool) -> void:
-	k.ring(at, 0.17, 0.035, "f2c25c", Vector3(90, 0, 0) if along else Vector3(0, 0, 90))
-	k.ball(at, Vector3(0.16, 0.16, 0.03) if along else Vector3(0.03, 0.16, 0.16), "8ed3f0")
+static func pane(k: Kit, at: Vector3) -> void:
+	# A window on the sea, in the far side of the ship.
+	k.box(at, Vector3(0.62, 0.5, 0.04), CAP, 0.015)
+	k.box(at + Vector3(0, 0.05, 0.015), Vector3(0.52, 0.4, 0.03), "3f86ad", 0.0)
+	k.box(at + Vector3(0, 0.27, 0.02), Vector3(0.52, 0.18, 0.03), "9fd3e6", 0.0)
 
 
 func prop(what: String) -> Mesh:
@@ -474,15 +533,14 @@ func prop(what: String) -> Mesh:
 		return k.mesh()
 	match what:
 		"divide":
-			k.box(Vector3.ZERO, Vector3(0.3, 0.5, 1.0), "f6f7fb", 0.01)
-			k.box(Vector3(0, 0.49, 0), Vector3(0.4, 0.07, 1.02), CAP, 0.02)
-			k.box(Vector3(-0.15, 0.17, 0), Vector3(0.04, 0.2, 0.7), "7fc4e6", 0.03)
+			k.box(Vector3.ZERO, Vector3(0.16, 0.34, 1.0), PANEL, 0.0)
+			k.box(Vector3.ZERO, Vector3(0.18, 0.08, 1.0), SKIRT, 0.0)
+			k.box(Vector3(0, 0.33, 0), Vector3(0.18, 0.035, 1.0), CAP, 0.0)
 		"jamb":
-			k.box(Vector3.ZERO, Vector3(0.36, 0.86, 0.14), GOLD, 0.03)
-			k.ball(Vector3(0, 0.92, 0), Vector3.ONE * 0.13, "ffeeb0")
+			k.box(Vector3.ZERO, Vector3(0.22, 0.4, 0.1), GOLD, 0.01)
 		"mat":
-			k.box(Vector3.ZERO, Vector3(0.7, 0.025, 0.36), "2f6fd0", 0.01)
-			k.box(Vector3(0, 0.01, 0), Vector3(0.58, 0.022, 0.24), "5c96ea", 0.008)
+			k.box(Vector3.ZERO, Vector3(0.66, 0.02, 0.34), "243e55", 0.0)
+			k.box(Vector3(0, 0.006, 0), Vector3(0.56, 0.02, 0.24), "4a6a86", 0.0)
 		"steps":
 			for i in 6:
 				k.box(Vector3(-0.38 + i * 0.152, 0, 0), Vector3(0.156, 0.16 + i * 0.18, 0.84), "f2e2c0" if i % 2 else "e6cfa0", 0.01)
@@ -677,15 +735,44 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 		if e == d and not g.outside:      # and beyond it the ship's own side, cut down so as to see in
 			far.append(Vector2(wall_x, edge[14].y))
 			near.insert(0, Vector2(wall_x, B - edge[14].y))
-			for side in [far, near]:
-				var h: float = 0.52 if side == far else 0.3
-				k.band(side, at + h, at, "f6f7fb")
-				var inner := PackedVector2Array()
-				for q in side:
-					inner.append(q + Vector2(0, 0.1 if side == far else -0.1))
-				inner.reverse()
-				k.band(inner, at + h, at, LILAC)
-				tubes(k, side, at + h, 0.09, CAP)
+			far.insert(0, near[-2])      # with the whole of the bulkhead across the forward end
+			near.remove_at(near.size() - 1)
+			var indoors: PackedVector2Array = far.duplicate()
+			indoors.append_array(near)
+			k.flat(indoors, at + 0.002, HALL if e < g.decks else DUST)
+			far.reverse()
+			var run := 0.0
+			for i in far.size() - 1:      # the far side full height, with windows in it; the near one cut low
+				bulwark(k, far[i], far[i + 1], at, run)
+				run += far[i].distance_to(far[i + 1])
+			k.band(near, at + LOW, at, "f6f7fb")
+			var inner := PackedVector2Array()
+			for q in near:
+				inner.append(q + Vector2(0, -0.12))
+			inner.reverse()
+			k.band(inner, at + LOW, at, PANEL)
+			tubes(k, near, at + LOW, 0.07, CAP)
+
+
+static func bulwark(k: Kit, a: Vector2, b: Vector2, y: float, run: float) -> void:
+	# A length of the ship's far side as you see it from indoors, `run` along from where it starts: the windows are evenly spaced.
+	var d: Vector2 = b - a
+	var was: Transform3D = k.base
+	k.base = was * Transform3D(Basis(Vector3.UP, -d.angle()), Vector3(a.x, y, a.y))
+	var ln: float = d.length()
+	k.box(Vector3(ln * 0.5, 0, 0.08), Vector3(ln + 0.02, FULL - 0.012, 0.2), PANEL, 0.0)
+	k.box(Vector3(ln * 0.5, 0, 0.085), Vector3(ln + 0.02, 0.36, 0.22), SKIRT, 0.0)
+	k.box(Vector3(ln * 0.5, FULL - 0.02, 0.08), Vector3(ln + 0.02, 0.035, 0.22), CAP, 0.0)
+	if absf(d.y) > absf(d.x):      # the bulkhead forward: a door to the crew's quarters, and no windows
+		if a.y < BEAM * 0.5 and b.y >= BEAM * 0.5 - 0.01:
+			var mid: float = ln if b.y < BEAM * 0.5 + 0.01 else ln * 0.5
+			k.box(Vector3(mid, 0, 0.17), Vector3(1.9, 1.16, 0.08), GOLD, 0.01)
+			k.box(Vector3(mid, 0, 0.19), Vector3(1.7, 1.08, 0.08), "243e55", 0.01)
+			k.box(Vector3(mid, 0, 0.2), Vector3(0.05, 1.08, 0.08), GOLD, 0.0)
+	else:
+		for i in range(ceili(run / 1.5 - 0.5), ceili((run + ln) / 1.5 - 0.5)):
+			pane(k, Vector3((i + 0.5) * 1.5 - run, 0.62, 0.19))
+	k.base = was
 
 
 static func tubes(k: Kit, p: PackedVector2Array, y: float, r: float, col: String) -> void:
@@ -820,8 +907,21 @@ func animate(at: float, t: float) -> void:
 
 func who(kind: String, pose: String, at: Vector3, turned: float, how: Color, up_by: float = 0.0) -> void:
 	lay(live, "who:%s:%s" % [kind if KINDS.has(kind) else "regular", pose], at + Vector3(0, up_by, 0), turned, Color.WHITE, how)
+	if hidden(at):
+		lay(live, "behind:%s:%s" % [kind if KINDS.has(kind) else "regular", pose], at + Vector3(0, up_by, 0), turned, Color.WHITE, how)
 	if low and pose == "walk":
 		film_at(live, at + Vector3(0, 0.03, 0), Vector2(0.55, 0.55), 1, Color(0, 0, 0, 0.28))
+
+
+func hidden(at: Vector3) -> bool:
+	# Whether there is a full wall between here and the player: the far side of a room in one of the nearest squares.
+	if building or g.outside:
+		return false
+	var d: int = roundi(at.y / Iso.STOREY - 0.1)
+	var c := Vector2i(floori(at.x), floori(at.z) + d * g.DECK_OFF)
+	if g.grid_room.has(c):
+		return false
+	return walled(c + Vector2i.LEFT) or walled(c + Vector2i.DOWN) or walled(c + Vector2i(-1, 1))
 
 
 func step(o, at: Vector3, walking: bool) -> Array:

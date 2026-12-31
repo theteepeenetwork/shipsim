@@ -124,7 +124,7 @@ static func build(k: Kit, aft: float, paint: Array, boats: int, decks: int, cut:
 	# stern, so that no part of her is left standing by itself.
 	hull(k, aft, paint, boats)
 	house(k, aft, paint, decks, cut)
-	foredeck(k, paint)
+	foredeck(k, aft, paint)
 
 
 # ---------------------------------------------------------------- the hull
@@ -486,7 +486,7 @@ static func rail(k: Kit, a: Vector3, b: Vector3) -> void:
 
 
 # ---------------------------------------------------------------- the bow
-static func foredeck(k: Kit, paint: Array) -> void:
+static func foredeck(k: Kit, aft: float, paint: Array) -> void:
 	var from: float = shoulder() - 1.0
 	var near := PackedVector3Array()
 	var far := PackedVector3Array()
@@ -500,7 +500,7 @@ static func foredeck(k: Kit, paint: Array) -> void:
 		far.append(Vector3(x, y - 0.5, C - w))
 		inn.append(Vector3(x, y, C - maxf(0.0, w - 0.16)))
 		low.append(Vector3(x, y - 0.5, C - maxf(0.0, w - 0.16)))
-		if i > 0:
+		if i > 0 and x > aft + 0.75:      # abreast of the decks you can build on, the ship's side is theirs
 			for side in [-1.0, 1.0]:
 				var px: float = lerpf(from, L - 0.3, (i - 1) / 30.0)
 				k.tube(Vector3(px, sheer(px), C + side * half_at(px, sheer(px))), Vector3(x, y, C + side * w), 0.075, WHITE)

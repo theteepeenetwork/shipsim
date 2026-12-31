@@ -1,5 +1,6 @@
 shader_type spatial;
 // Every level surface: planks, tiles, carpet, water. The colour is the instance's, INSTANCE_CUSTOM.x says which.
+uniform float grid = 0.0;      // 1 while something is being built: the squares show
 varying vec3 w;
 varying flat float kind;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -24,13 +25,16 @@ void fragment() {
 		c = mix(vec3(0.85, 0.5, 0.1), a, smoothstep(0.09, 0.11, abs(q.x) + abs(q.y)));
 	} else if (kind < 3.5) {   // plain
 		c = a;
-	} else if (kind > 4.5) {   // pale tiles indoors, a square each
-		vec2 q = abs(fract(p) - 0.5) * 2.0;
-		c = a * (0.955 + 0.045 * mod(floor(p.x) + floor(p.y), 2.0)) * (1.0 - 0.08 * smoothstep(0.93, 0.98, max(q.x, q.y)));
+	} else if (kind > 4.5) {   // the carpet indoors: a fine weave with nothing in it to say where the squares are
+		c = a * (0.985 + 0.03 * h(floor(p * 12.0)));
 	} else {   // pool water: a net of light
 		vec2 q = p * 2.1 + 0.35 * sin(p.yx * 2.7 + TIME * 1.1);
 		float s = abs(sin(q.x + sin(q.y * 0.8))) * abs(sin(q.y + sin(q.x * 1.1)));
 		c = mix(vec3(0.38, 0.8, 1.0), a, smoothstep(0.0, 0.22, s));
+	}
+	if (grid > 0.5 && !(kind > 3.5 && kind < 4.5)) {
+		vec2 q = abs(fract(p) - 0.5) * 2.0;
+		c = mix(c, vec3(0.05, 0.12, 0.2), 0.22 * smoothstep(0.92, 0.97, max(q.x, q.y)));
 	}
 	ALBEDO = c;
 	ROUGHNESS = kind > 3.5 && kind < 4.5 ? 0.25 : 0.7;

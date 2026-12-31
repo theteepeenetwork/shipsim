@@ -222,7 +222,7 @@ Engineers and Masters-at-Arms were $70 and $65 a day until the wages were eased.
 - `scripts/forecast.gd`: the forecast's sums (money in, money out, refunds, the allowance for events), what a small ship takes at the till (`spend_lift`) and sets aside (`ALLOWANCE`), what a ship of more than 40 adds to them (the days alongside, the Casino, the long walk, the Tour Desk), read from the game by `forecast()` in `scripts/game.gd`, and what "The ship wants"
 - `scripts/career.gd`, `scripts/career_panel.gd`: the goals, the ranks, the stats the game hands in to be judged (`stats_of`), and the Goals screen
 - `scripts/roster.gd`, `scripts/purser_office.gd`: who is on the quay, their traits, and the office that hires them
-- `scripts/ship3d.gd`: the ship in 3D, drawn in batches: hull, decks, walls, everybody aboard. `scripts/pieces3d.gd` is each piece of furniture and which pieces make up each room, `scripts/people3d.gd` the people, `scripts/kit3d.gd` the boxes, balls and tubes they are made of
+- `scripts/ship3d.gd`: the ship in 3D, drawn in batches: hull, decks, walls, everybody aboard. `scripts/pieces3d.gd` is each piece of furniture and which pieces make up each room, `scripts/people3d.gd` the people, `scripts/kit3d.gd` the boxes, balls and tubes they are made of. `scripts/behind.gdshader` shades in whoever a wall is hiding
 - `scripts/ship_view.gd`: what is written and drawn over the ship (names, bubbles, signs, the build ghost's label), and the camera. `scripts/iso.gd` turns a place on the flat deck into a place on the screen and back; everything that needs either goes through it
 - `scripts/view_buttons.gd`: closer, further off, the whole ship
 - `scripts/room_art.gd`: the flat pictures of rooms on the build cards, and on the card of a standard room

@@ -11,7 +11,8 @@
 - Rooms of any shape up to 8 by 8, with a door and furniture the player chooses, or a standard room for one click.
 - A game opens close in, on the after end of the deck in hand, and goes back there from the outside view.
 - **Stairs and lifts have permanent places**: brass-framed plates in the deck, in the same squares on every deck, which nothing can be built over. A click near one means that one. Muster stations are marked along the boat deck, and the ventilators stand on the roof over the stairwells.
-- **Milestone 1 of the redesign, the ship approved, the rest built and waiting for the owner's eye:** she is on the branch `narrow`, which the owner has yet to merge. Pictures are in [shots/milestone1](shots/milestone1), older ones in [shots/decks](shots/decks). The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 1 of the redesign, the ship: approved by the owner on 31 December 2026.** Pictures in [shots/milestone1](shots/milestone1).
+- **Milestone 2, walls and rooms: built, waiting for the owner's eye.** Pictures in [shots/milestone2](shots/milestone2). Both are on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
@@ -19,6 +20,27 @@
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
+
+## Milestone 2: walls and rooms
+
+| The brief | What was done |
+|---|---|
+| Full-height rear walls, foreground walls hidden | A far wall stands full height where a passage, the ship's side or the sea is behind it. Near walls are a low edge |
+| Adjoining rooms share partitions | One partition on the line between them, cut down so that it hides nobody's bed. Before, each room had its own |
+| Doors in real wall openings | A gap in the wall with a wooden frame let into it and a brass strip across the floor. A full wall carries on over the top |
+| No plinths, continuous floors | The thick white lip round each room is gone, and its floor runs level into the passage |
+| Grid only while building | The checkerboard is a plain carpet, with a darker runner along the passages. The squares show, and rear walls come down, while anything is in the hand |
+| Part of the ship | Her far side stands full height with windows in it, also behind rooms built against it, and a bulkhead with a door closes the forward end |
+
+Whoever is in a passage behind a full wall shows over the top of it, and the rest of them shows through it as a faint shade.
+
+No rule changed: the seed check is identical on all three ships. Changed: `ship3d.gd` (`shell_key`, `wall`, `doorway`, `bulwark`, `hidden`), `deck.gdshader`, `ship_view.gd`, `liner3d.gd` (the white rail that ran across the forward squares). New: `behind.gdshader`, and the partitions test in `decks_tests.gd`. No existing test was changed.
+
+Known limitations:
+
+- A wall with another room behind it is never full height, so a row of cabins has low partitions.
+- The cards for standard rooms still show a flat plan. That belongs with the interface.
+- Cabins are still blocks of four beds. That is the cabin milestone.
 
 ## Not decided: ask the owner
 
@@ -100,7 +122,7 @@ The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is t
 
 For a critique:
 
-- Judge the running game: the newest pictures are in [shots/decks](shots/decks). Older folders in `shots` show earlier versions.
+- Judge the running game: the newest pictures are in [shots/milestone2](shots/milestone2). Older folders in `shots` show earlier versions.
 - Put it in a GitHub issue, one for each round, most important first.
 - For each point: which picture and where in it, what is wrong, what it should look like instead, and which line of the brief it serves.
 - Say what works too, so that it is not lost.

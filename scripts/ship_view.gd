@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 		g.outside = false
 	if ship != null:
 		ship.simple(low)
-		var key := "%s|%d|%d|%d|%s|%d|%s|%d|%s|%d" % [g.outside, g.refit.level("gangway") * 10 + g.refit.level("lifeboats"), g.layout_rev, g.view_deck, g.decks, g.hull_w, at_quay(), g.rooms.size(), low, 0 if g.draft.room == null else vid(g.draft.room)]
+		var key := "%s|%d|%d|%d|%s|%d|%s|%d|%s|%d" % [g.outside, g.refit.level("gangway") * 10 + g.refit.level("lifeboats"), g.layout_rev, g.view_deck, g.decks, g.hull_w, at_quay(), g.rooms.size(), low, (0 if g.draft.room == null else vid(g.draft.room)) * 2 + int(g.tool != "" or g.draft.on())]
 		if key != layout_key:
 			layout_key = key
 			ship.rebuild()
@@ -371,7 +371,7 @@ func draw_names(ci: CanvasItem) -> void:
 		var px: Rect2 = g.room_px(r.rect)
 		var nm: String = str(g.DEFS[r.type]["name"])
 		var w: float = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0
-		var c: Vector2 = iso.to_view(px.position + Vector2(px.size.x * 0.5, 0), 1.42)
+		var c: Vector2 = iso.to_view(px.position + Vector2(px.size.x * 0.5, 0), 1.6)
 		RoomArt.box(ci, Rect2(c - Vector2(w * 0.5, size * 0.5 + 2.0), Vector2(w, size + 5.0)), Color(0.07, 0.1, 0.16, 0.78), 6)
 		ci.draw_string(font, c + Vector2(5.0 - w * 0.5, size * 0.5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, size, CREAM)
 	if not g.outside:
