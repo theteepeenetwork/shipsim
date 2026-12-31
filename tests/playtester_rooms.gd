@@ -14,6 +14,7 @@ const ROOM_STEPS := {
 	4: "Rearranged, and money back",
 	5: "Furnished for me",
 	6: "One click is still a standard room",
+	7: "A row of cabins with Shift, and all of it undone",
 }
 
 var at := Vector2i()
@@ -28,7 +29,7 @@ func _ready() -> void:
 	run()
 
 
-func drag(a: Vector2i, b: Vector2i, what: String) -> void:
+func drag(a: Vector2i, b: Vector2i, what: String, shift: bool = false, picture: String = "drag") -> void:
 	say("drag from (%d, %d) to (%d, %d)  %s" % [a.x, a.y, b.x, b.y, what])
 	await point_at(tile_px(a))
 	for down in [true, false]:
@@ -36,14 +37,16 @@ func drag(a: Vector2i, b: Vector2i, what: String) -> void:
 			for i in 9:
 				var m := InputEventMouseMotion.new()
 				m.button_mask = MOUSE_BUTTON_MASK_LEFT
+				m.shift_pressed = shift
 				m.position = tile_px(a).lerp(tile_px(b), i / 8.0)
 				m.global_position = m.position
 				Input.parse_input_event(m)
 				await frames(2)
-			await shot("drag")
+			await shot(picture)
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = down
+		e.shift_pressed = shift
 		e.position = tile_px(a if down else b)
 		e.global_position = e.position
 		Input.parse_input_event(e)
@@ -78,6 +81,7 @@ func run() -> void:
 	await rearrange()
 	await for_me()
 	await standard()
+	await row()
 	finish()
 
 
@@ -224,3 +228,37 @@ func standard() -> void:
 	check(g.tool == "toilet", "and the next one is in hand")
 	await drop_tool()
 	await shot("done")
+
+
+func side_run(squares: int) -> Vector2i:
+	# Where a row of Ocean Views that long would start: free ship's side, on the screen and clear of the panels.
+	for d in [0, 2]:
+		for y in g.GH:
+			for x in range(1, g.hull_w - squares):
+				var free := true
+				for i in range(0, squares, 3):
+					free = free and g.can_place("cabins", Vector2i(x + i, y), d)
+				if free and Rect2(20, 110, 860, 440).has_point(tile_px(Vector2i(x, y))) and Rect2(20, 110, 860, 440).has_point(tile_px(Vector2i(x + squares, y))):
+					g.door = d
+					return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
+func row() -> void:
+	begin(7)
+	await in_hand("cabins")
+	var c: Vector2i = side_run(9)
+	check(c.x >= 0, "there is ship's side for three cabins, from %s" % c)
+	var n: int = g.count_rooms("cabins")
+	var money: float = g.money
+	await drag(c, c + Vector2i(7, 0), "three Ocean Views in a row, with Shift", true, "row")
+	check(g.count_rooms("cabins") == n + 3 and not g.draft.on() and g.tool == "cabins", "three more cabins, and the next is in hand")
+	var step: Dictionary = g.undo.last()
+	check(not step.is_empty() and step["rooms"].size() == 3 and g.undo.price(step) == 4500.0, "they can be taken back")
+	await shot("row_built")
+	if not step["goal"]:
+		await click_ctrl(g.menu.undo, "Undo, over the Build shelf")
+		await sleep(0.4)
+		check(g.count_rooms("cabins") == n and is_equal_approx(g.money, money), "all three have gone, and the $4,500 is back")
+		check(tannoy_said("Undone"), "and the tannoy says so")
+	await drop_tool()

@@ -206,7 +206,7 @@ func fill_build(t: String) -> void:
 	var cost: float = float(d["cost"])
 	var short: float = cost - g.money
 	title = d["name"]
-	sub = "Click for a standard one, or drag out a shape of your own." if short <= 0.0 else "You cannot afford this yet"
+	sub = ("Click for a standard one, drag out your own, or hold Shift and drag for a row." if g.cabin_row.takes(t) else "Click for a standard one, or drag out a shape of your own.") if short <= 0.0 else "You cannot afford this yet"
 	if not g.lux.may_build(g, t):
 		sub = "Not yet: head office wants more rank first"
 		sub_col = LOSS

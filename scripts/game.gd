@@ -379,6 +379,8 @@ var complaints := {}
 
 var speed := 1
 var tool := ""
+var cabin_row = preload("res://scripts/cabin_row.gd").new()      # a row of cabins being dragged out, if one is
+var undo = preload("res://scripts/undo.gd").new()      # what was built since she got home, and can be taken back
 var draft = Drafting.new()       # drafting.gd: the room being designed, if one is
 var door := 0
 var hover := Vector2i(-1, -1)
@@ -832,10 +834,12 @@ func place_room(type: String, cell: Vector2i, d: int, free: bool = false, plan: 
 	r.entry = e[0]
 	r.out_dir = e[1]
 	rooms.append(r)
+	var carpet: Array = []      # what it goes down over, in case it is taken back up
 	for y in range(r.rect.position.y, r.rect.end.y):
 		for x in range(r.rect.position.x, r.rect.end.x):
 			grid_room[Vector2i(x, y)] = r
-			carpets.erase(Vector2i(x, y))
+			if carpets.erase(Vector2i(x, y)):
+				carpet.append(Vector2i(x, y))
 	entries[r.entry] = true
 	rebuild_nav()
 	# Anyone standing where the room just appeared gets shoved out of the door.
@@ -847,7 +851,9 @@ func place_room(type: String, cell: Vector2i, d: int, free: bool = false, plan: 
 	if not free:
 		sfx("build")
 		var heard: String = lbl_tannoy.text
+		var purse: float = money
 		career_check()
+		undo.built(r, cost, carpet, money != purse)
 		seats.placed(self, type, lbl_tannoy.text != heard)      # beds past the lifeboat seats, or a port outgrown: said once
 	return r
 
@@ -1212,6 +1218,7 @@ func start_voyage() -> void:
 	day = 0
 	day_t = 0.0
 	phase = PH_BOARDING
+	undo.forget()
 	board_from = clock
 	announce("board")
 
@@ -3076,6 +3083,8 @@ func build_hud() -> void:
 	layer.add_child(notices)
 	notices.setup(self)
 	draft.setup(self)
+	cabin_row.setup(self)
+	undo.setup(self)
 	draft_panel = DraftPanel.new()
 	draft_panel.theme = th
 	layer.add_child(draft_panel)
@@ -3298,6 +3307,7 @@ func update_hud() -> void:
 	if sel_crew != null and not crew.has(sel_crew):
 		sel_crew = null
 	draft.tick()
+	cabin_row.tick()
 	draft_panel.refresh()
 	details.refresh()
 	if office.visible:
@@ -3330,6 +3340,8 @@ func show_deck(n: int) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if (planner != null and planner.visible) or (prov_panel != null and prov_panel.visible) or (event_popup != null and event_popup.visible) or (ent_panel != null and ent_panel.visible) or (exc_panel != null and exc_panel.visible) or (prices_panel != null and prices_panel.visible) or (refit_panel != null and refit_panel.visible) or (career_panel != null and career_panel.visible) or (menu_panel != null and menu_bg.visible) or office.visible:
 		return      # the planner has the screen
+	if cabin_row.on() and row_input(e):
+		return
 	if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and draft.stage == "shape":
 		if draft.dragged():
 			draft.let_go()
@@ -3360,6 +3372,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					show_deck(draft.deck())
 				else:
 					draft.press([0.0, 0.3, 0.6].map(func(up): return draft_point(e.position, up)))
+			elif e.shift_pressed and cabin_row.takes(tool) and is_deck(last_paint):
+				cabin_row.begin(tool, build_cell(last_paint))
 			elif DEFS.has(tool) and is_deck(last_paint):
 				draft.grab(build_cell(last_paint))
 			else:
@@ -3367,7 +3381,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and draft.on():
 		if draft.stage == "shape" and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			var over: Vector2i = mouse_tile(e.position)
-			if draft.dragged() or over != last_paint:
+			if e.shift_pressed and cabin_row.takes(tool):      # Shift may come after the button: from here on it is a row
+				cabin_row.begin(tool, draft.anchor)
+				cabin_row.stretch(over)
+				draft.cancel()
+			elif draft.dragged() or over != last_paint:
 				draft.stretch(over)
 		elif draft.stage != "shape":
 			draft.aim(draft_point(e.position))
@@ -3388,7 +3406,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					paint(Vector2i(roundi(f.x), roundi(f.y)))
 			last_paint = c
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_R and draft.on():
+		if e.keycode == KEY_Z and e.is_command_or_control_pressed():
+			if not draft.on():
+				undo.go()
+		elif e.keycode == KEY_R and draft.on():
 			draft.turn()
 		elif e.keycode == KEY_R:
 			door = (door + 1) % 4
@@ -3402,6 +3423,26 @@ func _unhandled_input(e: InputEvent) -> void:
 			if tool == "":
 				menu.set_open("")
 			tool = ""
+
+
+func row_input(e: InputEvent) -> bool:
+	# The mouse and the keys while a row of cabins is being dragged out. False for anything it has no use for.
+	if e is InputEventMouseMotion:
+		if (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			cabin_row.stretch(mouse_tile(e.position))
+		else:      # it was let go over something else
+			cabin_row.cancel()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if not e.pressed:
+			cabin_row.lay()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT or e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+		cabin_row.cancel()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R:
+		door = (door + 1) % 4
+		cabin_row.measure()
+	else:
+		return false
+	return true
 
 
 func draft_point(p: Vector2, up: float = 0.0) -> Vector2:

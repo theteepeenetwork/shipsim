@@ -142,6 +142,7 @@ static func carry_out(g, s: Dictionary) -> bool:
 	var old = s["room"]
 	g.demolish(old)
 	if g.place_room(s["type"], s["cell"], int(s["door"])) != null:
+		g.undo.forget()      # there would be a hole where the old one was
 		return true
 	g.money -= float(s["refund"])      # it was looked at first, so this should not happen: if it does, she is put back as she was
 	var again = g.place_room(old.type, old.rect.position, old.door, true, old.plan())

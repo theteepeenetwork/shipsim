@@ -224,7 +224,10 @@ static func sums(g) -> Dictionary:
 		# Suite guests pay the fare several times over and spend twice as much. A furious one wants all of it back.
 		income += Suites.extra_income(swells, g.quote_ticket(), days, spend)
 		refunds += float(fury["share"]) * swells * (Suites.fare(g.quote_ticket()) * Suites.REFUND - g.quote_ticket() * 0.5)
-	income += Cabins.extra(Cabins.sold(g, n - swells) if g.phase == g.PH_PORT else g.v_cabins) * g.quote_ticket()      # a balcony is dearer, and no window cheaper
+	# A balcony is dearer, and no window cheaper; and whoever is furious wants half of what they paid themselves.
+	var dearer: float = Cabins.extra(Cabins.sold(g, n - swells) if g.phase == g.PH_PORT else g.v_cabins)
+	income += dearer * g.quote_ticket()
+	refunds += float(fury["share"]) * dearer * g.quote_ticket() * 0.5
 	var lux: Dictionary = g.lux.takings_guess(g, n, days, swells)      # the Spa and the Captain's Table, on a ship that has them
 	if float(lux["total"]) > 0.0:
 		income += float(lux["total"])
@@ -232,7 +235,7 @@ static func sums(g) -> Dictionary:
 	# The two newer ways to lose g.money, and only the cases simple enough to call: g.rooms about to
 	# give with no engineer aboard (the shipyard's bill), and a ship with no cleaner at all (the lurgy's refunds).
 	var yard: float = Engineering.yard_guess(g.rooms, g.count_crew("engineer")) if g.wear_on else 0.0
-	var lurgy: float = Sickbay.refund_guess(n, g.quote_ticket(), days, g.count_crew("cleaner"), g.count_rooms("sickbay") > 0) if g.sick_on else 0.0
+	var lurgy: float = Sickbay.refund_guess(n, g.quote_ticket() * (n + dearer + swells * (Suites.fare_mult() - 1.0)) / maxf(1.0, n), days, g.count_crew("cleaner"), g.count_rooms("sickbay") > 0) if g.sick_on else 0.0
 	# And rough seas: what a chop or a storm costs besides the fuel for going round it (which is a running cost, below).
 	# It comes in two parts: refunds on the cruise itself, set aside here, and the bookings after it, which are shown but not taken off this cruise.
 	var fares: float = income - onboard - float(lux["total"])

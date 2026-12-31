@@ -1311,6 +1311,25 @@ func show_ghost(type: String, cell: Vector2i, door: int, good: bool) -> void:
 	haunt(shell_key(type, rect, door), corner(cell) + Vector3(0, 0.03, 0), good, standard(type, rect.size, door))
 
 
+func show_row(row) -> void:
+	# A row of cabins being dragged out, each with its furniture in it.
+	var good: bool = row.problem() == ""
+	var key := "row:%s:%d:%s" % [row.type, g.door, str(row.cells)]
+	if row.cells.is_empty():
+		show_ghost(row.type, row.from, g.door, false)
+		return
+	haunt(key, corner(row.cells[0]) + Vector3(0, 0.03, 0), good, [])
+	if ghost.get_meta("row", "") == key:
+		return
+	ghost.set_meta("row", key)
+	var size: Vector2i = g.DEFS[row.type]["size"]
+	for c in row.cells:
+		var o := Vector3(c.x - row.cells[0].x, 0, c.y - row.cells[0].y)
+		ghost_part(mesh_for(shell_key(row.type, Rect2i(c, size), g.door)), o, 0.0)
+		for it in standard(row.type, size, g.door):
+			ghost_part(Pieces.mesh(it[0]), o + Vector3(it[1], 0, it[2]), it[3])
+
+
 func haunt(key: String, at: Vector3, good: bool, kit: Array) -> void:
 	# See-through walls with some furniture in them, or one piece on its own.
 	ghost.visible = true
@@ -1319,6 +1338,7 @@ func haunt(key: String, at: Vector3, good: bool, kit: Array) -> void:
 	if key == ghost_key:
 		return
 	ghost_key = key
+	ghost.set_meta("row", "")
 	for n in ghost.get_children():
 		n.queue_free()
 	if key.begins_with("shell:"):

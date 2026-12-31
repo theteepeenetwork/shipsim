@@ -32,6 +32,7 @@ var shot_sel := ""           # --select=forecast, pax, crew or room:<type>, for 
 var closeup := PackedFloat64Array()
 var shot_deck := -1            # --deck=N: which deck a picture is of
 var shot_hover := Vector2i(-1, -1)
+var shot_row: Array = []
 
 
 func begin(game) -> void:
@@ -85,6 +86,8 @@ func begin(game) -> void:
 			closeup = a.substr(10).split_floats(",")
 		elif a.begins_with("--hover="):      # --hover=x,y: the pointer on one square, for a picture of the build ghost
 			shot_hover = Vector2i(int(a.get_slice("=", 1).get_slice(",", 0)), int(a.get_slice(",", 1)))
+		elif a.begins_with("--row="):      # --row=x,y,x,y: a row of the cabin in the hand being dragged from one square to the other; --laid lets go
+			shot_row = Array(a.substr(6).split(",")).map(func(v): return int(v))
 		elif a.begins_with("--deck="):
 			shot_deck = int(a.substr(7))
 		elif a == "--jam":
@@ -350,6 +353,12 @@ func frame(delta: float) -> void:
 		shot_t += delta
 		if shot_hover.x >= 0:
 			g.hover = shot_hover
+		if shot_row.size() == 4 and g.cabin_row.takes(g.tool):
+			g.cabin_row.begin(g.tool, Vector2i(shot_row[0], shot_row[1]))
+			g.cabin_row.stretch(Vector2i(shot_row[2], shot_row[3]))
+			if OS.get_cmdline_user_args().has("--laid"):
+				g.cabin_row.lay()
+				shot_row = []
 		if opened_in:      # --openin: from where a game begins
 			g.view.open_in()
 		if closeup.size() == 3:

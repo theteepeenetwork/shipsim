@@ -25,6 +25,18 @@
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
+## After the redesign: rows of cabins, undo, and an honest forecast
+
+Two points from the design review of `main` at ac3fcb6 (issue 2), chosen by the owner on 31 December 2026. Pictures in [shots/cabin-rows](shots/cabin-rows).
+
+- **A row of cabins in one drag.** With any cabin or Suite in hand, hold Shift and drag along the passage. The row shows as see-through cabins with the count and the bill. It closes up to whatever is in the way and carries on past it, and letting go builds it. A row the player cannot pay for is refused whole. Without Shift, a drag still draws a room of the player's own shape. Every cabin is the standard one, all the same way round: none are mirrored.
+- **Undo.** Ctrl+Z, Cmd+Z on a Mac, or the button over the Build shelf. All the money back for any room built since she came home, a row in one go, with the corridor that was under it. It stops working once she sails. It leaves alone a room since rearranged or exchanged, and one that won a goal's bonus. It does not cover walls, corridors, stairs, lifts or bulldozing.
+- **The forecast's refunds.** It used to set aside half the ordinary fare for each furious passenger, whatever cabin they were in. It now uses what each cabin's guests pay, and the same for the lurgy. On a ship with only Ocean Views, nothing changes. Only the forecast moved, not what anybody pays or gets back.
+
+New: `cabin_row.gd`, `undo.gd`, `row_tests.gd`, `--row=x,y,x,y` for a picture, and a seventh step in `playtester_rooms.gd`. No existing check was changed.
+
+Raised in the same review and **not decided**: whether strangers should share a cabin or parties book one, what makes a Balcony worth its space, and a running cost for open decks.
+
 ## Milestone 6: the interface
 
 | The brief | What was done |

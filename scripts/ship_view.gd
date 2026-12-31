@@ -661,6 +661,9 @@ func say(ci: CanvasItem, tip: Vector2, text: String) -> void:
 # ================================================================ the tool in the hand
 func show_ghost() -> void:
 	ship.show_draft(g.draft)
+	if g.cabin_row.on():
+		ship.show_row(g.cabin_row)
+		return
 	if g.draft.on() and (g.draft.stage != "shape" or g.draft.dragged()):
 		return
 	var on: bool = g.DEFS.has(g.tool) and g.is_deck(g.hover)
@@ -716,10 +719,26 @@ func draw_draft(ci: CanvasItem, d) -> void:
 				tag_over(ci, px, d.why, false, 1.1)
 
 
+func draw_row(ci: CanvasItem, row) -> void:
+	# The cabins a drag would build, and what they come to.
+	var no: String = row.problem()
+	var size: Vector2i = g.DEFS[row.type]["size"]
+	var all: Rect2 = g.room_px(Rect2i(row.from, size))
+	for c in row.cells:
+		var gp: Rect2 = g.room_px(Rect2i(c, size))
+		outline_flat(ci, gp, MINT if no == "" else CORAL, 3.0)
+		all = gp if c == row.cells[0] else all.merge(gp)
+	if row.cells.is_empty():
+		outline_flat(ci, all, CORAL, 3.0)
+	tag_over(ci, all, no if no != "" else "%s: %s" % [row.title(), row.bill()], no == "")
+
+
 func ghosts(ci: CanvasItem) -> void:
 	var tool: String = g.tool
 	var hover: Vector2i = g.hover
-	if g.draft.on() and (g.draft.stage != "shape" or g.draft.dragged()):
+	if g.cabin_row.on():
+		draw_row(ci, g.cabin_row)
+	elif g.draft.on() and (g.draft.stage != "shape" or g.draft.dragged()):
 		draw_draft(ci, g.draft)
 	elif (tool == "stairs" or tool == "lift") and g.is_deck(hover):
 		for x in Ships.WELLS:      # everywhere one could go, and the one a click would take

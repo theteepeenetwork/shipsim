@@ -11,6 +11,7 @@ const Engineering = preload("res://scripts/engineering.gd")
 const Order = preload("res://scripts/order.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Advice = preload("res://scripts/advice.gd")
+const UITheme = preload("res://scripts/ui_theme.gd")
 const RoomPhoto = preload("res://scripts/room_photo.gd")
 
 const BAR_Y := 716.0
@@ -50,6 +51,7 @@ var open := ""               # which shelf is open: build, cruise, view, crew, o
 var btn := {}                # build, crew, cruise, view, forecast, board
 var tiles := {}              # tool id -> its tile on the Build shelf
 var cruise := {}             # voyage, tours, provisions, shows, prices, dock, charter, fireworks
+var undo: Button             # over the Build shelf, while there is something to take back (scripts/undo.gd)
 var advice_strip: ShelfButton      # the Purser's advice, along the top of the Cruise shelf (scripts/advice.gd)
 var viewb := {}              # jam, deck, main, upper
 var shelves := {}            # name -> the shelf's panel
@@ -137,6 +139,15 @@ func setup(game) -> void:
 		b2.chosen.connect(pick.bind(e[0]))
 		tiles[e[0]] = b2
 		x += TILE.x + TILE_GAP
+
+	undo = Button.new()
+	undo.theme = UITheme.build()
+	undo.focus_mode = Control.FOCUS_NONE
+	undo.position = Vector2(12, BAR_Y - 144.0)
+	undo.custom_minimum_size = Vector2(0, 36)
+	undo.visible = false
+	undo.pressed.connect(func(): g.undo.go())
+	add_child(undo)
 
 	# ---- the Cruise shelf
 	var cs: Panel = panel(Vector2(12, SHELF_Y), Vector2(24 + CRUISE.size() * (CRUISE_W + 6) - 6, 85), true)
@@ -285,6 +296,11 @@ func refresh(delta: float) -> void:
 	btn["cruise"].badge_hot = boats_buy or route != "" or letter != "" or cards != ""
 	btn["cruise"].tip = "\n".join(PackedStringArray(notes))
 
+	var step: Dictionary = g.undo.last() if open == "build" and not g.guide.is_active() else {}
+	undo.visible = not step.is_empty() and not step["goal"]
+	if undo.visible:
+		undo.text = "  Undo: %s, %s back  " % [g.undo.title(step), g.undo.bill(step)]
+		undo.size = undo.get_combined_minimum_size()
 	if open == "build":
 		sit_for_portraits()
 		for id in tiles:
@@ -386,6 +402,8 @@ func refresh(delta: float) -> void:
 		t = "Click one of the brass plates in the deck. Tab swaps decks."
 	elif g.money < float(g.DEFS[tool]["cost"]):
 		t = "Not enough money for this one."
+	elif g.cabin_row.takes(tool):
+		t = "Click for one, drag out your own, or hold Shift and drag for a row. R turns the door."
 	else:
 		t = "Click for a standard %s, or drag out your own. R turns the door." % g.DEFS[tool]["name"]
 	if t != status.text:
