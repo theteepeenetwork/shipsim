@@ -4,6 +4,8 @@ A cheeky cruise ship management sim in the spirit of Theme Hospital and RollerCo
 
 Build the decks, hire the crew, plan the route, stock the hold, book the acts, set the prices and keep the queues moving.
 
+**Working on it?** Start with [docs/HANDOFF.md](docs/HANDOFF.md): where things stand, what is decided and what is not, and how to test.
+
 ## Playing
 
 You need the free [Godot 4](https://godotengine.org/download) editor (made with 4.8).
