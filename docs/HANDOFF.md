@@ -16,7 +16,7 @@
 - **Milestone 3, several decks: nothing left to build.** Checked against the brief below.
 - **Milestone 4, cabins: approved by the owner on 31 December 2026.** Pictures in [shots/milestone4](shots/milestone4).
 - **Milestone 5, ocean and port: approved by the owner on 31 December 2026.** Pictures in [shots/milestone5](shots/milestone5).
-- **Milestone 6, the interface: built, waiting for the owner's eye.** It is the last one. Pictures in [shots/milestone6](shots/milestone6). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 6, the interface: approved by the owner on 31 December 2026.** It was the last one. Pictures in [shots/milestone6](shots/milestone6). All of this is on `main`, brought up to date with the branch `narrow` on 31 December 2026 at the owner's word. New work goes on `narrow` first. The older 20-wide ship, with the liner as scenery round it, is in [shots/liner](shots/liner).
 
 ## Decided
 
