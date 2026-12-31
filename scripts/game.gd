@@ -34,6 +34,7 @@ const ReportView = preload("res://scripts/report_view.gd")
 const Guide = preload("res://scripts/guide.gd")
 const ShelfMenu = preload("res://scripts/menu_bar.gd")
 const ViewButtons = preload("res://scripts/view_buttons.gd")
+const Notices = preload("res://scripts/notices.gd")
 const DetailsPanel = preload("res://scripts/details_panel.gd")
 const Roster = preload("res://scripts/roster.gd")
 const PurserOffice = preload("res://scripts/purser_office.gd")
@@ -395,6 +396,7 @@ var click_px := Vector2()       # where on the screen the click was
 var font: Font
 
 var lbl_status: Label
+var notices: Notices
 var lbl_tannoy: Label
 var lbl_info: Label
 var btn_board: BaseButton
@@ -3069,6 +3071,10 @@ func build_hud() -> void:
 	vb.theme = th
 	layer.add_child(vb)
 	vb.setup(self)
+	notices = Notices.new()
+	notices.theme = th
+	layer.add_child(notices)
+	notices.setup(self)
 	draft.setup(self)
 	draft_panel = DraftPanel.new()
 	draft_panel.theme = th
@@ -3296,7 +3302,7 @@ func update_hud() -> void:
 	details.refresh()
 	if office.visible:
 		office.refresh()
-	tannoy.centre_x = 482.0 if draft_panel.visible else 640.0 if not details.visible else (798.0 if details.dodge else 482.0)
+	tannoy.centre_x = 460.0 if draft_panel.visible else 640.0 if not details.visible else (780.0 if details.dodge else 460.0)
 
 
 func _input(e: InputEvent) -> void:

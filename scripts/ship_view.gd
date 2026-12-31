@@ -21,9 +21,9 @@ signal coin(amount: float)      # a room just took some money (for the till soun
 const INK := Color("211c33")
 const PS := 1.2                 # the flat portraits are drawn a little larger than life
 const CREAM := Color(0.96, 0.93, 0.82)
-const BRASS := Color(0.89, 0.69, 0.29)
+const BRASS := Color("c5a477")
 const MINT := Color("80d0bf")
-const CORAL := Color("d86954")
+const CORAL := Color("d98049")
 const NEAREST := 84.0           # as far in as the wheel will go: screen pixels to a square
 const SKIN := [Color(1.0, 0.86, 0.72), Color(0.95, 0.76, 0.6), Color(0.8, 0.6, 0.44), Color(0.6, 0.42, 0.3), Color(0.45, 0.31, 0.22)]
 # What each passenger type wears. The body colour matches the type's colour in the HUD.
@@ -147,7 +147,7 @@ func vid(o) -> int:
 # ================================================================ the camera
 func window_area() -> Rect2:
 	# The part of the window the ship has to herself: under the top bar, over the menu and whatever shelf is open.
-	var bottom := 700.0
+	var bottom := 712.0
 	if g.menu.open != "" and g.menu.shelves.has(g.menu.open):
 		bottom = g.menu.shelves[g.menu.open].position.y
 	return Rect2(14, 62, 1252, bottom - 66)
@@ -227,7 +227,7 @@ func draw_launch(ci: CanvasItem) -> void:
 		var h: int = h2(i, 77)
 		var fall: float = launched * (150.0 + h % 170) - (h % 9) * 34.0
 		var at_px := Vector2(float(h2(i, 5)) * 1.28 + sin(launched * 3.0 + i) * 16.0, 40.0 + fall)
-		if at_px.y > 44.0 and at_px.y < 700.0:
+		if at_px.y > 44.0 and at_px.y < 712.0:
 			ci.draw_set_transform(at_px, launched * (2.0 + i % 5) + i)
 			ci.draw_rect(Rect2(-6, -2, 12, 4), Color([BRASS, CORAL, MINT, CREAM, Color("7fc4e6")][i % 5], fade))
 	ci.draw_set_transform(Vector2.ZERO)
@@ -367,7 +367,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func draw_names(ci: CanvasItem) -> void:
 	var size: int = clampi(int(iso.zoom * 0.36), 8, 13)
 	for r in g.rooms:
-		if not g.seen(r.rect.position) or (Cabins.KINDS.has(r.type) and iso.zoom < 34.0 and r != g.selected):      # everybody knows a row of beds, and there are a lot of them
+		if not g.seen(r.rect.position) or (Cabins.KINDS.has(r.type) and r != g.selected):      # everybody knows a cabin when they see one, and there are a lot of them
 			continue
 		var px: Rect2 = g.room_px(r.rect)
 		var nm: String = str(g.DEFS[r.type]["name"])
@@ -429,10 +429,10 @@ func pill(ci: CanvasItem) -> void:
 	elif g.view_deck >= g.decks:
 		txt = "DECK %d of %d  ·  CLOSED  ·  %s to open, from View" % [g.view_deck + 1, g.most_decks(), g.cash(Ships.deck_cost(g.view_deck))]
 	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	deck_pill = Rect2(1268 - w - 16, 678, w + 16, 18)
+	deck_pill = Rect2(1220 - w - 16, 690, w + 16, 18)
 	if g.menu.open != "" and g.menu.shelves.has(g.menu.open):      # sit on top of the shelf instead
-		deck_pill.position.y = minf(678.0, g.menu.shelves[g.menu.open].position.y - 24.0)
-	RoomArt.box(ci, deck_pill, Color(0.05, 0.13, 0.21, 0.85), 9, BRASS, 1)
+		deck_pill.position.y = minf(690.0, g.menu.shelves[g.menu.open].position.y - 24.0)
+	RoomArt.box(ci, deck_pill, Color(0.11, 0.19, 0.26, 0.9), 9, BRASS, 1)
 	ci.draw_string(font, deck_pill.position + Vector2(8, 13), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CREAM)
 
 
@@ -684,12 +684,12 @@ func tag_over(ci: CanvasItem, gp: Rect2, tag: String, good: bool, up: float = 1.
 	tab.position.x = clampf(tab.position.x, 4.0, 1276.0 - tab.size.x)
 	if tab.position.y < 46.0:
 		tab.position.y = iso.bounds(gp).end.y + 6.0
-	RoomArt.box(ci, tab, MINT if good else Color("ffb3a3"), 6, Color("122134"), 2)
+	RoomArt.box(ci, tab, MINT if good else Color("f5b892"), 6, Color("1c3042"), 2)
 	if good:
-		ShelfButton.tick(ci, tab.position + Vector2(14, 12), 5.0, Color("122134"))
+		ShelfButton.tick(ci, tab.position + Vector2(14, 12), 5.0, Color("1c3042"))
 	else:
-		ShelfButton.cross(ci, tab.position + Vector2(14, 12), 4.0, Color("122134"))
-	ci.draw_string(font, tab.position + Vector2(25, 17), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("122134"))
+		ShelfButton.cross(ci, tab.position + Vector2(14, 12), 4.0, Color("1c3042"))
+	ci.draw_string(font, tab.position + Vector2(25, 17), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("1c3042"))
 
 
 func draw_draft(ci: CanvasItem, d) -> void:

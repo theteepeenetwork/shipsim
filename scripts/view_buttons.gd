@@ -1,6 +1,6 @@
 extends Control
-# The little brass column down the left of the sea: closer, further off, and the whole ship. Above it, once she has more
-# than one deck, a button for each, closed ones dimmed, laid out like the ones in a lift: the top deck at the top.
+# The column down the right-hand edge: a button for each deck, closed ones dimmed, laid out like the ones in a lift with the
+# top deck at the top, and under them closer, further off, and the whole ship. It keeps the edge: cards open beside it.
 
 const Ships = preload("res://scripts/ships.gd")
 const UITheme = preload("res://scripts/ui_theme.gd")
@@ -8,7 +8,8 @@ const SIDE := 34.0
 const GAP := 4.0
 
 var g
-var at_x := 12.0
+var at_x := 1234.0
+var plate: Panel
 var btns := {}
 
 
@@ -16,6 +17,10 @@ func setup(game) -> void:
 	g = game
 	name = "ViewButtons"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate = Panel.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", UITheme.box(UITheme.DEEP, UITheme.BRASS, 1, 8))
+	add_child(plate)
 	add("in", "+", "Closer (the wheel, or +)", func(): g.view.zoom_by(1.25, g.view.window_area().get_center()))
 	add("out", "-", "Further off (the wheel, or -)", func(): g.view.zoom_by(0.8, g.view.window_area().get_center()))
 	add("fit", "Ship", "The whole ship from outside, and back again (F). Drag with the middle button, or use the arrow keys, to look about.", func(): g.view.step_back())
@@ -57,7 +62,7 @@ func add(id: String, text: String, tip: String, cb: Callable) -> void:
 		for m in ["left", "right", "top", "bottom"]:
 			box.set("content_margin_" + m, 0.0)
 		if box is StyleBoxFlat:
-			box.bg_color = Color("1d3a55") if st != "hover" else Color("2c5478")
+			box.bg_color = Color("2e4c65") if st != "hover" else Color("3c5f7a")
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(cb)
 	add_child(b)
@@ -70,11 +75,11 @@ func _process(_d: float) -> void:
 	visible = not g.modal_open() and g.open_panel_name() == ""
 	btns["fit"].set_pressed_no_signal(g.outside)
 	btns["out"].disabled = g.view.whole
-	var x: float = 12.0
-	if g.details.visible and g.details.position.x < 640.0:      # the card has hopped over to this side
-		x += g.details.position.x + g.details.size.x
-	var y: float = g.view.window_area().end.y - (SIDE + GAP) * 3
+	var x: float = at_x
+	var y: float = g.view.window_area().end.y - (SIDE + GAP) * 3 - 6.0
 	deck_buttons()
+	plate.position = Vector2(x - 6.0, y - 18.0 - (SIDE + GAP) * g.most_decks())
+	plate.size = Vector2(SIDE + 12.0, (SIDE + GAP) * (g.most_decks() + 3) + 20.0)
 	for d in g.most_decks():
 		btns["deck%d" % d].position = Vector2(x, y - 12.0 - (SIDE + GAP) * (d + 1))
 		btns["deck%d" % d].size = Vector2(SIDE, SIDE)

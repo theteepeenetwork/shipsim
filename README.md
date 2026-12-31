@@ -209,6 +209,7 @@ Engineers and Masters-at-Arms were $70 and $65 a day until the wages were eased.
 - `scripts/sickbay.gd`: the lurgy: how it is caught, what it costs, the Sick Bay's fee and the tannoy's lines
 - `scripts/order.gd`: rowdy passengers: how tipsy a drink makes them, what the singing costs the neighbours, the Master-at-Arms's numbers and the tannoy's lines
 - `scripts/luxury.gd`: the Spa and the Captain's Table: who goes, who is asked, what it does for them, what they pay, the rank each wants, and the rooms' own rows in the panels
+- `scripts/notices.gd`: the ship's log down the left: what wants seeing to, and the goals nearest done
 - `scripts/harbour.gd`, `scripts/sea.gdshader`: the port, its three towns and the island where the tenders run, how far off the quay she is; and the water, the foam and the wake
 - `scripts/cabins.gd`: the kinds of cabin: where each may stand, what it sleeps and charges, and who gets which
 - `scripts/suites.gd`: Suites and their guests: how they book, what they pay, what they think of the ship and what that does to its name

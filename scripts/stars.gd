@@ -236,7 +236,7 @@ static func draw_stars(ci: CanvasItem, at: Vector2, n: int, r: float, pitch: flo
 	# Five stars in a row from `at` (the centre of the first): n of them brass, the rest hollow.
 	for s in TOP:
 		var pts: PackedVector2Array = star_points(at + Vector2(s * pitch, 0), r)
-		ci.draw_colored_polygon(pts, UITheme.BRASS if s < n else Color(UITheme.DEEP, 0.9))
+		ci.draw_colored_polygon(pts, Color("e2b04a") if s < n else Color(UITheme.DEEP, 0.9))
 		pts.append(pts[0])
 		ci.draw_polyline(pts, ink if s < n else UITheme.BTN_EDGE, 1.0, true)
 

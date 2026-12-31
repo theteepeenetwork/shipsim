@@ -15,7 +15,8 @@
 - **Milestone 2, walls and rooms: approved by the owner on 31 December 2026.** Pictures in [shots/milestone2](shots/milestone2).
 - **Milestone 3, several decks: nothing left to build.** Checked against the brief below.
 - **Milestone 4, cabins: approved by the owner on 31 December 2026.** Pictures in [shots/milestone4](shots/milestone4).
-- **Milestone 5, ocean and port: built, waiting for the owner's eye.** Pictures in [shots/milestone5](shots/milestone5). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 5, ocean and port: approved by the owner on 31 December 2026.** Pictures in [shots/milestone5](shots/milestone5).
+- **Milestone 6, the interface: built, waiting for the owner's eye.** It is the last one. Pictures in [shots/milestone6](shots/milestone6). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
@@ -23,6 +24,23 @@
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
+
+## Milestone 6: the interface
+
+| The brief | What was done |
+|---|---|
+| Keep the ship dominant, compact controls | The bottom bar is a fifth shorter. Cabins are named only when one is selected |
+| A vertical deck selector, on the right | One column down the right-hand edge: decks, zoom, whole ship. It keeps its place, and cards open beside it |
+| Standard room previews, thumbnails and selection | Every tile on the Build shelf is one size, with a photograph of the room as it will stand on the deck. The room's card uses the same picture, furniture tiles the same backdrop, and whatever is in hand is teak everywhere |
+| Finances, staffing, satisfaction and alerts without crowding | A log down the left lists up to four things that want seeing to and the two goals nearest done. A click goes to whatever settles it, and it folds away. It hides while anything is being built |
+| Less glossy blue, the plan's palette | Hull white, navy, teak, steel, and one orange for the main button and for alerts, on every screen |
+
+No rule changed. New: `notices.gd`, `interface_tests.gd`. Tests changed, each because it had the old layout written into it: `advice_tests.gd` (where the Cruise shelf sits), `playtester_voyage.gd` (where the info card starts) and `playtester_ships.gd` (its words only).
+
+Known limitations:
+
+- The plan suggests a cast of advisers. The Purser is still the only one: more would be a new feature.
+- The voyage map keeps its own chart colours.
 
 ## Milestone 5: ocean and port
 
@@ -160,6 +178,7 @@ One cruise earns roughly $10,000 to $30,000 by then, so the last two rows differ
 | `scripts/iso.gd` | The only way between that grid and the screen. Everything goes through it, clicks included |
 | `scripts/ships.gd`, `scripts/decks.gd` | The ships' sizes and decks; the wall between indoors and out, stairs, lifts, finding the way |
 | `scripts/ship3d.gd`, `scripts/liner3d.gd` | Drawing the decks; the hull, superstructure and bow round them |
+| `scripts/ui_theme.gd`, `scripts/shelf_button.gd`, `scripts/notices.gd`, `scripts/view_buttons.gd` | The palette, the shelf's tiles, the log on the left and the column of decks on the right |
 | `scripts/harbour.gd`, `scripts/sea.gdshader` | How far she is from the quay, the port and its three towns; the water and the wake |
 | `scripts/pieces3d.gd`, `scripts/kit3d.gd` | The furniture; the shapes everything is made from |
 | `scripts/cabins.gd` | The kinds of cabin: where, how many, how much |
@@ -191,7 +210,7 @@ The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is t
 
 For a critique:
 
-- Judge the running game: the newest pictures are in [shots/milestone5](shots/milestone5). Older folders in `shots` show earlier versions.
+- Judge the running game: the newest pictures are in [shots/milestone6](shots/milestone6). Older folders in `shots` show earlier versions.
 - Put it in a GitHub issue, one for each round, most important first.
 - For each point: which picture and where in it, what is wrong, what it should look like instead, and which line of the brief it serves.
 - Say what works too, so that it is not lost.

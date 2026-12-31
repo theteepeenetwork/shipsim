@@ -180,11 +180,11 @@ func run(game) -> void:
 	var shelf: Control = g.menu.shelves["cruise"]
 	var strip = g.menu.advice_strip
 	var shelf_ok: bool = note(strip.visible and strip.title == adv.line(g) and strip.title.begins_with("Purser's advice") and strip.sub != "", "strip: %s" % strip.title)
-	shelf_ok = note(shelf.position.y + shelf.size.y == 705.0 and shelf.position.y == 620.0 - 32.0 and strip.position.y + strip.size.y <= g.menu.cruise["voyage"].position.y and g.menu.cruise["voyage"].position.y + g.menu.cruise["voyage"].size.y <= shelf.size.y, "the shelf grows upwards to hold it") and shelf_ok
+	shelf_ok = note(shelf.position.y + shelf.size.y == g.menu.BAR_Y + 1.0 and shelf.position.y == g.menu.SHELF_Y - 32.0 and strip.position.y + strip.size.y <= g.menu.cruise["voyage"].position.y and g.menu.cruise["voyage"].position.y + g.menu.cruise["voyage"].size.y <= shelf.size.y, "the shelf grows upwards to hold it") and shelf_ok
 	adv.on = false
 	adv.cached_at = -1.0
 	g.menu.refresh(0.0)
-	shelf_ok = note(not strip.visible and shelf.position.y == 620.0 and shelf.size.y == 85.0 and g.menu.cruise["voyage"].position.y == 11.0, "and is as it was without") and shelf_ok
+	shelf_ok = note(not strip.visible and shelf.position.y == g.menu.SHELF_Y and shelf.size.y == 85.0 and g.menu.cruise["voyage"].position.y == 11.0, "and is as it was without") and shelf_ok
 	g.menu.set_open("")
 
 	# ---- and from the report: a click on the button takes her back to port first, then opens the door

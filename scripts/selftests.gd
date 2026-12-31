@@ -26,6 +26,7 @@ const StarsTests = preload("res://scripts/stars_tests.gd")
 const AdviceTests = preload("res://scripts/advice_tests.gd")
 const SeasonTests = preload("res://scripts/season_tests.gd")
 const GangwayTests = preload("res://scripts/gangway_tests.gd")
+const InterfaceTests = preload("res://scripts/interface_tests.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
 const Suites = preload("res://scripts/suites.gd")
@@ -326,6 +327,7 @@ func save_self_test() -> void:
 	DecksTests.new().run(g)      # indoors and out, and as many decks as she will carry: scripts/decks_tests.gd
 	AdviceTests.new().run(g)     # the Purser's Advice: scripts/advice_tests.gd
 	GangwayTests.new().run(g)    # the gangways: scripts/gangway_tests.gd
+	InterfaceTests.new().run(g)    # the layout and the log: scripts/interface_tests.gd
 	SeasonTests.new().run(g)     # what the Purser learned, what the Gazette minded and the Season: scripts/season_tests.gd
 
 

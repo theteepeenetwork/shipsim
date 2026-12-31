@@ -5,7 +5,7 @@ extends "res://tests/playtester_advice.gd"
 #
 # It starts on the small ship of a new career with a full purse. It is refused a Pool indoors and builds one in the open,
 # is refused a bigger ship until every deck is built, adds the decks from View and joins them with Stairs, goes up and down
-# by the numbers on the left and by the keys, zooms in and still hits the right room, and buys the medium ship.
+# by the numbers down the side and by the keys, zooms in and still hits the right room, and buys the medium ship.
 # Screenshots go to ships_NN_name.png in the project folder (git ignores them).
 
 const Ships = preload("res://scripts/ships.gd")
@@ -120,7 +120,7 @@ func two_decks() -> void:
 func up_and_down() -> void:
 	begin(4)
 	for d in [2, 0, 1]:
-		await click_ctrl(view_buttons().btns["deck%d" % d], "%d on the left" % (d + 1))
+		await click_ctrl(view_buttons().btns["deck%d" % d], "%d in the column of decks" % (d + 1))
 		await sleep(0.4)
 		check(g.view_deck == d, "that shows deck %d" % (d + 1))
 		if d > 0:

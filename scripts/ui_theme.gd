@@ -10,29 +10,30 @@ extends RefCounted
 #   UITheme.heading(lbl_title)         # brass heading
 
 # ---------------------------------------------------------------- palette
-const NAVY := Color("14304a")      # panel fill
-const DEEP := Color("0d2236")      # bars, wells, the darkest surfaces
-const INK := Color("0a1a2a")       # text on paper and on brass, outlines
-const CREAM := Color("f6ecd2")     # main text on dark, paper fill
-const BRASS := Color("e2b04a")     # accents, borders, headings
-const CORAL := Color("e8604c")     # primary action, warnings
+# The redesign brief's: hull F3F0E8, navy 243E55, teak C5A477, ocean 488F9E, steel 8C9EA8 and one warm accent, D98049.
+const NAVY := Color("243e55")      # panel fill
+const DEEP := Color("1c3042")      # bars, wells, the darkest surfaces
+const INK := Color("16232f")       # text on paper and on brass, outlines
+const CREAM := Color("f3f0e8")     # main text on dark, paper fill
+const BRASS := Color("c5a477")     # accents, borders, headings
+const CORAL := Color("d98049")     # primary action, warnings
 const TEAL := Color("2a9d8f")      # positive, money up
-const SEA := Color("1c6e8c")
+const SEA := Color("2f7180")       # ocean, a shade down: it is words on paper
 const SKY := Color("8fd3e8")
 const RED := Color("d64545")       # loss
-const MUTED := Color("9fb3c8")     # secondary text
+const MUTED := Color("b3c1ca")     # secondary text
 
 # Tints of the palette for small text on NAVY/DEEP, where TEAL and RED themselves are too
 # dark to read comfortably, and a dimmer grey-blue for "not available" text.
 const TEAL_LT := Color("62d2bf")
-const CORAL_LT := Color("ff917c")
-const FAINT := Color("7c94aa")
+const CORAL_LT := Color("f0a67a")
+const FAINT := Color("8c9ea8")
 # Button blues: a shade or two up from the panel.
-const BTN := Color("1f4a6b")
-const BTN_HOVER := Color("2a6088")
-const BTN_EDGE := Color("3f7299")
-const BTN_OFF := Color("172c40")
-const BTN_OFF_EDGE := Color("24405a")
+const BTN := Color("2e4c65")
+const BTN_HOVER := Color("3c5f7a")
+const BTN_EDGE := Color("56758c")
+const BTN_OFF := Color("20364a")
+const BTN_OFF_EDGE := Color("324d62")
 const BACKDROP := Color(0.031, 0.082, 0.133, 0.97)   # behind a full-screen overlay
 
 const FONT_SIZE := 13
@@ -97,14 +98,14 @@ static func bar(edge_on_top: bool = false) -> StyleBoxFlat:
 static func row(kind: String = "") -> StyleBoxFlat:
 	match kind:
 		"done":
-			return box(Color("143d44"), Color("2a7f78"), 1, 6)
+			return box(Color("26504f"), Color("2a7f78"), 1, 6)
 		"now":
 			return box(Color("3d3520"), BRASS, 2, 6)
 		"dim":
-			return box(Color(0.04, 0.10, 0.16, 0.6), Color("1d3a55"), 1, 6)
+			return box(Color(0.04, 0.10, 0.16, 0.6), Color("2e4c65"), 1, 6)
 		"well":
-			return box(DEEP, Color("2a4f70"), 1, 5)
-	return box(Color("1a3c5a"), Color("2f5a7e"), 1, 6)
+			return box(DEEP, Color("46657d"), 1, 5)
+	return box(Color("2b475f"), Color("46657d"), 1, 6)
 
 
 # An option "chip" (one of several choices in a row). state: "" (not chosen), "hover",
@@ -123,10 +124,10 @@ static func chip(state: String = "") -> StyleBoxFlat:
 # ---------------------------------------------------------------- widget helpers
 # The call-to-action look: coral, for the one main button on a screen.
 static func primary(b: Button) -> void:
-	var normal := box(CORAL, Color("ffb09f"), 1, 6, 4.0, 3.0)
+	var normal := box(CORAL, Color("f0bd97"), 1, 6, 4.0, 3.0)
 	normal.border_width_bottom = 3
-	normal.border_color = Color("a83a2a")
-	var hover := box(Color("f47a66"), CREAM, 1, 6, 4.0, 3.0)
+	normal.border_color = Color("9c5528")
+	var hover := box(Color("e79664"), CREAM, 1, 6, 4.0, 3.0)
 	hover.border_width_bottom = 3
 	var pressed := box(BRASS, CREAM, 1, 6, 4.0, 3.0)
 	pressed.border_width_top = 3
@@ -146,10 +147,10 @@ static func primary(b: Button) -> void:
 
 # The secondary look: flat, an outline only, for Cancel and friends.
 static func quiet(b: Button) -> void:
-	var normal := box(Color(0, 0, 0, 0), Color("365d80"), 1, 6, 4.0, 3.0)
+	var normal := box(Color(0, 0, 0, 0), Color("56758c"), 1, 6, 4.0, 3.0)
 	var hover := box(Color(1, 1, 1, 0.07), MUTED, 1, 6, 4.0, 3.0)
 	var pressed := box(Color(1, 1, 1, 0.14), BRASS, 1, 6, 4.0, 3.0)
-	var off := box(Color(0, 0, 0, 0), Color("223c55"), 1, 6, 4.0, 3.0)
+	var off := box(Color(0, 0, 0, 0), Color("324d62"), 1, 6, 4.0, 3.0)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
@@ -209,7 +210,7 @@ static func build() -> Theme:
 
 	# ---- Button (and the things that look like one)
 	var b_normal := box(BTN, BTN_EDGE, 1, 6, 4.0, 3.0)
-	var b_hover := box(BTN_HOVER, Color("7fb0d6"), 1, 6, 4.0, 3.0)
+	var b_hover := box(BTN_HOVER, Color("b9cbd6"), 1, 6, 4.0, 3.0)
 	var b_pressed := box(BRASS, CREAM, 1, 6, 4.0, 3.0)
 	var b_off := box(BTN_OFF, BTN_OFF_EDGE, 1, 6, 4.0, 3.0)
 	var b_focus := box(Color(0, 0, 0, 0), BRASS, 2, 6, 4.0, 3.0)
@@ -316,7 +317,7 @@ static func build() -> Theme:
 		t.set_stylebox("grabber_area", cls, filled)
 		t.set_stylebox("grabber_area_highlight", cls, filled_hi)
 		t.set_icon("grabber", cls, _knob_icon(BRASS))
-		t.set_icon("grabber_highlight", cls, _knob_icon(Color("f4cf7a")))
+		t.set_icon("grabber_highlight", cls, _knob_icon(Color("dcc39d")))
 		t.set_icon("grabber_disabled", cls, _knob_icon(FAINT))
 		t.set_icon("tick", cls, _tick_icon())
 
@@ -329,7 +330,7 @@ static func build() -> Theme:
 	sc_track.content_margin_bottom = 4.0
 	var sc_grab := box(Color(BRASS, 0.7), Color(0, 0, 0, 0), 0, 4)
 	var sc_grab_hi := box(BRASS, Color(0, 0, 0, 0), 0, 4)
-	var sc_grab_down := box(Color("f4cf7a"), Color(0, 0, 0, 0), 0, 4)
+	var sc_grab_down := box(Color("dcc39d"), Color(0, 0, 0, 0), 0, 4)
 	for cls in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", cls, sc_track)
 		t.set_stylebox("scroll_focus", cls, sc_track)

@@ -9,14 +9,14 @@ const Pieces = preload("res://scripts/pieces3d.gd")
 const W := 320.0
 const TOP := 56.0
 const PAD := 16.0
-const LEFT := 944.0
+const LEFT := 900.0
 const TILE := Vector2(92, 80)
-const PANEL := Color("122134")
-const GOLD := Color("dab25c")
-const CREAM := Color("f4ecd5")
+const PANEL := Color("1c3042")
+const GOLD := Color("c5a477")
+const CREAM := Color("f3f0e8")
 const MINT := Color("80d0bf")
-const LOSS := Color("ffb3a3")
-const SOFT := Color("a9b8c6")
+const LOSS := Color("f5b892")
+const SOFT := Color("b3c1ca")
 
 static var pictures := {}      # piece -> its photograph, taken once
 
@@ -33,8 +33,10 @@ class PieceTile extends BaseButton:
 		mouse_exited.connect(queue_redraw)
 
 	func _draw() -> void:
-		var edge: Color = GOLD if held else (Color("a9c9e6") if is_hovered() and not spent else Color("4a7299"))
-		draw_style_box(ShelfButton.box(Color("38628b") if held or (is_hovered() and not spent) else Color("2a4968"), edge, 2, 8), Rect2(Vector2.ZERO, size))
+		# The same three looks as a tile on the Build shelf: idle, under the pointer, and in hand.
+		var over: bool = is_hovered() and not spent
+		draw_style_box(ShelfButton.box(GOLD if held else (Color("3c5f7a") if over else Color("2e4c65")), CREAM if held else (Color("b9cbd6") if over else Color("56758c")), 1, 6), Rect2(Vector2.ZERO, size))
+		ShelfButton.backdrop(self, Rect2(4, 4, size.x - 8.0, 44))
 		if picture != null:
 			draw_texture_rect(picture, Rect2(14, 3, 64, 46), false, Color(1, 1, 1, 0.35 if spent else 1.0))
 		var font: Font = ThemeDB.fallback_font
@@ -42,8 +44,8 @@ class PieceTile extends BaseButton:
 		var fs := 11
 		while fs > 8 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 8.0:
 			fs -= 1
-		draw_string(font, Vector2(4, 60), name, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, fs, SOFT if spent else CREAM)
-		draw_string(font, Vector2(4, 74), "in place" if spent else "$" + ShelfButton.commas(int(Furniture.price_of(piece))), HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, 11, SOFT if spent else GOLD)
+		draw_string(font, Vector2(4, 60), name, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, fs, PANEL if held else (SOFT if spent else CREAM))
+		draw_string(font, Vector2(4, 74), "in place" if spent else "$" + ShelfButton.commas(int(Furniture.price_of(piece))), HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, 11, PANEL if held else (SOFT if spent else GOLD))
 
 
 var g
@@ -187,7 +189,7 @@ func place(b: Control, r: Rect2) -> void:
 
 
 func _draw() -> void:
-	draw_style_box(ShelfButton.box(PANEL, GOLD, 2, 10), Rect2(Vector2.ZERO, size))
+	draw_style_box(ShelfButton.box(PANEL, GOLD, 1, 8), Rect2(Vector2.ZERO, size))
 	for l in lines:
 		var f: Font = ShelfButton.heavy() if l[2] > 16 else font
 		draw_multiline_string(f, Vector2(PAD, l[3] + f.get_ascent(l[2])), l[0], HORIZONTAL_ALIGNMENT_LEFT, W - PAD * 2.0, l[2], -1, l[1])

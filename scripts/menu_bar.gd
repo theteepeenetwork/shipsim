@@ -1,7 +1,7 @@
 extends Control
 # Cruise Shipulator - the menu bar along the bottom and the shelves that open above it.
 #
-# The bar is 60 px tall and holds six controls: Build, Crew, Cruise, View, the
+# The bar is 48 px tall and holds six controls: Build, Crew, Cruise, View, the
 # forecast and BOARD. Build, Cruise and View each open a shelf; only one shelf is
 # open at a time. The game (game.gd) owns the rules: this only reads its state and
 # calls its functions.
@@ -11,17 +11,20 @@ const Engineering = preload("res://scripts/engineering.gd")
 const Order = preload("res://scripts/order.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Advice = preload("res://scripts/advice.gd")
+const RoomPhoto = preload("res://scripts/room_photo.gd")
 
-const BAR_Y := 704.0
-const PANEL := Color("122134")
-const GOLD := Color("dab25c")
-const CREAM := Color("f4ecd5")
+const BAR_Y := 716.0
+const BAR_H := 48.0
+const PANEL := Color("1c3042")
+const GOLD := Color("c5a477")
+const CREAM := Color("f3f0e8")
 
-const SHELF_Y := 620.0      # where the Cruise shelf's top edge is, and how tall the shelf, without the Purser's line
+const SHELF_Y := 632.0      # where the Cruise shelf's top edge is, and how tall the shelf, without the Purser's line
 const SHELF_H := 85.0
 const ADVICE_H := 26.0      # the strip the Purser's line takes along the top of the shelf, and the gap under it
 const ADVICE_GAP := 6.0
-const TILE_NAME := 11      # the size of the names on the Build shelf: a size under the rest of the bar, so sixteen rooms fit
+const TILE := Vector2(51, 84)      # every tile on the Build shelf, room or tool: eighteen and five of them go across 1,280
+const TILE_GAP := 3.0
 const TOOLS := [
 	["wall", "Wall", "Drag to paint. Blocks the way, and queues stop at it."],
 	["carpet", "Corridor", "Drag to paint. People walk faster on it and prefer it."],
@@ -108,40 +111,35 @@ func setup(game) -> void:
 	size = Vector2(1280, 764)
 	padlock = tex("padlock")
 
-	var bar: Panel = panel(Vector2(0, BAR_Y), Vector2(1280, 60), false)
+	var bar: Panel = panel(Vector2(0, BAR_Y), Vector2(1280, BAR_H), false)
 	bar.visible = true
 
 	# ---- the Build shelf
-	var bs: Panel = panel(Vector2(0, 604), Vector2(1280, 101), false)
+	var bs: Panel = panel(Vector2(0, BAR_Y - 100.0), Vector2(1280, 101), false)
 	shelves["build"] = bs
 	var x := 8.0
 	for t in g.BUILD_ORDER:
 		var d: Dictionary = g.DEFS[t]
-		# Eighteen rooms and five tools across 1,280: each tile is as wide as its name needs, and no narrower than its price.
-		var w: float = maxf(48.0, ceilf(ThemeDB.fallback_font.get_string_size(str(d.get("short", d["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, TILE_NAME).x) + 6.0)
-		var b := make("tile", d.get("short", d["name"]), Vector2(x, 9), Vector2(w, 84), bs)
-		b.name_size = TILE_NAME
+		var b := make("tile", d.get("short", d["name"]), Vector2(x, 8), TILE, bs)
 		b.room_id = t
 		b.cost = int(d["cost"])
 		b.col = d["color"]
 		b.size_tiles = d["size"]
 		b.chosen.connect(pick.bind(t))
 		tiles[t] = b
-		x += w + 2.0
-	x += 6.0
+		x += TILE.x + TILE_GAP
+	x += 8.0
 	var costs := {"wall": g.WALL_COST, "carpet": g.CARPET_COST, "stairs": g.STAIR_COST, "lift": g.LIFT_COST, "bulldoze": 0.0}
 	for e in TOOLS:
-		var w2 := 52.0 if e[0] in ["bulldoze", "carpet"] else 46.0
-		var b2 := make("tool", e[1], Vector2(x, 9), Vector2(w2, 84), bs)
-		b2.name_size = TILE_NAME
+		var b2 := make("tool", e[1], Vector2(x, 8), TILE, bs)
 		b2.room_id = e[0]
 		b2.cost = int(costs[e[0]])
 		b2.chosen.connect(pick.bind(e[0]))
 		tiles[e[0]] = b2
-		x += w2 + 2.0
+		x += TILE.x + TILE_GAP
 
 	# ---- the Cruise shelf
-	var cs: Panel = panel(Vector2(12, 620), Vector2(24 + CRUISE.size() * (CRUISE_W + 6) - 6, 85), true)
+	var cs: Panel = panel(Vector2(12, SHELF_Y), Vector2(24 + CRUISE.size() * (CRUISE_W + 6) - 6, 85), true)
 	shelves["cruise"] = cs
 	x = 12.0
 	for e in CRUISE:
@@ -155,7 +153,7 @@ func setup(game) -> void:
 	advice_strip.chosen.connect(func(): g.advice.go(g, g.advice.best(g)))
 
 	# ---- the View shelf
-	var vs: Panel = panel(Vector2(430, 620), Vector2(632, 85), true)
+	var vs: Panel = panel(Vector2(430, SHELF_Y), Vector2(632, 85), true)
 	shelves["view"] = vs
 	viewb["jam"] = make("shelf", "Jam map", Vector2(12, 11), Vector2(150, 64), vs)
 	viewb["jam"].sub = "Show the queues"
@@ -171,7 +169,7 @@ func setup(game) -> void:
 	var widths := {"build": 122.0, "crew": 146.0, "cruise": 126.0, "view": 116.0}
 	x = 12.0
 	for id in ["build", "crew", "cruise", "view"]:
-		var mb := make("menu", str(id).capitalize(), Vector2(x, 8), Vector2(widths[id], 46), bar)
+		var mb := make("menu", str(id).capitalize(), Vector2(x, 6), Vector2(widths[id], 36), bar)
 		mb.icon = tex(id)
 		if id == "crew":      # Crew has no shelf: it opens the Purser's Office
 			mb.chosen.connect(func():
@@ -182,15 +180,15 @@ func setup(game) -> void:
 		btn[id] = mb
 		x += float(widths[id]) + 8.0
 	status = Label.new()
-	status.position = Vector2(x + 10.0, 8)
-	status.size = Vector2(862.0 - x - 10.0, 46)
+	status.position = Vector2(x + 10.0, 4)
+	status.size = Vector2(862.0 - x - 10.0, 40)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	status.add_theme_font_size_override("font_size", 13)
 	status.add_theme_color_override("font_color", CREAM)
 	status.add_theme_constant_override("line_spacing", -2)
 	bar.add_child(status)
-	btn["forecast"] = make("forecast", "", Vector2(870, 8), Vector2(214, 46), bar)
+	btn["forecast"] = make("forecast", "", Vector2(870, 6), Vector2(214, 36), bar)
 	btn["forecast"].chosen.connect(func():
 		show_forecast = not show_forecast
 		if show_forecast:      # the forecast takes the panel from whatever was selected
@@ -198,7 +196,7 @@ func setup(game) -> void:
 			g.selected = null
 			g.sel_pax = null
 			g.sel_crew = null)
-	btn["board"] = make("board", "BOARD", Vector2(1092, 8), Vector2(176, 46), bar)
+	btn["board"] = make("board", "BOARD", Vector2(1092, 5), Vector2(176, 39), bar)
 	btn["board"].chosen.connect(func(): g.start_voyage())
 
 	tipper = Control.new()
@@ -288,6 +286,7 @@ func refresh(delta: float) -> void:
 	btn["cruise"].tip = "\n".join(PackedStringArray(notes))
 
 	if open == "build":
+		sit_for_portraits()
 		for id in tiles:
 			var b = tiles[id]
 			b.active = g.tool == id
@@ -403,6 +402,14 @@ func refresh(delta: float) -> void:
 		tipper.queue_redraw()
 
 
+func sit_for_portraits() -> void:
+	# The rooms on the shelf are photographed as they will stand on the deck, one a frame, the first time it is opened.
+	for t in g.BUILD_ORDER:
+		if tiles[t].photo == null:
+			tiles[t].photo = RoomPhoto.portrait(g.view.ship, self, t, g.DEFS[t]["size"], Vector2i(TILE - Vector2(8, 48)) * 3)
+			return
+
+
 func lock(b, on: bool, why: String) -> void:
 	b.locked = on
 	b.tip = why if on else ""
@@ -419,7 +426,7 @@ func draw_tip() -> void:
 	if hovered == g.details.btn_act and hovered.global_position.y + hovered.size.y + 9.0 + h < BAR_Y:
 		at.y = hovered.global_position.y + hovered.size.y + 9.0      # under the details panel's button, not over the rows it is about
 	at.x = clampf(at.x, 4.0, 1276.0 - w)
-	tipper.draw_style_box(ShelfButton.box(Color("0c1826"), CREAM, 2, 6), Rect2(at, Vector2(w, h)))
+	tipper.draw_style_box(ShelfButton.box(Color("16232f"), CREAM, 2, 6), Rect2(at, Vector2(w, h)))
 	tipper.draw_multiline_string(font, at + Vector2(10, 7 + font.get_ascent(13)), hovered.tip, HORIZONTAL_ALIGNMENT_LEFT, 190, 13, -1, CREAM)
 
 

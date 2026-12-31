@@ -568,7 +568,7 @@ func step_2() -> void:
 	check(str(r.get("Staff", "")) == "Needs a steward to be the nurse" and str(r.get("Patients pay", "")) == "$35 a cure", "the info box says it needs a steward as nurse and charges $35 (%s / %s)" % [r.get("Staff", "?"), r.get("Patients pay", "?")])
 	details_fit("Sick Bay in hand")
 	check(g.details.global_position.y + g.details.size.y <= g.menu.shelves["build"].global_position.y, "the info box ends above the Build shelf (%d of %d)" % [int(g.details.global_position.y + g.details.size.y), int(g.menu.shelves["build"].global_position.y)])
-	check(is_equal_approx(g.details.position.x, 944.0), "the info box starts top right")
+	check(is_equal_approx(g.details.position.x, g.details.AT.x), "the info box starts top right")
 	# Over to the right-hand end of the deck, under where the info box sits.
 	var right := far_spot("sickbay", 1.0)
 	await point_at(tile_px(right))
@@ -583,7 +583,7 @@ func step_2() -> void:
 	await point_at(Vector2(400, 300))      # by way of where the box is: the rooms do not reach that far left
 	await point_at(tile_px(spot))
 	check(g.hover == spot and g.can_place("sickbay", spot, g.door), "the pointer is over %s and the ghost fits there" % str(spot))
-	check(not g.details.dodge and is_equal_approx(g.details.position.x, 944.0), "the info box hops back to the right")
+	check(not g.details.dodge and is_equal_approx(g.details.position.x, g.details.AT.x), "the info box hops back to the right")
 	await shot("ghost_left")
 	var money: float = g.money
 	var n: int = g.rooms.size()

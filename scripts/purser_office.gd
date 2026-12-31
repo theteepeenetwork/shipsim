@@ -15,11 +15,11 @@ const Order = preload("res://scripts/order.gd")
 const JOBS := ["steward", "cleaner", "engineer", "officer"]      # officer: the Master-at-Arms
 
 const TOP := 40.0
-const PANEL := Color("122134")
-const FILL := Color("2a4968")
-const EDGE := Color("4a7299")
-const GOLD := Color("dab25c")
-const CREAM := Color("f4ecd5")
+const PANEL := Color("1c3042")
+const FILL := Color("2e4c65")
+const EDGE := Color("56758c")
+const GOLD := Color("c5a477")
+const CREAM := Color("f3f0e8")
 const MINT := Color("80d0bf")
 const CORK := Color("b5824d")
 const INK := Color("2b2118")
@@ -81,7 +81,7 @@ func setup(game) -> void:
 	shoe_empty = Menu.tex("shoe_empty")
 	hat = Menu.tex("crew")
 	position = Vector2(0, TOP)
-	size = Vector2(1280, 664)
+	size = Vector2(1280, 676)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -573,7 +573,7 @@ func draw_list() -> void:
 		else:
 			var wr: Rect2 = wait_rect(i)
 			var wover: bool = wr.has_point(mouse) and hover_row == i
-			list.draw_style_box(ShelfButton.box(Color("38628b") if wover else FILL, Color("a9c9e6") if wover else EDGE, 2, 8), wr)
+			list.draw_style_box(ShelfButton.box(Color("3c5f7a") if wover else FILL, Color("b9cbd6") if wover else EDGE, 2, 8), wr)
 			list.draw_string(font, Vector2(wr.position.x, wr.position.y + 22.0), "Not now", HORIZONTAL_ALIGNMENT_CENTER, wr.size.x, 14, CREAM)
 		if asks:
 			var pr: Rect2 = pay_rect(i)
@@ -582,7 +582,7 @@ func draw_list() -> void:
 			list.draw_string(bold, Vector2(pr.position.x, pr.position.y + 22.0), "Pay %s" % cash(c.wage + c.ask), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, PANEL)
 		var dr: Rect2 = dismiss_rect(i)
 		var over: bool = dr.has_point(mouse) and hover_row == i
-		list.draw_style_box(ShelfButton.box(Color("38628b") if over else FILL, Color("a9c9e6") if over else EDGE, 2, 8), dr)
+		list.draw_style_box(ShelfButton.box(Color("3c5f7a") if over else FILL, Color("b9cbd6") if over else EDGE, 2, 8), dr)
 		list.draw_string(font, Vector2(dr.position.x, dr.position.y + 22.0), "Dismiss", HORIZONTAL_ALIGNMENT_CENTER, dr.size.x, 14, CREAM)
 		list.draw_rect(Rect2(0, y + ROW - 1.0, LIST.size.x, 1), Color("d8caa0"))
 	if max_scroll() > 0.0:

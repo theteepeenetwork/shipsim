@@ -8,20 +8,20 @@ extends BaseButton
 
 const RoomArt = preload("res://scripts/room_art.gd")
 
-const PANEL := Color("122134")
-const FILL := Color("2a4968")
-const EDGE := Color("4a7299")
-const GOLD := Color("dab25c")
-const CREAM := Color("f4ecd5")
+const PANEL := Color("1c3042")
+const FILL := Color("2e4c65")
+const EDGE := Color("56758c")
+const GOLD := Color("c5a477")
+const CREAM := Color("f3f0e8")
 const MINT := Color("80d0bf")
-const CORAL := Color("d86954")
-const OFF_FILL := Color("182a3f")
-const DASH := Color("6d8298")
-const OFF_TEXT := Color("a9b8c6")
-const HOVER_FILL := Color("38628b")
-const HOVER_EDGE := Color("a9c9e6")
-const DOWN_FILL := Color("1d3550")
-const LOSS := Color("ffb3a3")
+const CORAL := Color("d98049")
+const OFF_FILL := Color("20364a")
+const DASH := Color("71889a")
+const OFF_TEXT := Color("b3c1ca")
+const HOVER_FILL := Color("3c5f7a")
+const HOVER_EDGE := Color("b9cbd6")
+const DOWN_FILL := Color("213a50")
+const LOSS := Color("f5b892")
 
 signal chosen      # pressed while not locked
 
@@ -74,7 +74,10 @@ var dear := false:
 var tip := ""           # said in a tooltip while the pointer is over it
 var icon: Texture2D
 var padlock: Texture2D
-var name_size := 12      # the size of a tile's name: the Build shelf sets it a size smaller
+var photo: Texture2D:      # a tile's picture (scripts/room_photo.gd): its plan is drawn until there is one
+	set(v):
+		photo = v
+		queue_redraw()
 var room_id := ""
 var cost := 0
 var col := Color.WHITE
@@ -127,6 +130,11 @@ static func box(fill: Color, edge: Color, border: int, radius: int) -> StyleBoxF
 	return boxes[key]
 
 
+static func backdrop(ci: CanvasItem, r: Rect2) -> void:
+	# What every picture of a room or a piece of furniture stands on, on whichever card or tile.
+	ci.draw_style_box(box(Color("d8d3c6"), Color("8c9ea8"), 1, 4), r)
+
+
 static func dashed(ci: CanvasItem, r: Rect2, c: Color, width: float, radius: float = 8.0) -> void:
 	# A dashed outline: four straight runs that stop short of the rounded corners.
 	var a := r.position
@@ -162,7 +170,7 @@ func _draw() -> void:
 
 	if kind == "board" or kind == "hire":
 		if locked:
-			draw_style_box(box(OFF_FILL, OFF_FILL, 0, 8), r)
+			draw_style_box(box(OFF_FILL, OFF_FILL, 0, 6), r)
 			dashed(self, r.grow(-1), DASH, 2.0)
 			var tw: float = heavy().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 			var x0: float = (size.x - tw - 22.0) / 2.0
@@ -171,18 +179,18 @@ func _draw() -> void:
 			draw_string(heavy(), Vector2(x0 + 22.0, size.y / 2.0 + 7.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, OFF_TEXT)
 		else:
 			var base: Color = CORAL if kind == "board" else MINT
-			var lip: Color = Color("a94836") if kind == "board" else Color("4f9d8d")
+			var lip: Color = Color("9c5528") if kind == "board" else Color("4f9d8d")
 			var face: Color = base
 			if down:
-				face = Color("c25a46") if kind == "board" else Color("6abfae")
+				face = Color("c06f3c") if kind == "board" else Color("6abfae")
 			elif over:
-				face = Color("e67c67") if kind == "board" else Color("98e0d1")
+				face = Color("e79664") if kind == "board" else Color("98e0d1")
 			var top := Rect2(0, 0, size.x, size.y - 5.0)
 			if down:
 				top.position.y = 5.0      # pressed: the face drops onto the lip
 			else:
-				draw_style_box(box(lip, lip, 0, 8), r)
-			draw_style_box(box(face, face, 0, 8), top)
+				draw_style_box(box(lip, lip, 0, 6), r)
+			draw_style_box(box(face, face, 0, 6), top)
 			var ty: float = top.position.y + top.size.y / 2.0
 			if sub == "":
 				draw_string(heavy(), Vector2(0, ty + 7.0), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, PANEL)
@@ -199,21 +207,21 @@ func _draw() -> void:
 	var off := Vector2(0, 2) if down else Vector2.ZERO
 	draw_set_transform(off)
 	if active:
-		draw_style_box(box(GOLD, CREAM, 2, 8), r)
+		draw_style_box(box(GOLD, CREAM, 1, 6), r)
 		text_col = PANEL
 	elif locked:
-		draw_style_box(box(HOVER_FILL.lerp(OFF_FILL, 0.75) if over else OFF_FILL, OFF_FILL, 0, 8), r)
+		draw_style_box(box(HOVER_FILL.lerp(OFF_FILL, 0.75) if over else OFF_FILL, OFF_FILL, 0, 6), r)
 		dashed(self, r.grow(-1), DASH, 2.0)
 		text_col = OFF_TEXT
 	elif dear:
-		draw_style_box(box(HOVER_FILL.lerp(OFF_FILL, 0.6) if over else OFF_FILL, OFF_FILL, 0, 8), r)
+		draw_style_box(box(HOVER_FILL.lerp(OFF_FILL, 0.6) if over else OFF_FILL, OFF_FILL, 0, 6), r)
 		dashed(self, r.grow(-1), DASH, 2.0)
 	elif down:
-		draw_style_box(box(DOWN_FILL, EDGE, 2, 8), r)
+		draw_style_box(box(DOWN_FILL, EDGE, 1, 6), r)
 	elif over:
-		draw_style_box(box(HOVER_FILL, HOVER_EDGE, 2, 8), r)
+		draw_style_box(box(HOVER_FILL, HOVER_EDGE, 1, 6), r)
 	else:
-		draw_style_box(box(FILL, EDGE, 2, 8), r)
+		draw_style_box(box(FILL, EDGE, 1, 6), r)
 	if active and dear:
 		dashed(self, r.grow(-1.5), GOLD.darkened(0.45), 3.0)
 
@@ -227,7 +235,7 @@ func _draw() -> void:
 			x += font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8.0
 			if badge != "":
 				var bw: float = maxf(22.0, heavy().get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0)
-				draw_style_box(box(Color("d86954") if badge_hot else PANEL, PANEL, 0, 9), Rect2(x, size.y / 2.0 - 9.0, bw, 18))
+				draw_style_box(box(Color("d98049") if badge_hot else PANEL, PANEL, 0, 9), Rect2(x, size.y / 2.0 - 9.0, bw, 18))
 				draw_string(heavy(), Vector2(x, size.y / 2.0 + 5.0), badge, HORIZONTAL_ALIGNMENT_CENTER, bw, 13, CREAM)
 				x += bw + 8.0
 			if active:
@@ -275,11 +283,21 @@ func _draw() -> void:
 				draw_string(font, Vector2(sx + 22.0, size.y / 2.0 + 6.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, colr if active else colr.lerp(CREAM, 0.25))
 				draw_string(heavy(), Vector2(sx + 22.0 + w1 + 8.0, size.y / 2.0 + 7.0), figure, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, colr)
 		"tile", "tool":
-			draw_string(font, Vector2(0, 16), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, name_size, text_col)
-			var pic := Rect2(size.x / 2.0 - 21.0, 22, 42, 34)
+			var pic := Rect2(4, 4, size.x - 8.0, 36)
+			var words: PackedStringArray = title.split(" ")
+			if words.size() > 2:
+				words = PackedStringArray([" ".join(words.slice(0, words.size() - 1)), words[-1]])
+			for i in words.size():
+				var fs := 11
+				while fs > 8 and font.get_string_size(words[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 2.0:
+					fs -= 1
+				draw_string(font, Vector2(0, 57.0 + (i - (words.size() - 1) * 0.5) * 11.0), words[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, text_col)
+			backdrop(self, pic)
 			if kind == "tile":
-				draw_style_box(box(Color("c9a56e"), Color("8a6a3c"), 1, 3), pic)
-				RoomArt.icon(self, room_id, pic.grow(-3), col, size_tiles)
+				if photo != null:
+					draw_texture_rect(photo, pic, false)
+				else:
+					RoomArt.icon(self, room_id, pic.grow(-3), col, size_tiles)
 			else:
 				tool_icon(pic.get_center())
 			if dear or locked:
@@ -289,11 +307,11 @@ func _draw() -> void:
 			if cost > 0:
 				var price := "$%s" % commas(cost)
 				if dear:
-					var pw: float = heavy().get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
-					draw_style_box(box(CORAL, CORAL, 0, 4), Rect2((size.x - pw) / 2.0, 62, pw, 18))
-					draw_string(heavy(), Vector2(0, 76), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, CREAM)
+					var pw: float = heavy().get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4.0
+					draw_style_box(box(CORAL, CORAL, 0, 4), Rect2((size.x - pw) / 2.0, 65, pw, 16))
+					draw_string(heavy(), Vector2(0, 77), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, PANEL)
 				else:
-					draw_string(heavy(), Vector2(0, 76), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, PANEL if active else CREAM)
+					draw_string(heavy(), Vector2(0, 78), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, PANEL if active else CREAM)
 	draw_set_transform(Vector2.ZERO)
 	ring(r)
 

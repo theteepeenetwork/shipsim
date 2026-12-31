@@ -23,7 +23,7 @@ signal finished(skipped: bool)
 
 const SCREEN := Vector2(1280, 764)
 const TOP_BAR := 40.0          # the HUD's top bar ends here
-const BOTTOM_HUD := 704.0      # the HUD's bottom strip starts here
+const BOTTOM_HUD := 716.0      # the HUD's bottom strip starts here
 const MARGIN := 8.0
 const GAP := 22.0              # between the bubble and its target: room for the pointer and ring
 const TAIL := 13.0             # length of the pointer triangle
@@ -35,10 +35,10 @@ const AUTO_DISMISS := 12.0     # seconds an at-sea prompt stays up
 const CABINS_WANTED := 4
 const WORD_LIMIT := 30
 
-const C_PAPER := Color("f6ecd2")
-const C_INK := Color("14304a")
-const C_BRASS := Color("e2b04a")
-const C_CORAL := Color("e8604c")
+const C_PAPER := Color("f3f0e8")
+const C_INK := Color("1c3042")
+const C_BRASS := Color("c5a477")
+const C_CORAL := Color("d98049")
 
 # Where the Provisions panel keeps its two big buttons, used when the game does not
 # pass "provisions_auto" / "provisions_done" targets.

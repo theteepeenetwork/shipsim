@@ -20,24 +20,24 @@ const Seats = preload("res://scripts/seats.gd")
 const Forecast = preload("res://scripts/forecast.gd")
 const Luxury = preload("res://scripts/luxury.gd")
 
-const AT := Vector2(944, 56)
+const AT := Vector2(900, 52)      # beside the column of deck buttons, which keeps the edge
 const W := 320.0
 const LEFT_X := 16.0
 const REACH := 150.0       # how near the pointer may come before the panel hops aside
 const PAD := 16.0
 const GAP := 12.0
 const VALUE_X := 112.0
-const BAR_H := 68.0         # the bottom bar, which the panel must not cover
-const SHELF_Y := 600.0     # the Build shelf opens above the bar, and a build card must end above that
+const BAR_H := 56.0         # the bottom bar, which the panel must not cover
+const SHELF_Y := 612.0     # the Build shelf opens above the bar, and a build card must end above that
 const PIC_H := 124.0       # the picture on a build card, which gives way first when the card is too tall
-const PANEL := Color("122134")
-const GOLD := Color("dab25c")
-const CREAM := Color("f4ecd5")
+const PANEL := Color("1c3042")
+const GOLD := Color("c5a477")
+const CREAM := Color("f3f0e8")
 const MINT := Color("80d0bf")
-const CORAL := Color("d86954")
-const LOSS := Color("ffb3a3")
-const SOFT := Color("a9b8c6")
-const RULE := Color("2a4968")
+const CORAL := Color("d98049")
+const LOSS := Color("f5b892")
+const SOFT := Color("b3c1ca")
+const RULE := Color("2e4c65")
 
 var g
 var mode := ""
@@ -210,7 +210,7 @@ func fill_build(t: String) -> void:
 	if not g.lux.may_build(g, t):
 		sub = "Not yet: head office wants more rank first"
 		sub_col = LOSS
-	items.append({"k": "pic", "room": t})
+	items.append({"k": "pic", "room": t, "photo": photograph(RoomPhoto.sample(t, d["size"]))})
 	row("Price", money(cost))
 	if short > 0.0:
 		row("Short by", money(ceilf(short)), LOSS, -1.0, true)
@@ -303,7 +303,7 @@ func fill_room(r) -> void:
 	elif staffed:
 		sub = "Open"
 		sub_col = MINT
-	items.append({"k": "pic", "room": r.type, "photo": null if r.kit.is_empty() else photograph(r)})      # a standard room looks like its build card
+	items.append({"k": "pic", "room": r.type, "photo": photograph(r)})
 	if not staffed:
 		row("Staff", "No steward needed")
 	elif in_port:
@@ -703,7 +703,7 @@ func measure() -> float:
 
 
 func _draw() -> void:
-	draw_style_box(ShelfButton.box(PANEL, GOLD, 2, 10), Rect2(Vector2.ZERO, size))
+	draw_style_box(ShelfButton.box(PANEL, GOLD, 1, 8), Rect2(Vector2.ZERO, size))
 	draw_string(ShelfButton.heavy(), Vector2(PAD, PAD + 18.0), title, HORIZONTAL_ALIGNMENT_LEFT, W - PAD * 2.0 - 44.0, 20, CREAM)
 	if sub != "":
 		var sx := PAD
@@ -716,7 +716,7 @@ func _draw() -> void:
 		match str(it["k"]):
 			"pic":
 				var box := Rect2(PAD, y, W - PAD * 2.0, float(it["h"]))
-				draw_style_box(ShelfButton.box(Color("c9a56e"), Color("c9a56e"), 0, 4), box)
+				ShelfButton.backdrop(self, box)
 				var d: Dictionary = g.DEFS[str(it["room"])]
 				if it.get("photo") != null:
 					draw_texture_rect(it["photo"], box, false)

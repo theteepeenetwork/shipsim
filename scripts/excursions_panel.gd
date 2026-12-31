@@ -201,7 +201,7 @@ func _build() -> void:
 	sb["opt"] = UITheme.chip()
 	sb["opt_hover"] = UITheme.chip("hover")
 	sb["sel"] = UITheme.chip("on")
-	sb["on"] = UITheme.box(Color("143d44"), C_GOOD, 2, 6)
+	sb["on"] = UITheme.box(Color("26504f"), C_GOOD, 2, 6)
 	sb["no"] = UITheme.box(Color("4a2228"), C_BAD, 1, 6)
 	sb["off"] = UITheme.chip("off")
 

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Ship3D = preload("res://scripts/ship3d.gd")
 const Iso = preload("res://scripts/iso.gd")
+const Room = preload("res://scripts/room.gd")
 
 const CEILING := 1.5      # nothing in a room stands taller than this, in squares
 
@@ -21,21 +22,41 @@ static func take(ship: Ship3D, album: Node, r, size: Vector2i) -> Texture2D:
 	if is_instance_valid(studio):
 		studio.queue_free()
 	taken = key
-	studio = SubViewport.new()
-	studio.size = size
-	studio.transparent_bg = true
-	studio.own_world_3d = true
-	studio.msaa_3d = Viewport.MSAA_4X
-	studio.render_target_update_mode = SubViewport.UPDATE_ONCE
-	album.add_child(studio)
-	ship.pose(studio, r)
+	studio = shoot(ship, album, r, size)
+	return studio.get_texture()
+
+
+static func shoot(ship: Ship3D, album: Node, r, size: Vector2i) -> SubViewport:
+	var booth := SubViewport.new()
+	booth.size = size
+	booth.transparent_bg = true
+	booth.own_world_3d = true
+	booth.msaa_3d = Viewport.MSAA_4X
+	booth.render_target_update_mode = SubViewport.UPDATE_ONCE
+	album.add_child(booth)
+	ship.pose(booth, r)
 	var lamp := DirectionalLight3D.new()
 	lamp.rotation = ship.sun.rotation
 	lamp.light_color = ship.sun.light_color
 	lamp.light_energy = 1.15
-	studio.add_child(lamp)
-	studio.add_child(camera(r, Vector2(size)))
-	return studio.get_texture()
+	booth.add_child(lamp)
+	booth.add_child(camera(r, Vector2(size)))
+	return booth
+
+
+static func sample(type: String, size: Vector2i) -> RefCounted:
+	# A standard room of this kind, standing nowhere.
+	var r = Room.new()
+	r.type = type
+	r.rect = Rect2i(Vector2i.ZERO, size)
+	return r
+
+
+static func portrait(ship: Ship3D, album: Node, type: String, size: Vector2i, px: Vector2i) -> Texture2D:
+	# The same for a tile on the Build shelf. It keeps its studio: there are eighteen of them, all small.
+	if ship == null:
+		return null
+	return shoot(ship, album, sample(type, size), px).get_texture()
 
 
 static func camera(r, size: Vector2) -> Camera3D:

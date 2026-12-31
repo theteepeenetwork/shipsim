@@ -263,7 +263,7 @@ func _draw() -> void:
 			var rr: float = 14.0 if k % 2 == 0 else 6.0
 			var a: float = -PI / 2.0 + k * TAU / 10.0
 			pts.append(c + Vector2(cos(a), sin(a)) * rr)
-		draw_colored_polygon(pts, UITheme.BRASS if s < stars else Color(0.82, 0.78, 0.66))
+		draw_colored_polygon(pts, Color("e2b04a") if s < stars else Color(0.82, 0.78, 0.66))
 		pts.append(pts[0])
 		draw_polyline(pts, UITheme.INK, 1.5, true)
 	draw_string(font, Vector2(206, 59), "%s happy" % pct, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UITheme.INK)
