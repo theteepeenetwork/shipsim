@@ -489,7 +489,7 @@ func draft_shot(bits: PackedStringArray) -> void:
 	# The catalogue open beside a half-finished room.
 	var size := Vector2i(int(bits[2].get_slice("x", 0)), int(bits[2].get_slice("x", 1)))
 	for x in range(8, g.hull_w):
-		var at := Vector2i(x, 8)
+		var at := Vector2i(x, 0 if bits[1] in ["cabins", "balcony", "suite"] else 8)      # those want the ship's side
 		if g.can_place(bits[1], at, 0, size, 0):
 			g.tool = bits[1]
 			g.draft.grab(at)

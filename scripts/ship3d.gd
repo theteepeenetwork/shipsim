@@ -6,9 +6,11 @@ extends Node3D
 # still goes into `still` and is laid out again only when the layout changes; what moves goes into `live` every frame.
 
 const Iso = preload("res://scripts/iso.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const Kit = preload("res://scripts/kit3d.gd")
 const Folk = preload("res://scripts/people3d.gd")
 const Pieces = preload("res://scripts/pieces3d.gd")
+const Furniture = preload("res://scripts/furniture.gd")
 const Roster = preload("res://scripts/roster.gd")
 const Ships = preload("res://scripts/ships.gd")
 const Liner = preload("res://scripts/liner3d.gd")
@@ -355,7 +357,7 @@ func carpet(c: Vector2i) -> void:
 func shell_key(type: String, rect: Rect2i, door: int, gap: int = -1, kit: Array = [], cut_down: bool = false, alone: bool = false) -> String:
 	# A letter for each square of each side, saying what stands there. Far sides: w the ship's own side, with windows in it,
 	# f a full wall, s the partition shared with the room behind it, c a wall cut down. Near sides: l a low one, n nothing,
-	# because the room next door's partition is there already.
+	# because the room next door's partition is there already. b and r are the open side of a balcony, far and near.
 	var sides: Array = ["", "", "", ""]
 	for side in 4:
 		var out: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][side]
@@ -370,6 +372,8 @@ func shell_key(type: String, rect: Rect2i, door: int, gap: int = -1, kit: Array 
 				sides[side] += "s" if next else ("c" if cut_down else "f")
 	if gap < 0:
 		gap = int((rect.size.x if door % 2 == 0 else rect.size.y) / 2.0)
+	if Cabins.TERRACE.has(type) and door % 2 == 0:
+		sides[2 - door] = ("b" if door == 0 else "r").repeat(rect.size.x)
 	var sign := -9.0
 	for it in kit:
 		if it[0].begins_with("sign_"):
@@ -383,15 +387,25 @@ func walled(c: Vector2i) -> bool:
 	return r != null and r.type != "pool" and r != g.draft.room
 
 
+static func standard(type: String, size: Vector2i, door: int) -> Array:
+	# A room bought off the shelf. Cabins are turned about to suit their door.
+	if not Cabins.SLEEPS.has(type):
+		return Pieces.ROOMS[type]
+	return Pieces.with_sign(type, Furniture.standard(type, size, door), size, door, int((size.x if door % 2 == 0 else size.y) / 2.0))
+
+
 static func furniture(r) -> Array:
-	return Pieces.ROOMS[r.type] if r.kit.is_empty() else Pieces.with_sign(r.type, r.kit, r.rect.size, r.door, r.gap)
+	return standard(r.type, r.rect.size, r.door) if r.kit.is_empty() else Pieces.with_sign(r.type, r.kit, r.rect.size, r.door, r.gap)
 
 
-func inside(pile: Dictionary, type: String, rect: Rect2i, kit: Array) -> void:
+func inside(pile: Dictionary, type: String, rect: Rect2i, door: int, kit: Array) -> void:
 	# A room's floor and everything standing on it.
 	var o: Vector3 = corner(rect.position)
 	var look: Array = Pieces.LOOK[type]
 	ground_at(Rect2(o.x, o.z, rect.size.x, rect.size.y), o.y + 0.022, look[2], Color(look[3]), pile)
+	var out: Rect2 = Furniture.terrace(type, rect.size, door)
+	if out.has_area():
+		ground_at(Rect2(o.x + out.position.x, o.z + out.position.y, out.size.x, out.size.y), o.y + 0.026, 0, Color(TEAK), pile)
 	for it in kit:
 		if it[0] == "pool" or it[0] == "plunge":
 			var wet: Vector2 = Vector2(3.16, 2.44) if it[0] == "pool" else Vector2(1.36, 1.36)
@@ -404,7 +418,7 @@ func pose(studio: Node, r) -> void:
 	# One room and nothing else, for its photograph (scripts/room_photo.gd).
 	var pile := {}
 	stage = studio
-	inside(pile, r.type, r.rect, furniture(r))
+	inside(pile, r.type, r.rect, r.door, furniture(r))
 	lay(pile, shell_key(r.type, r.rect, r.door, r.gap, [], false, true), corner(r.rect.position))
 	finish(pile)
 	stage = self
@@ -413,9 +427,9 @@ func pose(studio: Node, r) -> void:
 func room(r) -> void:
 	var o: Vector3 = corner(r.rect.position)
 	var s := Vector2(r.rect.size)
-	inside(still, r.type, r.rect, furniture(r))
+	inside(still, r.type, r.rect, r.door, furniture(r))
 	lay(still, shell_key(r.type, r.rect, r.door, r.gap, furniture(r), building), o)
-	if r.type in ["cabins", "bar", "buffet", "suite", "spa", "table", "casino", "theatre"] and not low:      # lamplight
+	if r.type in ["inside", "cabins", "balcony", "bar", "buffet", "suite", "spa", "table", "casino", "theatre"] and not low:      # lamplight
 		film_at(still, o + Vector3(s.x * 0.5, 0.05, s.y * 0.45), s * 1.05, 2, Color(1.0, 0.75, 0.35, 0.34))
 	# the mat outside the door: queues grow away from it
 	var e: Array = g.entry_for(r.rect, r.door, r.gap)
@@ -474,6 +488,10 @@ func shell(key: String) -> Mesh:
 						wall(k, inset(a, w, h), inset(b, w, h), CUT, look[0], look[1])
 					"f":
 						wall(k, inset(a, w, h), inset(b, w, h), FULL, look[0], look[1])
+					"b":
+						terrace(k, a.x, b.x, 0.05, Pieces.TERRACE, true)
+					"r":
+						terrace(k, a.x, b.x, h - 0.05, h - Pieces.TERRACE, false)
 					"w":      # against the ship's side, and as thick as it
 						wall(k, Vector2(a.x + 0.13, 0), Vector2(b.x - 0.13, 0), FULL, look[0], look[1], 0.26)
 						if not type in ["theatre", "casino", "toilet"]:
@@ -482,6 +500,23 @@ func shell(key: String) -> Mesh:
 									pane(k, Vector3(x + 0.5, 0.62, 0.13))
 			i = j
 	return k.mesh()
+
+
+static func terrace(k: Kit, a: float, b: float, edge: float, glass: float, far: bool) -> void:
+	# A balcony: a glass rail along the edge, and the sliding doors on to it. They are frames with nothing in them on the far
+	# side, so as to see the chairs, and cut down to a sill on the near one, so as to see the cabin.
+	var mid: float = (a + b) * 0.5
+	var ln: float = b - a - 0.14
+	k.box(Vector3(mid, 0, edge), Vector3(ln, 0.34, 0.03), "a9dbe6", 0.0)
+	k.box(Vector3(mid, 0.36, edge), Vector3(ln + 0.1, 0.05, 0.07), GOLD, 0.01)
+	var high: float = 1.12 if far else 0.12
+	k.box(Vector3(mid, 0, glass), Vector3(ln, 0.05, 0.08), CAP, 0.0)
+	if far:
+		k.box(Vector3(mid, high, glass), Vector3(ln, 0.09, 0.09), CAP, 0.0)
+		k.box(Vector3(mid, high + 0.08, glass), Vector3(ln + 0.02, 0.03, 0.11), SKIRT, 0.0)
+	for i in int(b - a) + 1:
+		k.box(Vector3(clampf(a + i, a + 0.1, b - 0.1), 0, edge), Vector3(0.05, 0.38, 0.05), CAP, 0.0)
+		k.box(Vector3(clampf(a + i, a + 0.1, b - 0.1), 0, glass), Vector3(0.06, high, 0.07), CAP, 0.0)
 
 
 static func inset(p: Vector2, w: int, h: int) -> Vector2:
@@ -666,7 +701,7 @@ func boats() -> int:
 
 func hull(d: int) -> void:
 	var gates: Array = g.gangs.gates(g) if g.view.at_quay() else []
-	var key := "%s|%s|%d|%d|%d|%d|%s|%s" % [g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
+	var key := "%s|%s|%s|%d|%d|%d|%d|%s|%s" % [balconies(), g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
 	if key == hull_key:
 		return
 	hull_key = key
@@ -692,8 +727,32 @@ func hull(d: int) -> void:
 	hull_node.mesh = k.mesh()
 
 
+func balconies() -> Array:
+	# Every balcony on her: [deck, 0 for the far side or 2 for the near one, from, to].
+	var out: Array = []
+	for r in g.rooms:
+		if Cabins.TERRACE.has(r.type) and r.door % 2 == 0 and r != g.draft.room:
+			out.append([g.deck_of(r.rect.position), r.door, r.rect.position.x, r.rect.end.x])
+	return out
+
+
+static func balcony(k: Kit, a: float, b: float, y: float, z: float) -> void:
+	# One seen from outside, let into her side where the windows would be: dark glass, a white ledge and a rail.
+	var mid: float = (a + b) * 0.5
+	k.box(Vector3(mid, y + 0.08, z), Vector3(b - a - 0.1, 1.08, 0.12), CAP, 0.0)
+	for x in range(int(a), int(b)):
+		k.box(Vector3(x + 0.5, y + 0.14, z + 0.04), Vector3(0.84, 0.94, 0.1), "23588c", 0.0)
+		k.box(Vector3(x + 0.34, y + 0.7, z + 0.05), Vector3(0.36, 0.3, 0.1), "7fc4e6", 0.0)
+	k.box(Vector3(mid, y + 0.02, z + 0.2), Vector3(b - a - 0.06, 0.09, 0.4), CAP, 0.01)
+	k.box(Vector3(mid, y + 0.1, z + 0.37), Vector3(b - a - 0.12, 0.3, 0.03), "a9dbe6", 0.0)
+	k.box(Vector3(mid, y + 0.4, z + 0.37), Vector3(b - a - 0.06, 0.05, 0.06), GOLD, 0.01)
+	for x in [a + 0.05, b - 0.05]:
+		k.box(Vector3(x, y + 0.08, z + 0.2), Vector3(0.05, 1.08, 0.38), CAP, 0.0)
+
+
 func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array) -> void:
 	# the decks between here and there: a storey of windows each
+	var ours: Array = balconies()
 	for up in range(1, d + (2 if g.outside else 1)):
 		var y: float = up * Iso.STOREY
 		var from: float = Ships.starts(up)
@@ -702,8 +761,12 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 		tubes(k, outline(L, 0.14, from), y - 0.26, 0.045, "c4c9dc")
 		var x2: float = from + 1.4
 		while x2 < maxf(L - 8.6, minf(L - 0.6, Liner.shoulder() - 0.5)):
-			window(k, Vector3(x2, y - 1.12, B), 0.0, up > g.decks)
+			if not ours.any(func(b): return b[0] == up - 1 and b[1] == 2 and x2 > b[2] - 0.5 and x2 < b[3] + 0.5):
+				window(k, Vector3(x2, y - 1.12, B), 0.0, up > g.decks)
 			x2 += 1.3
+		for b in ours:      # and a balcony wherever somebody inside has paid for one
+			if b[0] == up - 1 and b[1] == 2:
+				balcony(k, b[2], b[3], y - Iso.STOREY, B)
 		for row in g.GH:      # its front, on to the terrace below: doors where there are doorways, and windows between
 			var c := Vector2i(int(from), row + (up - 1) * g.DECK_OFF)
 			if not g.levels.is_wall(c):
@@ -743,7 +806,7 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 			far.reverse()
 			var run := 0.0
 			for i in far.size() - 1:      # the far side full height, with windows in it; the near one cut low
-				bulwark(k, far[i], far[i + 1], at, run)
+				bulwark(k, far[i], far[i + 1], at, run, ours.filter(func(b): return b[0] == e and b[1] == 0))
 				run += far[i].distance_to(far[i + 1])
 			k.band(near, at + LOW, at, "f6f7fb")
 			var inner := PackedVector2Array()
@@ -754,7 +817,20 @@ func upper_works(k: Kit, d: int, L: float, B: float, _paint: Array, gates: Array
 			tubes(k, near, at + LOW, 0.07, CAP)
 
 
-static func bulwark(k: Kit, a: Vector2, b: Vector2, y: float, run: float) -> void:
+static func bulwark(k: Kit, a: Vector2, b: Vector2, y: float, run: float, gaps: Array = []) -> void:
+	for gap in gaps:      # nothing where there is a balcony: the stretch before it and the stretch after
+		var from: float = minf(a.x, b.x)
+		var to: float = maxf(a.x, b.x)
+		if absf(b.y - a.y) < 0.5 and gap[2] < to and gap[3] > from:
+			var way: float = signf(b.x - a.x)
+			var one: float = gap[2] if way > 0.0 else gap[3]
+			var two: float = gap[3] if way > 0.0 else gap[2]
+			if (one - a.x) * way > 0.02:
+				bulwark(k, a, a.lerp(b, (one - a.x) / (b.x - a.x)), y, run, gaps)
+			if (b.x - two) * way > 0.02:
+				var on: float = (two - a.x) / (b.x - a.x)
+				bulwark(k, a.lerp(b, on), b, y, run + a.distance_to(b) * on, gaps)
+			return
 	# A length of the ship's far side as you see it from indoors, `run` along from where it starts: the windows are evenly spaced.
 	var d: Vector2 = b - a
 	var was: Transform3D = k.base
@@ -1034,7 +1110,7 @@ var seat_book := {}
 
 
 func seats_of(r) -> Array:
-	var key: Variant = r.type if r.kit.is_empty() else r.kit
+	var key: Variant = "%s%d" % [r.type, r.door] if r.kit.is_empty() else r.kit
 	if not seat_book.has(key):
 		if seat_book.size() > 200:
 			seat_book.clear()
@@ -1093,7 +1169,7 @@ func room_live(r, sailing: bool, at: float) -> void:
 		var p = r.inside[i]
 		var n: int = g.view.vid(p)
 		var where: Vector3 = seat(r, i, p.type, Color(0, 0, p.happy / 100.0, feeling(p)), n, at)
-		if r.type in ["cabins", "suite"]:
+		if g.BERTHS.has(r.type):
 			marks.append([where + Vector3(0, 0.75, -0.3), "zed", n])
 		elif p.ill:
 			marks.append([where + Vector3(0, 1.0, 0), "lurgy", n])
@@ -1166,7 +1242,7 @@ func show_ghost(type: String, cell: Vector2i, door: int, good: bool) -> void:
 		ghost.visible = false
 		return
 	var rect := Rect2i(cell, g.DEFS[type]["size"])
-	haunt(shell_key(type, rect, door), corner(cell) + Vector3(0, 0.03, 0), good, Pieces.ROOMS[type])
+	haunt(shell_key(type, rect, door), corner(cell) + Vector3(0, 0.03, 0), good, standard(type, rect.size, door))
 
 
 func haunt(key: String, at: Vector3, good: bool, kit: Array) -> void:
@@ -1212,7 +1288,7 @@ func show_draft(d) -> void:
 		return
 	plan_rev = d.rev
 	clear(plan)
-	inside(plan, d.type, d.rect, Pieces.with_sign(d.type, d.kit, d.rect.size, d.door, d.gap) if d.stage == "kit" else d.kit)
+	inside(plan, d.type, d.rect, d.door, Pieces.with_sign(d.type, d.kit, d.rect.size, d.door, d.gap) if d.stage == "kit" else d.kit)
 	if d.stage == "kit":
 		lay(plan, walls, corner(d.rect.position))
 	finish(plan)

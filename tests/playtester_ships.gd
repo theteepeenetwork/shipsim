@@ -126,11 +126,11 @@ func up_and_down() -> void:
 		if d > 0:
 			await in_hand("cabins")
 			var n: int = g.total_beds()
-			await place("a Cabin Block", open_spot("cabins"))
-			check(g.total_beds() == n + 4 and g.deck_of(g.rooms[-1].rect.position) == d, "a Cabin Block stands on deck %d" % (d + 1))
+			await place("an Ocean View Cabin", open_spot("cabins"))
+			check(g.total_beds() == n + 4 and g.deck_of(g.rooms[-1].rect.position) == d, "an Ocean View Cabin stands on deck %d" % (d + 1))
 			await drop_tool()
 			await shut_shelf()
-			await click_room(g.rooms[-1], "the Cabin Block on deck %d" % (d + 1))
+			await click_room(g.rooms[-1], "the Ocean View Cabin on deck %d" % (d + 1))
 			await close_details()
 	for k in [[KEY_PAGEUP, 2], [KEY_PAGEDOWN, 1], [KEY_PAGEDOWN, 0]]:
 		for down in [true, false]:

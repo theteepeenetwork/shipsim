@@ -8,6 +8,7 @@ extends RefCounted
 # Placing rules use STEP, a tenth of a square, so nothing here depends on the picture.
 
 const Pieces = preload("res://scripts/pieces3d.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 
 const STEP := 0.1
 const EDGE := 0.1            # how close to the outside of a room's own squares furniture may come: the wall is the rest
@@ -36,7 +37,10 @@ const CATALOGUE := {
 	"roulette": ["Roulette", 1600, -0.8, 0.8, -0.4, 0.4], "cards": ["Card table", 1820, -0.76, 0.78, -0.52, 0.75], "slot": ["Slot machine", 500, -0.24, 0.24, -0.17, 0.17],
 	"sickbed": ["Sick bed", 720, -0.29, 0.29, -0.58, 0.58], "screen": ["Screen", 60, -0.08, 0.08, -0.52, 0.48],
 	"nursedesk": ["Nurse's desk", 220, -0.44, 0.44, -0.21, 0.21], "trolley": ["Trolley", 60, -0.2, 0.2, -0.14, 0.14],
-	"double": ["Double bed", 2500, -0.61, 0.61, -0.66, 0.58], "ice": ["Champagne", 160, -0.24, 0.24, -0.24, 0.24],
+	"queen": ["Double bed", 490, -0.61, 0.61, -0.66, 0.58], "bunk": ["Bunk beds", 330, -0.32, 0.32, -0.66, 0.58],
+	"washroom": ["Washroom", 180, -0.45, 0.45, -0.45, 0.45], "wardrobe": ["Wardrobe", 40, -0.26, 0.26, -0.16, 0.16],
+	"sofa": ["Sofa", 260, -0.5, 0.5, -0.24, 0.24], "deckchair": ["Balcony chair", 95, -0.24, 0.24, -0.24, 0.24],
+	"double": ["Grand bed", 970, -0.61, 0.61, -0.66, 0.58], "ice": ["Champagne", 160, -0.24, 0.24, -0.24, 0.24],
 	"armchair": ["Armchair", 240, -0.3, 0.3, -0.27, 0.24], "lamp": ["Lamp", 160, -0.19, 0.19, -0.18, 0.18],
 	"couch": ["Couch", 1500, -0.28, 0.28, -0.57, 0.57], "hottub": ["Hot tub", 1800, -0.63, 0.63, -0.63, 0.63],
 	"spadesk": ["Spa desk", 640, -0.54, 0.54, -0.2, 0.2], "towels": ["Towels", 100, -0.25, 0.25, -0.2, 0.2], "candles": ["Candles", 120, -0.2, 0.2, -0.2, 0.2],
@@ -45,7 +49,9 @@ const CATALOGUE := {
 # room -> [a square of its floor and walls, the shortest and longest it may be, what the shelf offers, what it cannot open without (any one of each)]
 const PLANS := {
 	"checkin": [60, 2, 2, ["checkin", "cases", "plant"], [["checkin"]]],
-	"cabins": [70, 2, 2, ["bed", "locker", "plant"], [["bed"]]],
+	"inside": [20, 2, 3, ["bunk", "queen", "bed", "washroom", "wardrobe", "locker", "plant"], [["bunk", "queen", "bed"], ["washroom"]]],
+	"cabins": [70, 2, 3, ["queen", "bunk", "bed", "washroom", "wardrobe", "locker", "sofa", "plant"], [["queen", "bunk", "bed"], ["washroom"]]],
+	"balcony": [155, 2, 4, ["queen", "washroom", "wardrobe", "sofa", "deckchair", "locker", "plant"], [["queen"], ["washroom"]]],
 	"buffet": [60, 3, 4, ["hotplate", "diner", "plant"], [["hotplate"], ["diner"]]],
 	"toilet": [50, 2, 2, ["cubicle", "basin", "plant"], [["cubicle"], ["basin"]]],
 	"bar": [70, 2, 3, ["barback", "bartop", "stool", "plant"], [["barback"], ["bartop"], ["stool"]]],
@@ -57,11 +63,11 @@ const PLANS := {
 	"boutique": [80, 2, 3, ["cabinet", "till", "scent", "plant"], [["cabinet"], ["till"]]],
 	"casino": [90, 2, 3, ["roulette", "cards", "slot", "plant"], [["cards", "roulette", "slot"]]],
 	"sickbay": [70, 2, 3, ["sickbed", "nursedesk", "screen", "trolley", "plant"], [["sickbed"], ["nursedesk"]]],
-	"suite": [150, 2, 3, ["double", "armchair", "ice", "lamp", "plant"], [["double"], ["armchair"]]],
+	"suite": [150, 2, 6, ["double", "washroom", "armchair", "sofa", "ice", "lamp", "wardrobe", "deckchair", "plant"], [["double"], ["washroom"], ["armchair"]]],
 	"spa": [150, 3, 3, ["couch", "spadesk", "hottub", "towels", "candles", "plant"], [["couch"], ["spadesk"], ["hottub"]]],
 	"table": [160, 3, 5, ["captains", "captain", "sideboard", "lamp", "plant"], [["captains"], ["captain"], ["sideboard"]]],
 }
-const ONE := ["stage", "wings", "double", "captains", "captain", "spadesk", "nursedesk", "barback", "hotplate", "till", "hottub"]      # one to a room
+const ONE := ["stage", "wings", "washroom", "double", "captains", "captain", "spadesk", "nursedesk", "barback", "hotplate", "till", "hottub"]      # one to a room
 const SERVES := {"roulette": 2, "cards": 3}      # fewer than can crowd round it
 
 
@@ -82,6 +88,30 @@ static func price_of(piece: String) -> float:
 static func recipe(type: String) -> Array:
 	# The furniture of a standard room, without the sign on the wall, which belongs to the wall.
 	return Pieces.ROOMS[type].filter(func(it): return not it[0].begins_with("sign_")).duplicate(true)
+
+
+static func standard(type: String, size: Vector2i, door: int) -> Array:
+	# The standard room as it stands with its door on this side. A cabin is the same cabin turned about, so that the washroom
+	# is never behind the door nor the bed on the balcony; any other room keeps its furniture where it is.
+	var kit: Array = recipe(type)
+	if door != 0 and Cabins.SLEEPS.has(type):
+		for ways in ([[false, true], [true, true]] if door == 2 else [[false, false], [true, false]]):
+			var turned: Array = kit.map(func(it): return about(it, size, ways[0], ways[1]))
+			if not turned.any(func(it): return overlap(floor_of(it), doorstep(size, door, int((size.x if door == 2 else size.y) / 2.0)))):
+				return turned
+	return kit
+
+
+static func about(it: Array, size: Vector2i, across: bool, over: bool) -> Array:
+	# A piece where it would be with the room seen in a mirror, side to side, top to bottom or both.
+	var out: Array = it.duplicate()
+	if across:
+		out[1] = snappedf(size.x - out[1], 0.01)
+		out[3] = fposmod(-out[3], 360.0)
+	if over:
+		out[2] = snappedf(size.y - out[2], 0.01)
+		out[3] = fposmod(180.0 - out[3], 360.0)
+	return out
 
 
 static func price(type: String, size: Vector2i, kit: Array) -> float:
@@ -122,7 +152,7 @@ static func missing(type: String, kit: Array) -> Array:
 	var out: Array = []
 	for any in PLANS[type][4]:
 		if not kit.any(func(it): return any.has(stock(it[0]))):
-			out.append(title(any[0]).to_lower() if any.size() == 1 else ("a game to play" if type == "casino" else "water"))
+			out.append(title(any[0]).to_lower() if any.size() == 1 else ({"casino": "a game to play", "pool": "water"}.get(type, "a bed")))
 	return out
 
 
@@ -164,6 +194,14 @@ static func doorstep(size: Vector2i, door: int, gap: int) -> Rect2:
 	return [Rect2(at, size.y - DOOR_DEEP, 0.8, DOOR_DEEP), Rect2(0, at, DOOR_DEEP, 0.8), Rect2(at, 0, 0.8, DOOR_DEEP), Rect2(size.x - DOOR_DEEP, at, DOOR_DEEP, 0.8)][door]
 
 
+static func terrace(type: String, size: Vector2i, door: int) -> Rect2:
+	# The balcony: a strip along the side away from the door.
+	var deep: float = Pieces.TERRACE
+	if not Cabins.TERRACE.has(type):
+		return Rect2()
+	return [Rect2(0, 0, size.x, deep), Rect2(size.x - deep, 0, deep, size.y), Rect2(0, size.y - deep, size.x, deep), Rect2(0, 0, deep, size.y)][door]
+
+
 static func overlap(a: Rect2, b: Rect2) -> bool:
 	return a.grow(-0.011).intersects(b.grow(-0.011))      # touching is not overlapping
 
@@ -177,6 +215,13 @@ static func refusal(type: String, size: Vector2i, door: int, gap: int, kit: Arra
 		return "Leave the doorway clear"
 	if ONE.has(it[0]) and kit.any(func(other): return other[0] == it[0]):
 		return "One is enough"
+	var out: Rect2 = terrace(type, size, door)
+	if it[0] == "deckchair" and not out.grow(0.011).encloses(mine):
+		return "Balcony chairs go on the balcony"
+	if it[0] != "deckchair" and out.has_area() and overlap(mine, out):
+		return "Only chairs on the balcony"
+	if Cabins.SLEEPS.has(type) and places(it[0]) > 0 and seats(kit) + places(it[0]) > int(Cabins.SLEEPS[type]):
+		return "It sleeps %s at the most" % ("four" if Cabins.SLEEPS[type] == 4 else "two")
 	var here: Array = standing(it)
 	var inside := Rect2(Vector2.ONE * EDGE, Vector2(size) - Vector2.ONE * EDGE * 2.0).grow(-0.08)
 	for p in here:
@@ -379,9 +424,11 @@ static func clean(type: String, size: Vector2i, door: int, gap: int, raw) -> Arr
 
 static func standard_place(type: String, size: Vector2i, it: Array) -> Array:
 	# A piece still where the standard room has it needs no leave to stand there. The recipe's own line for it, or [].
-	for s in Pieces.ROOMS[type]:
-		if s[0] == it[0] and is_equal_approx(s[1], it[1]) and is_equal_approx(s[2], it[2]) and Rect2(Vector2.ZERO, size).grow(EDGE).encloses(floor_of(s)):
-			return s.duplicate()
+	for way in (4 if Cabins.SLEEPS.has(type) and size == Cabins.size_of(type) else 1):
+		for r in Pieces.ROOMS[type]:
+			var s: Array = about(r, size, way % 2 == 1, way > 1) if way > 0 else r
+			if s[0] == it[0] and is_equal_approx(s[1], it[1]) and is_equal_approx(s[2], it[2]) and Rect2(Vector2.ZERO, size).grow(EDGE).encloses(floor_of(s)):
+				return s.duplicate()
 	return []
 
 

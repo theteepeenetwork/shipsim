@@ -12,7 +12,9 @@
 - A game opens close in, on the after end of the deck in hand, and goes back there from the outside view.
 - **Stairs and lifts have permanent places**: brass-framed plates in the deck, in the same squares on every deck, which nothing can be built over. A click near one means that one. Muster stations are marked along the boat deck, and the ventilators stand on the roof over the stairwells.
 - **Milestone 1 of the redesign, the ship: approved by the owner on 31 December 2026.** Pictures in [shots/milestone1](shots/milestone1).
-- **Milestone 2, walls and rooms: built, waiting for the owner's eye.** Pictures in [shots/milestone2](shots/milestone2). Both are on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 2, walls and rooms: approved by the owner on 31 December 2026.** Pictures in [shots/milestone2](shots/milestone2).
+- **Milestone 3, several decks: nothing left to build.** Checked against the brief below.
+- **Milestone 4, cabins: built, waiting for the owner's eye.** Pictures in [shots/milestone4](shots/milestone4). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
@@ -20,6 +22,48 @@
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
+
+## Milestone 4: cabins
+
+| | Inside | Ocean View | Balcony | Suite |
+|---|---|---|---|---|
+| Squares | 2 by 3 | 3 by 2 | 4 by 2 | 6 by 2 |
+| Price | $1,000 | $1,500 | $2,400 | $4,000 |
+| Running cost a day | $20 | $30 | $40 | $60 |
+| Sleeps | 4, in two bunks | 4, a double and a bunk | 2 | 2 |
+| Fare | 20% less | ordinary | 60% more | 2.5 times |
+| Mood on arrival | 3 points lower | ordinary | 5 points higher | as before: hard to please |
+| Where | anywhere indoors | the ship's side | the ship's side | the ship's side |
+
+- Every cabin has a door, a washroom behind a low partition, a wardrobe and beds of its own. The bedding is white and navy, not a different colour for each bed.
+- The three with a view must have the sea behind them and the door on the passage side. The build ghost says so in words when they do not.
+- A balcony is a strip of the cabin itself, outside a glass door, with chairs. It also shows on the outside of the ship, as glass rails, exactly where the cabin is.
+- A cabin of the player's own shape keeps the same rules: at least a washroom, no more sleepers than its kind, and on a balcony nothing but chairs.
+- The best berths sell first. The number of passengers is worked out as before, so only what they pay and how they start have changed.
+- The Ocean View Cabin is the old Cabin Block with the same size, price, beds and fare. The seed check is identical, and of six careers five are the same to the dollar. The sixth goes its own way from cruise 11 and ended with $88,000 instead of $60,000.
+
+The plan's sizes (3 by 4 up to 6 by 6) do not fit: between the ship's side and the passage there are two squares, so cabins run along the side instead of in from it.
+
+Tests changed, each because this milestone changed what it checks:
+
+- `test_guide.gd`: the wording "Cabins: 2 of 4" and "another cabin".
+- `furniture_tests.gd`: a big cabin sleeps four at the most (it used to take as many beds as fitted), and one cabin moved to the ship's side.
+- `selftests.gd`, `stars_tests.gd`: Suites at the ship's side, six squares apart.
+- `decks_tests.gd`: cabins with a view are refused inland and with the door the wrong way.
+- `playtester_advice.gd`, `playtester_lategame.gd`: they look for a place for a cabin along the ship's side.
+- `season_tests.gd`: the Purser's swap is a Duty Free for a Bar, because a Suite no longer fits where a Bar was.
+
+New: the cabins test in `decks_tests.gd`, which includes the brief's own check (four cabins in a row and a restaurant: every door reached, one partition between neighbours).
+
+## Milestone 3: several decks
+
+| The brief | Where it stands |
+|---|---|
+| The whole ship, and one deck at a time | Done in milestone 1 |
+| Floors above the one in hand hidden | Done |
+| Stairs and lifts in line on every deck | Done: permanent places |
+| What is on the screen kept apart from what is happening | Done and tested (`FIDGET=--fidget tests/seed_check.sh`) |
+| Service lifts | **Not done.** Crew and passengers share the lifts |
 
 ## Milestone 2: walls and rooms
 
@@ -40,7 +84,6 @@ Known limitations:
 
 - A wall with another room behind it is never full height, so a row of cabins has low partitions.
 - The cards for standard rooms still show a flat plan. That belongs with the interface.
-- Cabins are still blocks of four beds. That is the cabin milestone.
 
 ## Not decided: ask the owner
 
@@ -94,6 +137,7 @@ One cruise earns roughly $10,000 to $30,000 by then, so the last two rows differ
 | `scripts/ships.gd`, `scripts/decks.gd` | The ships' sizes and decks; the wall between indoors and out, stairs, lifts, finding the way |
 | `scripts/ship3d.gd`, `scripts/liner3d.gd` | Drawing the decks; the hull, superstructure and bow round them |
 | `scripts/pieces3d.gd`, `scripts/kit3d.gd` | The furniture; the shapes everything is made from |
+| `scripts/cabins.gd` | The kinds of cabin: where, how many, how much |
 | `scripts/furniture.gd`, `scripts/drafting.gd` | Rules and controls for rooms of the player's own |
 
 The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is the log of the decks, ships and rooms work.
@@ -122,7 +166,7 @@ The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is t
 
 For a critique:
 
-- Judge the running game: the newest pictures are in [shots/milestone2](shots/milestone2). Older folders in `shots` show earlier versions.
+- Judge the running game: the newest pictures are in [shots/milestone4](shots/milestone4). Older folders in `shots` show earlier versions.
 - Put it in a GitHub issue, one for each round, most important first.
 - For each point: which picture and where in it, what is wrong, what it should look like instead, and which line of the brief it serves.
 - Say what works too, so that it is not lost.

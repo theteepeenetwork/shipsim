@@ -75,8 +75,8 @@ const COPY := {
 	"welcome": "BING BONG. Welcome aboard, Captain. One empty ship, one full bank account. Your job: fill the first without emptying the second.",
 	"checkin_pick": "Nobody boards without paperwork. Click Check-in, down here.",
 	"checkin_place": "Now click the tiled deck, just indoors from the gangway. R turns the door. Right-click cancels.",
-	"cabins_pick": "Passengers insist on beds. Build FOUR Cabin Blocks: with fewer, this ship cannot pay its way.",
-	"cabins_place": "Click indoors for each one: the open deck is for sun and pools. Four blocks is sixteen beds, and beds are what you sell.",
+	"cabins_pick": "Passengers insist on beds. Build FOUR cabins along her side: with fewer, this ship cannot pay its way.",
+	"cabins_place": "Click indoors, at the very edge of the deck, for each one. Four cabins is sixteen beds, and beds are what you sell.",
 	"buffet_pick": "People eat. Constantly. Build a Buffet before they start eyeing the lifeboat rations.",
 	"buffet_place": "Somewhere central. It will be busy. It is always busy.",
 	"toilet_pick": "People eat; consequences follow. Build Toilets.",
@@ -89,7 +89,7 @@ const COPY := {
 	"provisions_fill": "Press the big Auto-fill button. It buys food, drink and gifts for the whole trip.",
 	"provisions_close": "Fully stocked. Press Done and we can get on.",
 	"forecast_good": "This is the forecast for the coming cruise. Yours says a profit of $%d. Looking smug is permitted.",
-	"forecast_bad": "The forecast beside BOARD says Loss. Build another Cabin Block: more beds, more tickets.",
+	"forecast_bad": "The forecast beside BOARD says Loss. Build another cabin: more beds, more tickets.",
 	"forecast_bad_place": "Click a clear patch of deck. The forecast beside BOARD will tell you when the sums come right.",
 	"forecast_tool": "Right-click to put your tool away, and we will look at the forecast beside BOARD.",
 	"board": "Shipshape. Press BOARD to let the public in. After that it is too late to change your mind.",
@@ -106,7 +106,7 @@ const COPY := {
 # One extra line for a player who has sat on a step for HINT_AFTER seconds.
 const HINTS := {
 	"checkin": "Stuck? Press Build, bottom left, then Check-in, then any empty patch of deck.",
-	"cabins": "Each block is $1,500 and sleeps four. You can afford it.",
+	"cabins": "An Ocean View is $1,500, sleeps four and goes against the ship's side. You can afford it.",
 	"buffet": "Build, then Buffet, then a clear patch of deck four tiles by three.",
 	"toilet": "Build, then Toilets, then a gap two tiles by two.",
 	"bar": "Build, then Bar, then a clear patch of deck. $1,800 well spent.",
@@ -409,7 +409,7 @@ func _words(id: String, s: Dictionary) -> Dictionary:
 			out["text"] = COPY[id + ("_place" if held == id else "_pick")]
 		"cabins":
 			out["text"] = COPY["cabins_place" if held == "cabins" else "cabins_pick"]
-			out["progress"] = "Cabin Blocks: %d of %d" % [mini(_rooms(s, "cabins"), CABINS_WANTED), CABINS_WANTED]
+			out["progress"] = "Cabins: %d of %d" % [mini(_rooms(s, "cabins"), CABINS_WANTED), CABINS_WANTED]
 		"stewards":
 			var have := int(s.get("stewards", 0))
 			var need := maxi(1, int(s.get("stewards_needed", 1)))

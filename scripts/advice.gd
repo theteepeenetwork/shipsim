@@ -26,6 +26,7 @@ const Gangways = preload("res://scripts/gangways.gd")
 const Berths = preload("res://scripts/berths.gd")
 const Ships = preload("res://scripts/ships.gd")
 const Swap = preload("res://scripts/swap.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 
 const TITLE := "Purser's advice"
 const LATER := ", when funds allow"
@@ -34,7 +35,7 @@ const MINDED := "Purser's advice: nothing more to buy today. The Gazette minded 
 const WAIT_SEE := "Purser's advice: sail her as she is. The Gazette minded %s most last time, %s: see what today's purchases do for it."
 const UNREAD := "Purser's advice: nothing more to buy today. Bring her home once more, and he will say what the Gazette minded most."
 const CONTENT := "Purser's advice: nothing more to buy, and nothing the Gazette minded worth the ink. The next star is a matter of keeping it up."
-const FULL_UP := "Purser's advice: nothing that will fit. She is short of %s, and there is no deck left. A Cabin Block fewer would make room."
+const FULL_UP := "Purser's advice: nothing that will fit. She is short of %s, and there is no deck left. A cabin fewer would make room."
 
 # What the Purser looks at, first to last.
 const ORDER := ["steward", "relief", "engineer", "stairs", "lifeboats", "port", "stores", "theatre", "wants", "checkin", "hold", "cleaner", "officer", "sickbay", "corridor", "weather", "gangway",
@@ -291,7 +292,7 @@ static func scan(g, type: String, skip: Dictionary = {}) -> Array:
 		return []
 	var size: Vector2i = g.DEFS[type]["size"]
 	var decks: Array = Berths.open_decks(g).map(func(d): return d * g.DECK_OFF)
-	if g.BERTHS.has(type):
+	if Cabins.SEASIDE.has(type):
 		for deck in decks:
 			for inset in 3:      # end to end from the wall, then closer in where the bow narrows
 				for x in range(1, g.hull_w):
@@ -544,7 +545,9 @@ func rule(g, id: String) -> Dictionary:
 			if not ahead.is_empty():
 				return ahead
 			var sold: int = wanted(g)
-			return room(g, id, "cabins", ("Every one of her %d beds is booked. There is custom for more." % beds) if sold >= beds else ("%d of her %d beds are booked. There is custom for more." % [sold, beds]))
+			var said: String = ("Every one of her %d beds is booked. There is custom for more." % beds) if sold >= beds else ("%d of her %d beds are booked. There is custom for more." % [sold, beds])
+			var a: Dictionary = room(g, id, "cabins", said)
+			return a if not a.is_empty() else room(g, id, "inside", said + " The ship's side is taken: these need no window.")
 		"rank":
 			if mini(g.ship_size(), aboard(g)) < LUXURY_FROM:      # big enough, and with people in her
 				return {}
@@ -578,7 +581,7 @@ func rule(g, id: String) -> Dictionary:
 			elif level == g.gazette.TOP:
 				types = (["spa"] if not spa else []) + (["table"] if not table else []) + (["suite"] if g.count_rooms("suite") == 0 else [])
 			for type in types:
-				# A Suite sooner than this did not pay for itself (README). No deck for it: something may make way, or a Cabin Block could.
+				# A Suite sooner than this did not pay for itself (README). No deck for it: something may make way, or two cabins could.
 				var a: Dictionary = room(g, id, type, "The Gazette's %s star wants one." % nth) if type != "suite" else room_or_swap(g, id, type, "The Gazette's %s star wants one, and its guests pay two and a half fares." % nth)
 				if a.is_empty() and type == "suite" and not hushed(g, "suites"):
 					a = by_hand(g)
@@ -654,9 +657,9 @@ func week(g) -> Dictionary:
 
 func by_hand(g) -> Dictionary:
 	# The rails are full of Cabins. Which of them comes down is the captain's to say, and he only says that it would do.
-	if (g.phase != g.PH_PORT and g.phase != g.PH_REPORT) or g.count_rooms("cabins") < 2 or g.DEFS["suite"]["size"] != g.DEFS["cabins"]["size"]:
+	if (g.phase != g.PH_PORT and g.phase != g.PH_REPORT) or g.count_rooms("cabins") < 3 or Cabins.find_pair(g.rooms, g.DEFS["suite"]["size"].x).is_empty():
 		return {}
-	return item("suites", "a Suite", float(g.DEFS["suite"]["cost"]), "It fits where a Cabin Block stands, and there is nowhere else. Which one comes down he leaves to you.", "build:bulldoze", ["pull", "suite"])
+	return item("suites", "a Suite", float(g.DEFS["suite"]["cost"]), "It fits where two Ocean Views stand side by side, and there is nowhere else. Which two come down he leaves to you.", "build:bulldoze", ["pull", "suite"])
 
 
 func minded(g) -> Dictionary:

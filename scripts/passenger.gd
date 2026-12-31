@@ -12,6 +12,7 @@ var goal := ""
 var need := ""
 var room = null
 var cabin = null
+var berth := "cabins"      # the kind of cabin they paid for (scripts/cabins.gd)
 var timer := 0.0
 var wait := 0.0
 var repath_t := 0.0

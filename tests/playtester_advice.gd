@@ -97,7 +97,7 @@ func drop_tool() -> void:
 
 func open_spot(type: String) -> Vector2i:
 	# Where the room would go on the deck in view, clear of the shelf and the info box.
-	for y in range(3, 16):
+	for y in range(0 if type == "cabins" else 3, 16):      # a cabin with a window goes against the ship's side
 		for x in range(5, 31):
 			var c := Vector2i(x, y + g.view_deck * g.DECK_OFF)
 			if g.can_place(type, c, g.door) and tile_px(c).x < 880.0 and tile_px(c).y > 150.0 and tile_px(c).y < 560.0:
@@ -276,7 +276,7 @@ func shelf_tenders() -> void:
 			added += 1
 	g.refit.set_level("lifeboats", 2)
 	g.stops = ["flipflop_cay"]
-	faked("%d more Cabin Blocks and Lifeboats for 80, and a route to Flip-Flop Cay, which takes 60 (place_room, set_level, stops): she carries %d" % [added, g.ship_size()])
+	faked("%d more Ocean View Cabins and Lifeboats for 80, and a route to Flip-Flop Cay, which takes 60 (place_room, set_level, stops): she carries %d" % [added, g.ship_size()])
 	if not await strip_says("port", "Purser's advice: Tenders, $9,000. Flip-Flop Cay takes ships carrying up to 60, and she will not sail the route as planned.", "Dry Dock"):
 		return
 	check(g.menu.cruise["voyage"].sub == "A port is too small", "the Voyage button beside it says the same: \"%s\"" % g.menu.cruise["voyage"].sub)

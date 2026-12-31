@@ -566,7 +566,7 @@ func _index_of(id: String) -> int:
 
 
 # ---------------------------------------------------------------- what the game hands in
-const NOT_COUNTED := ["sickbay", "suite", "spa", "table"]      # the goals were written for the twelve rooms that came first
+const NOT_COUNTED := ["inside", "balcony", "sickbay", "suite", "spa", "table"]      # the goals were written for the twelve rooms that came first
 
 # The stats the goals (and the charters) are judged on, read from the game `g`. It was game.gd's career_stats(), which is now a door to this.
 static func stats_of(g, at_end: bool) -> Dictionary:
@@ -574,6 +574,7 @@ static func stats_of(g, at_end: bool) -> Dictionary:
 	for t in g.BUILD_ORDER:
 		if not NOT_COUNTED.has(t):
 			counts[t] = g.count_rooms(t)
+	counts["cabins"] += g.count_rooms("inside") + g.count_rooms("balcony")      # a cabin is a cabin
 	var walkouts: int = int(g.v_gone["walkouts"])
 	var casino: float = float(g.v_gone["casino"])
 	var shop: float = float(g.v_gone["shop"])

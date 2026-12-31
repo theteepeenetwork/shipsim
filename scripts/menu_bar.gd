@@ -117,9 +117,9 @@ func setup(game) -> void:
 	var x := 8.0
 	for t in g.BUILD_ORDER:
 		var d: Dictionary = g.DEFS[t]
-		# Sixteen rooms and five tools across 1,280: each tile is as wide as its name needs, and no narrower than its price.
-		var w: float = maxf(56.0, ceilf(ThemeDB.fallback_font.get_string_size(str(d["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, TILE_NAME).x) + 6.0)
-		var b := make("tile", d["name"], Vector2(x, 9), Vector2(w, 84), bs)
+		# Eighteen rooms and five tools across 1,280: each tile is as wide as its name needs, and no narrower than its price.
+		var w: float = maxf(48.0, ceilf(ThemeDB.fallback_font.get_string_size(str(d.get("short", d["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, TILE_NAME).x) + 6.0)
+		var b := make("tile", d.get("short", d["name"]), Vector2(x, 9), Vector2(w, 84), bs)
 		b.name_size = TILE_NAME
 		b.room_id = t
 		b.cost = int(d["cost"])
@@ -131,7 +131,7 @@ func setup(game) -> void:
 	x += 6.0
 	var costs := {"wall": g.WALL_COST, "carpet": g.CARPET_COST, "stairs": g.STAIR_COST, "lift": g.LIFT_COST, "bulldoze": 0.0}
 	for e in TOOLS:
-		var w2 := 56.0 if e[0] == "bulldoze" else 52.0
+		var w2 := 52.0 if e[0] in ["bulldoze", "carpet"] else 46.0
 		var b2 := make("tool", e[1], Vector2(x, 9), Vector2(w2, 84), bs)
 		b2.name_size = TILE_NAME
 		b2.room_id = e[0]
@@ -362,7 +362,7 @@ func refresh(delta: float) -> void:
 		if g.total_beds() == 0:
 			f.tone = 0
 			f.title = "No beds yet"
-			f.tip = "Build a Check-in and some Cabin Blocks, and the forecast appears here."
+			f.tip = "Build a Check-in and some cabins, and the forecast appears here."
 		else:
 			var net: int = g.forecast_net()
 			f.tone = 1 if net >= 0 else -1

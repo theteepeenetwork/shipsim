@@ -33,9 +33,7 @@ static func spare(beds: int, seats: int) -> int:
 
 static func beds_of(g, type: String) -> int:
 	# The beds one more room of this kind would add.
-	if type == "suite":
-		return Suites.BEDS
-	return int(g.DEFS[type]["cap"]) if type == "cabins" else 0
+	return int(g.DEFS[type]["cap"]) if g.BERTHS.has(type) else 0
 
 
 static func reach(g) -> int:
@@ -45,7 +43,7 @@ static func reach(g) -> int:
 
 # ---------------------------------------------------------------- the build card
 static func card(g, type: String) -> Dictionary:
-	# For the card of a Cabin Block or a Suite: the row, whether this one would be a bed too many, and the line that says what that means.
+	# For the card of a cabin or a Suite: the row, whether this one would be a bed too many, and the line that says what that means.
 	var beds: int = g.total_beds()
 	var seats: int = g.pax_limit()
 	var over: bool = beds + beds_of(g, type) > seats

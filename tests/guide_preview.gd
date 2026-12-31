@@ -11,7 +11,7 @@ extends Control
 const Guide = preload("res://scripts/guide.gd")
 
 const ORDER := ["checkin", "cabins", "buffet", "toilet", "bar", "theatre", "shop", "pool", "mess", "desk", "boutique", "casino"]
-const NAMES := ["Check-in\n$800", "Cabin Block\n$1500", "Buffet\n$2500", "Toilets\n$600", "Bar\n$1800", "Theatre\n$5000", "Gift Shop\n$2000", "Pool\n$3000", "Crew Mess\n$1200", "Tour Desk\n$1200", "Duty Free\n$3000", "Casino\n$6000"]
+const NAMES := ["Check-in\n$800", "Ocean View Cabin\n$1500", "Buffet\n$2500", "Toilets\n$600", "Bar\n$1800", "Theatre\n$5000", "Gift Shop\n$2000", "Pool\n$3000", "Crew Mess\n$1200", "Tour Desk\n$1200", "Duty Free\n$3000", "Casino\n$6000"]
 const C_BAR := Color(0.11, 0.16, 0.22)
 const C_BTN := Color(0.17, 0.23, 0.31)
 const C_TEXT := Color(0.9, 0.93, 0.96)

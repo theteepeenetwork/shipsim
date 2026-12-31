@@ -4,7 +4,6 @@ extends "res://scripts/decks_tests.gd"
 #
 # Run with the others by `--autotest --savetest` (scripts/selftests.gd calls run()). One line for each subject, ending in PASS or FAIL.
 
-const Furniture = preload("res://scripts/furniture.gd")
 const Pieces = preload("res://scripts/pieces3d.gd")
 
 
@@ -181,7 +180,7 @@ func rearranging() -> void:
 	d.gap = 1
 	note(d.problem() == "In the doorway: bottle shelves", "no door behind the bottles (%s)" % d.problem())
 	d.cancel()
-	var c = g.place_room("cabins", Vector2i(26, 9), 0, true)
+	var c = g.place_room("cabins", Vector2i(26, 0), 0, true)
 	g.phase = g.PH_SEA
 	note(d.refuse_edit(c) != "" and d.refuse_edit(r) == "", "cabins are left alone at sea, a Bar is not")
 	var p = PaxScript.new()
@@ -216,7 +215,7 @@ func kept() -> void:
 	note(not made.has(null), "three rooms of my own and a standard one")
 	var before: Array = g.rooms.map(func(r): return [r.type, r.rect, r.door, r.gap, r.entry, r.cap, r.worth, r.upkeep, r.kit])
 	var beds: int = g.total_beds()
-	note(beds == made[0].cap and beds > 4, "%d beds in one block" % beds)
+	note(beds == made[0].cap and beds == 4, "a big cabin still sleeps four, not %d" % beds)
 	g.save_game(95)
 	var ok: bool = g.load_game(95)
 	var after: Array = g.rooms.map(func(r): return [r.type, r.rect, r.door, r.gap, r.entry, r.cap, r.worth, r.upkeep, r.kit])

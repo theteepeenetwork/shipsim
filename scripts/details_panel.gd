@@ -6,6 +6,7 @@ extends Control
 # The game (game.gd) owns the rules: this reads its state and lays out the words.
 
 const ShelfButton = preload("res://scripts/shelf_button.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const RoomArt = preload("res://scripts/room_art.gd")
 const RoomPhoto = preload("res://scripts/room_photo.gd")
 const PaxTypes = preload("res://scripts/passenger_types.gd")
@@ -218,14 +219,15 @@ func fill_build(t: String) -> void:
 	row("Standard", "%d by %d squares" % [d["size"].x, d["size"].y])
 	if t == "sickbay":
 		row("Staff", "Needs a steward to be the nurse")
-	else:
+	elif not g.BERTHS.has(t):
 		row("Staff", "Needs a steward to open" if g.STAFFED.has(t) else "No steward needed")
 	if Engineering.wears(t):
 		row("Upkeep", "Wears out with use")
 	var boats: Dictionary = Seats.card(g, t) if g.BERTHS.has(t) else {}      # the seats these beds would need, and whether there are any
-	if t == "cabins":
-		row("Holds", "Four beds")
+	if Cabins.KINDS.has(t):
+		row("Sleeps", "Four" if int(d["cap"]) == 4 else "Two")
 		row(str(boats["label"]), str(boats["value"]), LOSS if boats["over"] else CREAM)
+		row("Guests pay", fare_words(t))
 	elif t == "suite":
 		row("Holds", "Two beds")
 		row(str(boats["label"]), str(boats["value"]), LOSS if boats["over"] else CREAM)
@@ -246,12 +248,19 @@ func fill_build(t: String) -> void:
 	if str(boats.get("note", "")) != "":
 		items.append({"k": "text", "v": str(boats["note"]), "c": LOSS})
 		return      # a bed too many: that is the thing to know about this one
+	if Cabins.KINDS.has(t):
+		items.append({"k": "text", "v": Cabins.ABOUT[t]})
 	if t == "suite":
 		items.append({"k": "text", "v": "Its guests spend double and book by reputation: none at %d%%, all from %d%%. Queues, dirt and singing upset them, and their word makes or breaks the ship's name." % [int(Suites.SELLS_FROM), int(Suites.SELLS_OUT)]})
 	if Order.serves(t) and g.rowdy_on:
 		items.append({"k": "text", "v": Order.tip()})
 	if g.weather.on and g.weather.OUTDOOR.has(t):
 		items.append({"k": "text", "v": g.weather.tip()})
+
+
+func fare_words(type: String) -> String:
+	var f: float = Cabins.fare(type)
+	return money(g.quote_ticket() * f) + ("" if f == 1.0 else (", %d%% more" % roundi((f - 1.0) * 100.0) if f > 1.0 else ", %d%% less" % roundi((1.0 - f) * 100.0)))
 
 
 func fill_room(r) -> void:
@@ -344,6 +353,8 @@ func fill_room(r) -> void:
 					cross += 1 if Suites.verdict(q.happy) < 0 else 0
 				if not r.residents.is_empty():
 					row("Their verdict", verdict_words(glad, cross, r.residents.size()), LOSS if cross > 0 else (MINT if glad == r.residents.size() else CREAM))
+		else:
+			row("Fare", fare_words(r.type))
 	elif r.type == "mess":
 		row("Inside now", "%d crew on a break" % r.inside.size() if r.inside.size() > 0 else "Nobody")
 	else:
@@ -521,7 +532,7 @@ func fill_forecast() -> void:
 	title = "Next cruise"
 	if g.total_beds() == 0:
 		sub = "Nothing to forecast yet."
-		items.append({"k": "text", "v": "Build a Check-in and some Cabin Blocks, and hire a steward. Dry Dock has more lifeboats, and View another deck."})
+		items.append({"k": "text", "v": "Build a Check-in and some cabins, and hire a steward. Dry Dock has more lifeboats, and View another deck."})
 		return
 	var fc: Dictionary = g.forecast()
 	var net: int = g.forecast_net()

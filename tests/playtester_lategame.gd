@@ -6,7 +6,7 @@ extends "res://tests/playtester_weather.gd"
 #
 # It starts where a long game ends up: the big five-deck test ship (the careless one, which
 # has deck to spare), Lifeboats at their largest, and $90,000. With real mouse events, the
-# way tests/playtester_voyage.gd plays the rest, it builds Cabin Blocks past the lifeboat
+# way tests/playtester_voyage.gd plays the rest, it builds Ocean View Cabins past the lifeboat
 # seats and reads the build card and the tannoy; tries the padlocked Spa and Captain's Table
 # tiles below their rank, then builds both from the shelf and hires their stewards; reads
 # what the Cruise button has to say when there are no bigger boats to buy, and the
@@ -33,7 +33,7 @@ const Luxury = preload("res://scripts/luxury.gd")
 const Forecast = preload("res://scripts/forecast.gd")
 
 const LATE_STEPS := {
-	1: "Cabin Blocks past the lifeboat seats: the build card, the tannoy",
+	1: "Ocean View Cabins past the lifeboat seats: the build card, the tannoy",
 	2: "The Spa and the Captain's Table: padlocked, then built",
 	3: "The Cruise button, and what the ship wants",
 	4: "Dry Dock: the bigger Hold, two sets of Tenders, and a folly",
@@ -101,7 +101,7 @@ func fits_box(l: Label, what: String) -> void:
 
 func free_spot(type: String) -> Vector2i:
 	# Somewhere on the main deck the room in hand would fit, clear of the panels, as a player would find by eye.
-	for y in range(1, g.GH):
+	for y in range(0 if type == "cabins" else 1, g.GH):      # a cabin with a window goes against the ship's side
 		for x in range(5, g.hull_w):
 			var c := Vector2i(x, y)
 			var px: Vector2 = tile_px(c)
@@ -187,9 +187,9 @@ func step_build() -> void:
 	await click_ctrl(g.menu.btn["build"], "Build on the bottom bar")
 	await sleep(0.3)
 	var tile = g.menu.tiles["cabins"]
-	await click_ctrl(tile, "the Cabin Block tile on the shelf")
+	await click_ctrl(tile, "the Ocean View Cabin tile on the shelf")
 	await sleep(0.4)
-	if not check(g.tool == "cabins" and g.details.visible and g.details.mode == "build", "a Cabin Block is in hand and the info box describes it"):
+	if not check(g.tool == "cabins" and g.details.visible and g.details.mode == "build", "an Ocean View Cabin is in hand and the info box describes it"):
 		return
 	var r: Dictionary = rows()
 	check(str(r.get("Lifeboat seats", "")) == "200, beds 200", "the card's Lifeboat seats row reads \"%s\"" % r.get("Lifeboat seats", "(missing)"))
@@ -199,14 +199,14 @@ func step_build() -> void:
 		if str(line).begins_with("No seat for these beds"):
 			para = str(line)
 	check(para == str(card["note"]) and para.ends_with("The yard sells no bigger lifeboats.") and not para.contains("Dry Dock has more seats"), "and under it: \"%s\"" % para)
-	details_fit("Cabin Block in hand, beds at the seats")
+	details_fit("Ocean View Cabin in hand, beds at the seats")
 	check(g.details.global_position.y + g.details.size.y <= g.menu.shelves["build"].global_position.y, "the info box ends above the Build shelf (%d of %d)" % [int(g.details.global_position.y + g.details.size.y), int(g.menu.shelves["build"].global_position.y)])
 	await shot("card_at_the_limit")
 	var mark: String = newest()
 	var built := 0
 	for i in 2:
 		var spot: Vector2i = free_spot("cabins")
-		if not check(spot.x >= 0, "there is room on the main deck for Cabin Block %d" % (i + 1)):
+		if not check(spot.x >= 0, "there is room on the main deck for Ocean View Cabin %d" % (i + 1)):
 			break
 		await point_at(tile_px(spot))
 		await move(tile_px(spot) + Vector2(2, 0))
@@ -215,9 +215,9 @@ func step_build() -> void:
 		check(get_viewport().gui_get_hovered_control() == null, "nothing lies over the deck there (found %s)" % under_pointer())
 		var beds: int = g.total_beds()
 		var money: float = g.money
-		await click_at(tile_px(spot), "the deck at %s, to place Cabin Block %d" % [str(spot), i + 1])
+		await click_at(tile_px(spot), "the deck at %s, to place Ocean View Cabin %d" % [str(spot), i + 1])
 		await sleep(0.5)
-		if check(g.total_beds() == beds + 4 and is_equal_approx(g.money, money - float(g.DEFS["cabins"]["cost"])), "a Cabin Block stands there: %d beds for %d seats, $%d paid" % [g.total_beds(), g.pax_limit(), int(g.DEFS["cabins"]["cost"])]):
+		if check(g.total_beds() == beds + 4 and is_equal_approx(g.money, money - float(g.DEFS["cabins"]["cost"])), "an Ocean View Cabin stands there: %d beds for %d seats, $%d paid" % [g.total_beds(), g.pax_limit(), int(g.DEFS["cabins"]["cost"])]):
 			built += 1
 		if i == 0:
 			var want: String = Seats.line(204, 200, true, 0.0)
@@ -231,7 +231,7 @@ func step_build() -> void:
 		if line.contains("lifeboat seats"):
 			times += 1
 	check(times == 1, "the tannoy said it once, not once a block (%d times)" % times)
-	details_fit("Cabin Block in hand, beds past the seats")
+	details_fit("Ocean View Cabin in hand, beds past the seats")
 	var out: Vector2 = tile_px(Vector2i(20, 9))
 	await move(out)
 	await press(out, MOUSE_BUTTON_RIGHT)

@@ -1841,12 +1841,12 @@ func suite_self_test() -> void:
 
 	# ---- bookings: by reputation, and steeper than the cabins
 	var s1 = g.place_room("suite", Vector2i(28, 0), 0, true)
-	var s2 = g.place_room("suite", Vector2i(31, 0), 0, true)
+	var s2 = g.place_room("suite", Vector2i(34, 0), 0, true)
 	var book_ok: bool = s1 != null and s2 != null
 	if not book_ok:
-		print("SUITE TEST: FAIL  the test ship has no room for two Suites at (28, 0) and (31, 0)")
+		print("SUITE TEST: FAIL  the test ship has no room for two Suites at (28, 0) and (34, 0)")
 		return
-	book_ok = g.suite_beds() == 2 * Suites.BEDS and g.total_beds() == g.cabin_beds() + 4 and int(g.DEFS["suite"]["cap"]) == Suites.BEDS and g.DEFS["suite"]["size"] == g.DEFS["cabins"]["size"]
+	book_ok = g.suite_beds() == 2 * Suites.BEDS and g.total_beds() == g.cabin_beds() + 4 and int(g.DEFS["suite"]["cap"]) == Suites.BEDS and g.DEFS["suite"]["size"] == g.DEFS["cabins"]["size"] * Vector2i(2, 1)
 	var sold := {}
 	for rep in [10, 20, 40, 50, 60, 70, 75, 80, 100]:
 		g.reputation = float(rep)

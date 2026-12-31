@@ -4,6 +4,9 @@ extends RefCounted
 # so the same picture serves the deck, the build ghost and the build buttons.
 # Coordinates are pixels from the room's top-left corner; a tile is 30 px.
 
+const Furniture = preload("res://scripts/furniture.gd")
+const Cabins = preload("res://scripts/cabins.gd")
+
 const INK := Color(0.07, 0.1, 0.16)
 const WOOD := Color(0.55, 0.36, 0.2)
 const WOOD_LIGHT := Color(0.74, 0.54, 0.33)
@@ -14,7 +17,8 @@ const GOLD := Color(0.89, 0.69, 0.29)
 # Where the people being served are drawn, per room type (pixels from the room corner).
 const SEATS := {
 	"checkin": [Vector2(30, 46)],
-	"cabins": [Vector2(15, 27), Vector2(36, 27), Vector2(57, 27), Vector2(78, 27)],
+	"inside": [Vector2(13, 24), Vector2(13, 24), Vector2(47, 24), Vector2(47, 24)], "cabins": [Vector2(42, 24), Vector2(58, 24), Vector2(77, 24), Vector2(77, 24)],
+	"balcony": [Vector2(24, 31), Vector2(24, 46)],
 	"buffet": [Vector2(19, 62), Vector2(53, 62), Vector2(67, 62), Vector2(101, 62)],
 	"toilet": [Vector2(17, 30), Vector2(43, 30)],
 	"bar": [Vector2(22, 40), Vector2(45, 40), Vector2(68, 40)],
@@ -27,12 +31,12 @@ const SEATS := {
 	"boutique": [Vector2(21, 46), Vector2(53, 46), Vector2(85, 46)],
 	"casino": [Vector2(20, 52), Vector2(34, 52), Vector2(48, 52), Vector2(64, 32), Vector2(78, 54), Vector2(92, 58), Vector2(106, 54), Vector2(100, 70)],
 	"sickbay": [Vector2(16, 27), Vector2(39, 27)],
-	"suite": [Vector2(20, 28), Vector2(38, 28)],
+	"suite": [Vector2(24, 31), Vector2(24, 46)],
 	"spa": [Vector2(17, 28), Vector2(40, 28), Vector2(63, 28)],
 	"table": [Vector2(44, 30), Vector2(64, 30), Vector2(84, 30), Vector2(104, 30), Vector2(44, 68), Vector2(64, 68), Vector2(84, 68), Vector2(104, 68)],
 }
 # How the people in a room are posed: sit, bed, swim, hide (behind a cubicle door) or stand.
-const POSE := {"cabins": "bed", "buffet": "sit", "toilet": "hide", "bar": "sit", "theatre": "sit",
+const POSE := {"inside": "bed", "cabins": "bed", "balcony": "bed", "buffet": "sit", "toilet": "hide", "bar": "sit", "theatre": "sit",
 	"pool": "swim", "mess": "sit", "casino": "sit", "sickbay": "bed", "suite": "bed", "spa": "bed", "table": "sit"}
 # Where the steward running the room stands.
 const POST := {"checkin": Vector2(30, 17), "buffet": Vector2(108, 30), "bar": Vector2(78, 17), "theatre": Vector2(140, 108),
@@ -99,6 +103,43 @@ static func mid_y(o: Vector2, size: Vector2) -> float:
 	return o.y + (int(size.y / 30.0 / 2.0) + 0.5) * 30.0
 
 
+static func cabin(ci: CanvasItem, type: String, o: Vector2) -> void:
+	# A plan of a cabin, drawn from the pieces it is furnished with, so the card shows the room you get.
+	var out: Rect2 = Furniture.terrace(type, Cabins.size_of(type), 0)
+	if out.has_area():
+		ci.draw_rect(Rect2(o + out.position * 30.0 + Vector2(3, 3), out.size * 30.0 - Vector2(6, 4)), WOOD_LIGHT)
+		ci.draw_rect(Rect2(o + Vector2(3, out.end.y * 30.0 - 2), Vector2(out.size.x * 30.0 - 6, 2)), Color(0.62, 0.85, 0.92))
+	elif type == "cabins":
+		for i in 3:      # the windows
+			ci.draw_rect(Rect2(o + Vector2(6 + i * 30, 0), Vector2(18, 3)), Color(0.62, 0.85, 0.92))
+	for it in Furniture.recipe(type):
+		var r: Rect2 = Furniture.floor_of(it)
+		r = Rect2(o + r.position * 30.0, r.size * 30.0)
+		match it[0]:
+			"queen", "double", "bunk":
+				var side: bool = it[3] != 0      # its head to the left, not the back
+				var quilt: Color = Color(0.48, 0.24, 0.62) if it[0] == "double" else Color("35587a")
+				box(ci, r, WHITE, 3, INK, 1)
+				box(ci, Rect2(r.position + r.size * (Vector2(0.45, 0.04) if side else Vector2(0.04, 0.45)), r.size * (Vector2(0.5, 0.92) if side else Vector2(0.92, 0.5))), quilt, 2)
+				for i in (1 if it[0] == "bunk" else 2):
+					var at: Vector2 = Vector2(0.1, 0.1 + i * 0.46) if side else Vector2(0.1 + i * 0.46, 0.1)
+					var big := Vector2(0.24, 0.36) if side else Vector2(0.8 if it[0] == "bunk" else 0.36, 0.24)
+					box(ci, Rect2(r.position + r.size * at, r.size * big), Color(0.84, 0.88, 0.94), 2)
+			"washroom":
+				box(ci, r, Color(0.85, 0.95, 0.96), 1, Color("4aa9bd"), 2)
+				box(ci, Rect2(r.position + Vector2(4, 4), Vector2(10, 9)), Color(0.56, 0.82, 0.9), 1)
+				ci.draw_circle(r.position + Vector2(20, 8), 3.4, WHITE)
+				ci.draw_circle(r.position + Vector2(8, 20), 3.0, WHITE)
+			"wardrobe", "locker":
+				box(ci, r, WOOD, 1, INK, 1)
+			"sofa", "armchair":
+				box(ci, r, Color("3f8f8a") if it[0] == "sofa" else Color(0.48, 0.24, 0.62), 3, INK, 1)
+			"deckchair":
+				box(ci, r.grow(-2), Color("4aa9bd"), 2, INK, 1)
+			_:
+				ci.draw_circle(r.get_center(), 5.0, GOLD)
+
+
 static func furniture(ci: CanvasItem, type: String, o: Vector2, col: Color) -> void:
 	match type:
 		"checkin":
@@ -110,13 +151,8 @@ static func furniture(ci: CanvasItem, type: String, o: Vector2, col: Color) -> v
 			box(ci, Rect2(o + Vector2(43, 44), Vector2(11, 10)), Color(0.25, 0.5, 0.8), 2, INK, 1)
 			ci.draw_rect(Rect2(o + Vector2(10, 41), Vector2(4, 2)), INK)
 			ci.draw_rect(Rect2(o + Vector2(46, 43), Vector2(5, 2)), INK)
-		"cabins":
-			for i in 4:
-				var b: Vector2 = o + Vector2(6 + i * 21, 18)
-				box(ci, Rect2(b, Vector2(18, 35)), WHITE, 3, INK, 1)
-				box(ci, Rect2(b + Vector2(1, 14), Vector2(16, 20)), [Color(0.4, 0.55, 0.85), Color(0.85, 0.45, 0.5), Color(0.45, 0.72, 0.55), Color(0.9, 0.7, 0.35)][i], 2)
-				ci.draw_rect(Rect2(b + Vector2(1, 14), Vector2(16, 3)), WHITE)
-				box(ci, Rect2(b + Vector2(3, 3), Vector2(12, 8)), Color(0.88, 0.9, 0.96), 3)
+		"inside", "cabins", "balcony", "suite":
+			cabin(ci, type, o)
 		"buffet":
 			box(ci, Rect2(o + Vector2(8, 18), Vector2(92, 15)), STEEL, 3, INK, 1)
 			var dishes := [Color(0.9, 0.3, 0.25), Color(0.95, 0.8, 0.3), Color(0.45, 0.75, 0.35), Color(0.95, 0.6, 0.3), Color(0.8, 0.5, 0.75), Color(0.95, 0.92, 0.8)]
@@ -268,32 +304,6 @@ static func furniture(ci: CanvasItem, type: String, o: Vector2, col: Color) -> v
 			ci.draw_rect(Rect2(o + Vector2(80.5, 41), Vector2(3, 1)), INK)
 			ci.draw_rect(Rect2(o + Vector2(80.5, 44), Vector2(3, 1)), INK)
 			ci.draw_rect(Rect2(o + Vector2(80.5, 47), Vector2(3, 1)), INK)
-		"suite":
-			# posher than a Cabin Block: gold trim round the walls, a rug, one big bed, a pot plant, and something on ice
-			ci.draw_rect(Rect2(o + Vector2(5, 15), Vector2(80, 40)), GOLD, false, 1.0)
-			box(ci, Rect2(o + Vector2(7, 40), Vector2(46, 14)), Color(0.62, 0.16, 0.24), 3, GOLD, 1)      # the rug the bed stands on
-			box(ci, Rect2(o + Vector2(9, 17), Vector2(40, 34)), WHITE, 4, INK, 1)      # the bed: one, and wide
-			box(ci, Rect2(o + Vector2(9, 17), Vector2(40, 5)), WOOD, 3, INK, 1)      # with a headboard
-			ci.draw_rect(Rect2(o + Vector2(12, 18), Vector2(34, 1)), GOLD)
-			box(ci, Rect2(o + Vector2(10, 33), Vector2(38, 17)), Color(0.48, 0.24, 0.62), 3)      # a plum counterpane
-			ci.draw_rect(Rect2(o + Vector2(10, 33), Vector2(38, 3)), WHITE)
-			ci.draw_rect(Rect2(o + Vector2(10, 44), Vector2(38, 2)), GOLD)
-			box(ci, Rect2(o + Vector2(13, 23), Vector2(15, 8)), Color(0.9, 0.92, 0.98), 3)      # two plump pillows
-			box(ci, Rect2(o + Vector2(30, 23), Vector2(15, 8)), Color(0.9, 0.92, 0.98), 3)
-			# the pot plant
-			box(ci, Rect2(o + Vector2(72, 25), Vector2(10, 8)), Color(0.78, 0.42, 0.26), 2, INK, 1)
-			ci.draw_circle(o + Vector2(77, 21), 5.5, INK)
-			ci.draw_circle(o + Vector2(77, 21), 4.6, Color(0.26, 0.62, 0.34))
-			ci.draw_circle(o + Vector2(74.5, 19.5), 2.4, Color(0.4, 0.76, 0.44))
-			ci.draw_circle(o + Vector2(79.5, 22.5), 2.0, Color(0.4, 0.76, 0.44))
-			# a little table, with something on ice
-			ci.draw_circle(o + Vector2(66, 44), 7.5, INK)
-			ci.draw_circle(o + Vector2(66, 44), 6.5, GOLD)
-			ci.draw_circle(o + Vector2(66, 44), 5.0, WHITE)
-			box(ci, Rect2(o + Vector2(62.5, 41), Vector2(5, 6)), STEEL, 1, INK, 1)
-			ci.draw_rect(Rect2(o + Vector2(64, 37.5), Vector2(2, 4)), Color(0.2, 0.5, 0.3))
-			ci.draw_circle(o + Vector2(70, 45.5), 1.3, Color(0.98, 0.9, 0.55))
-			box(ci, Rect2(o + Vector2(76, 39), Vector2(8, 11)), Color(0.48, 0.24, 0.62), 3, GOLD, 1)      # and an armchair to drink it in
 		"spa":
 			# three couches with warm towels, a hot tub that bubbles, bamboo in a pot, candles, and a plate of cucumber
 			for y in 3:

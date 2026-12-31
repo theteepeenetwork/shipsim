@@ -9,6 +9,7 @@ extends Node2D
 # Nothing here touches the game's random numbers: effects use their own generator.
 
 const RoomArt = preload("res://scripts/room_art.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const WeatherArt = preload("res://scripts/weather_art.gd")
 const Ship3D = preload("res://scripts/ship3d.gd")
 const Iso = preload("res://scripts/iso.gd")
@@ -366,7 +367,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func draw_names(ci: CanvasItem) -> void:
 	var size: int = clampi(int(iso.zoom * 0.36), 8, 13)
 	for r in g.rooms:
-		if not g.seen(r.rect.position) or (r.type == "cabins" and iso.zoom < 34.0 and r != g.selected):      # everybody knows a row of beds, and there are a lot of them
+		if not g.seen(r.rect.position) or (Cabins.KINDS.has(r.type) and iso.zoom < 34.0 and r != g.selected):      # everybody knows a row of beds, and there are a lot of them
 			continue
 		var px: Rect2 = g.room_px(r.rect)
 		var nm: String = str(g.DEFS[r.type]["name"])

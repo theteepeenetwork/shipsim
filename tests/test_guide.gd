@@ -131,7 +131,7 @@ func _init() -> void:
 		if not has_copy:
 			check(false, "step %s has copy" % id)
 	check(str(Guide.COPY["cabins_pick"]).contains("FOUR") and str(Guide.COPY["cabins_pick"]).contains("cannot pay its way")
-		and str(Guide.COPY["cabins_place"]).contains("Four blocks"), "the cabins prompt says plainly how many: four, or the ship cannot pay its way")
+		and str(Guide.COPY["cabins_place"]).contains("Four cabins"), "the cabins prompt says plainly how many: four, or the ship cannot pay its way")
 
 	# ---- the whole tour, in order
 	var seen: Array = []
@@ -169,11 +169,11 @@ func _init() -> void:
 	s = state({"tool": ""}, {"checkin": 1})
 	look(g, s, t)
 	note.call()
-	check(g.step_id() == "cabins" and g.progress_text() == "Cabin Blocks: 0 of 4" and g.hint_text() == "", "check-in built: on to cabins, 0 of 4, hint gone")
+	check(g.step_id() == "cabins" and g.progress_text() == "Cabins: 0 of 4" and g.hint_text() == "", "check-in built: on to cabins, 0 of 4, hint gone")
 	s["rooms"]["cabins"] = 2
 	s["tool"] = "cabins"
 	look(g, s, t)
-	check(g.step_id() == "cabins" and g.progress_text() == "Cabin Blocks: 2 of 4", "two blocks is not enough: 2 of 4")
+	check(g.step_id() == "cabins" and g.progress_text() == "Cabins: 2 of 4", "two blocks is not enough: 2 of 4")
 	s["rooms"]["cabins"] = 4
 	look(g, s, t)
 	note.call()
@@ -229,7 +229,7 @@ func _init() -> void:
 	check(g.bubble_rect().end.y <= Guide.BOTTOM_HUD, "pointing at the info line, the bubble stays up on the deck")
 	s["forecast_net"] = -300.0
 	look(g, s, t)
-	check(g.prompt_text() == Guide.COPY["forecast_bad"] and g.prompt_text().contains("another Cabin Block"), "a forecast loss says to build another cabin block")
+	check(g.prompt_text() == Guide.COPY["forecast_bad"] and g.prompt_text().contains("another cabin"), "a forecast loss says to build another cabin block")
 	check(not g.btn_main.visible and g.target_rect() == t["build:cabins"], "and points at the Cabin Block button, with no button to wave it away")
 	s["tool"] = "cabins"
 	look(g, s, t)

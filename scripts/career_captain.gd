@@ -14,6 +14,7 @@ const Advice = preload("res://scripts/advice.gd")
 const Ports = preload("res://scripts/ports.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Swap = preload("res://scripts/swap.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const Berths = preload("res://scripts/berths.gd")
 
 const MARKS := [48, 80, 110, 150, 200]
@@ -147,13 +148,11 @@ func act(a: Dictionary) -> bool:
 
 
 func pull(type: String) -> bool:
-	# "Which Cabin Block comes down he leaves to you": the last one that was built.
-	for i in range(g.rooms.size() - 1, -1, -1):
-		var r = g.rooms[i]
-		if r.type == "cabins":
-			g.demolish(r)
-			return g.place_room(type, r.rect.position, r.door) != null
-	return false
+	# "Which two come down he leaves to you": the last pair that was built side by side.
+	var pair: Array = Cabins.find_pair(g.rooms, g.DEFS[type]["size"].x)
+	for r in pair:
+		g.demolish(r)
+	return not pair.is_empty() and g.place_room(type, pair[0].rect.merge(pair[1].rect).position, pair[0].door) != null
 
 
 func route() -> void:

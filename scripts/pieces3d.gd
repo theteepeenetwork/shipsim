@@ -11,7 +11,8 @@ const GOLD := "e0a64e"
 const WOOD := "a8683a"
 const DARK := "7c4a26"
 const STEEL := "c9ccd8"
-const QUILT := ["3f78d8", "e2617a", "4fae7c", "f0ad3a"]
+const QUILT := ["35587a", "4d7f86", "35587a", "4d7f86"]      # the line's own blanket: navy or sea green, over white
+const TERRACE := 0.62      # how deep a balcony is, in squares
 
 # piece -> [[x, height, z, facing in degrees, pose], ...]
 const SEATS := {
@@ -32,6 +33,8 @@ const SEATS := {
 	"cards": [[-0.6, 0.0, 0.1, 90, "sit"], [-0.24, 0.0, 0.6, 160, "sit"], [0.3, 0.0, 0.58, 200, "sit"], [0.62, 0.0, 0.08, 270, "sit"]],
 	"slot": [[0.0, 0.0, 0.42, 180, "stand"]],
 	"sickbed": [[0.0, 0.34, 0.02, 0, "bed"]],
+	"queen": [[-0.25, 0.3, 0.02, 0, "bed"], [0.27, 0.3, 0.02, 0, "bed"]],
+	"bunk": [[0.0, 0.24, 0.02, 0, "bed"], [0.0, 0.76, 0.02, 0, "bed"]],
 	"double": [[-0.25, 0.32, 0.02, 0, "bed"], [0.27, 0.32, 0.02, 0, "bed"]],
 	"couch": [[0.0, 0.36, 0.02, 0, "bed"]],
 	"captains": [[-1.0, 0.0, -0.62, 0, "sit"], [-0.33, 0.0, -0.62, 0, "sit"], [0.33, 0.0, -0.62, 0, "sit"], [1.0, 0.0, -0.62, 0, "sit"],
@@ -44,7 +47,9 @@ const POSTS := {"checkin": [0.0, -0.42, 0], "hotplate": [0.0, -0.42, 0], "barbac
 # room -> [[piece, x, z, turned by], ...], in the order the seats fill
 const ROOMS := {
 	"checkin": [["checkin", 1.0, 0.92, 0], ["cases", 0.36, 1.6, 20], ["sign_key", 1.0, 0.1, 0]],
-	"cabins": [["bed0", 0.42, 0.82, 0], ["bed1", 1.12, 0.82, 0], ["bed2", 1.88, 0.82, 0], ["bed3", 2.58, 0.82, 0], ["locker", 1.5, 0.3, 0], ["sign_bed", 1.5, 0.1, 0]],
+	"inside": [["bunk", 0.42, 0.78, 0], ["bunk", 1.58, 0.78, 0], ["washroom", 0.56, 2.42, 90], ["wardrobe", 0.4, 1.6, 0], ["sign_bed", 1.0, 0.1, 0]],
+	"cabins": [["queen", 1.66, 0.78, 0], ["bunk", 2.58, 0.78, 0], ["washroom", 0.56, 1.42, 90], ["wardrobe", 0.42, 0.32, 0], ["locker", 0.9, 0.24, 0], ["sign_bed", 0.5, 0.1, 0]],
+	"balcony": [["queen", 0.78, 1.28, 90], ["washroom", 3.44, 1.42, 270], ["wardrobe", 3.3, 0.8, 0], ["sofa", 2.3, 0.94, 0], ["deckchair", 1.1, 0.36, 180], ["deckchair", 1.9, 0.36, 180], ["sign_bed", 2.0, 0.1, 0]],
 	"buffet": [["diner", 1.05, 2.1, 0], ["diner", 2.85, 2.1, 0], ["hotplate", 1.7, 0.98, 0], ["plant", 3.66, 0.4, 0], ["sign_food", 0.5, 0.1, 0]],
 	"toilet": [["cubicle", 0.52, 0.55, 0], ["cubicle", 1.46, 0.55, 0], ["basin", 0.24, 1.6, 90], ["sign_loo", 1.0, 0.1, 0]],
 	"bar": [["stool", 0.62, 1.5, 0], ["stool", 1.35, 1.5, 0], ["stool", 2.08, 1.5, 0], ["barback", 1.35, 0.3, 0], ["bartop", 1.35, 1.1, 0], ["sign_glass", 2.7, 0.1, 0]],
@@ -57,13 +62,13 @@ const ROOMS := {
 	"boutique": [["cabinet", 0.7, 0.62, 0], ["cabinet", 1.65, 0.62, 0], ["cabinet", 2.6, 0.62, 0], ["till", 3.5, 0.98, 0], ["scent", 0.4, 1.6, 0], ["sign_gem", 3.45, 0.1, 0]],
 	"casino": [["roulette", 1.0, 0.95, 0], ["cards", 3.05, 0.95, 0], ["slot", 1.8, 2.3, 0], ["slot", 2.3, 2.3, 0], ["slot", 2.8, 2.3, 0], ["sign_dice", 2.0, 0.1, 0]],
 	"sickbay": [["sickbed", 0.42, 0.86, 0], ["sickbed", 1.2, 0.86, 0], ["screen", 0.81, 0.8, 0], ["nursedesk", 2.35, 0.86, 0], ["trolley", 1.78, 1.5, 0], ["sign_cross", 2.3, 0.1, 0]],
-	"suite": [["double", 0.82, 0.86, 0], ["ice", 1.95, 1.4, 0], ["armchair", 2.5, 1.4, -45], ["plant", 2.66, 0.36, 0], ["lamp", 1.7, 0.32, 0], ["sign_crown", 2.05, 0.1, 0]],
+	"suite": [["double", 0.78, 1.28, 90], ["washroom", 5.44, 1.42, 270], ["wardrobe", 5.3, 0.8, 0], ["lamp", 1.62, 0.84, 0], ["ice", 1.74, 1.5, 0], ["armchair", 2.5, 1.5, 90], ["sofa", 3.5, 0.94, 0], ["deckchair", 1.4, 0.36, 180], ["deckchair", 2.2, 0.36, 180], ["sign_crown", 3.0, 0.1, 0]],
 	"spa": [["couch", 0.5, 0.88, 0], ["couch", 1.3, 0.88, 0], ["couch", 2.1, 0.88, 0], ["hottub", 3.25, 0.98, 0], ["spadesk", 3.2, 2.5, 0], ["towels", 1.2, 2.55, 0], ["plant", 0.36, 2.55, 0], ["candles", 2.05, 2.5, 0], ["sign_lotus", 2.0, 0.1, 0]],
 	"table": [["captains", 2.45, 1.5, 0], ["captain", 0.52, 1.5, 90], ["sideboard", 4.5, 0.5, 0], ["plant", 0.4, 0.4, 0], ["lamp", 4.7, 2.6, 0], ["sign_wheel", 2.5, 0.1, 0]],
 }
 # room -> [walls inside, the panelling along the bottom of them, kind of floor, its colour]. Floors: scripts/deck.gdshader.
 const LOOK := {
-	"checkin": ["cfe0f7", "3f6fb5", 1, "dfe9f7"], "cabins": ["e9c79a", "9a6238", 2, "6d4a9c"], "buffet": ["fbdcae", "d0602f", 1, "fbe6c4"],
+	"checkin": ["cfe0f7", "3f6fb5", 1, "dfe9f7"], "cabins": ["dfe9ee", "8a6a48", 2, "35587a"], "inside": ["e9dcc6", "8a6a48", 2, "6b6a78"], "balcony": ["f4ecda", "9a7448", 2, "2f7f7a"], "buffet": ["fbdcae", "d0602f", 1, "fbe6c4"],
 	"toilet": ["c4ecf0", "4aa9bd", 1, "eef9fb"], "bar": ["8e3346", "4a1c26", 0, "a8683a"], "theatre": ["8a2a68", "4d1440", 2, "7a1230"],
 	"shop": ["fff0b8", "e0a02f", 0, "e8c088"], "pool": ["ffffff", "4a9be0", 1, "f4f6f4"], "mess": ["cdd9bd", "6f8556", 1, "dfe4d2"],
 	"desk": ["bfeadd", "2f9d86", 0, "e6c792"], "boutique": ["ffdcec", "c8659a", 3, "f2c4da"], "casino": ["1f6a44", "123f2a", 2, "a01c2c"],
@@ -110,6 +115,8 @@ static func with_sign(type: String, kit: Array, size: Vector2i, door: int, gap: 
 	# Furniture laid out by hand, and the room's sign on the back wall: in the middle, or beside the door if that is there.
 	for it in ROOMS[type]:
 		if it[0].begins_with("sign_"):
+			if type in ["inside", "cabins", "balcony", "suite"]:      # over the wardrobe, out of the way of the windows; on the glass, if that side is a balcony
+				return kit + [[it[0], 0.5 if door != 2 or gap > 0 else 1.5, TERRACE + 0.12 if door == 0 and type in ["balcony", "suite"] else 0.1, 0]]
 			var x: float = size.x * 0.5
 			if door == 2 and absf(x - gap - 0.5) < 0.85:
 				x = gap + 1.4 if gap + 2 <= size.x else gap - 0.4
@@ -375,6 +382,58 @@ static func draw(k: Kit, piece: String) -> void:
 					k.tube(Vector3(s, 0.02, z), Vector3(s, 0.42, z), 0.014, STEEL)
 			for i in 3:
 				k.post(Vector3(-0.11 + i * 0.11, 0.415, 0), 0.03, 0.04, 0.12 + (i % 2) * 0.04, ["f07a2a", "4f8fe8", "ff9ac0"][i], 0.01)
+		"queen":
+			k.box(Vector3(0, 0, -0.61), Vector3(1.22, 0.6, 0.1), WOOD, 0.04)
+			k.box(Vector3(0, 0, 0), Vector3(1.14, 0.18, 1.16), WOOD, 0.04)
+			k.box(Vector3(0, 0.15, 0), Vector3(1.1, 0.16, 1.12), "ffffff", 0.06)
+			k.box(Vector3(0, 0.2, 0.12), Vector3(1.17, 0.13, 0.9), "f4f6f8", 0.06)
+			k.box(Vector3(0, 0.215, 0.33), Vector3(1.19, 0.13, 0.3), "35587a", 0.05)
+			for s in [-0.27, 0.27]:
+				k.box(Vector3(s, 0.29, -0.4), Vector3(0.42, 0.12, 0.25), "ffffff", 0.055)
+				k.box(Vector3(s, 0.33, -0.27), Vector3(0.24, 0.1, 0.12), "4d7f86", 0.04)
+		"bunk":
+			for z in [-0.6, 0.54]:
+				for x in [-0.27, 0.27]:
+					k.box(Vector3(x, 0, z), Vector3(0.06, 1.0, 0.06), WOOD, 0.01)
+			for y in [0.1, 0.62]:
+				k.box(Vector3(0, y, -0.03), Vector3(0.58, 0.08, 1.16), WOOD, 0.02)
+				k.box(Vector3(0, y + 0.07, -0.03), Vector3(0.5, 0.1, 1.08), "ffffff", 0.04)
+				k.box(Vector3(0, y + 0.1, 0.16), Vector3(0.52, 0.1, 0.66), "4d7f86" if y > 0.5 else "35587a", 0.04)
+				k.box(Vector3(0, y + 0.15, -0.42), Vector3(0.38, 0.09, 0.22), "ffffff", 0.04)
+			for i in 4:      # the ladder
+				k.box(Vector3(0, 0.12 + i * 0.16, 0.57), Vector3(0.3, 0.035, 0.035), GOLD, 0.0)
+			k.box(Vector3(0.27, 0.8, -0.03), Vector3(0.03, 0.06, 0.9), GOLD, 0.0)
+		"washroom":      # its walls cut down like the rest, so as to see in; the way in is at the front
+			k.box(Vector3(0, 0, 0), Vector3(0.9, 0.03, 0.9), "dff1f3", 0.0)
+			for w in [[-0.43, 0.0, 0.05, 0.9], [0.43, 0.0, 0.05, 0.9], [0.0, -0.43, 0.9, 0.05], [0.27, 0.43, 0.36, 0.05]]:
+				k.box(Vector3(w[0], 0, w[1]), Vector3(w[2], 0.5, w[3]), "eef8f9", 0.0)
+				k.box(Vector3(w[0], 0.49, w[1]), Vector3(w[2] + 0.015, 0.03, w[3] + 0.015), "4aa9bd", 0.0)
+			k.box(Vector3(-0.2, 0.02, -0.22), Vector3(0.42, 0.05, 0.38), "ffffff", 0.02)      # the shower
+			k.box(Vector3(-0.2, 0.05, -0.22), Vector3(0.34, 0.03, 0.3), "8fd2e6", 0.0)
+			k.tube(Vector3(-0.36, 0.05, -0.38), Vector3(-0.36, 0.86, -0.38), 0.018, STEEL)
+			k.tube(Vector3(-0.36, 0.86, -0.38), Vector3(-0.2, 0.86, -0.26), 0.018, STEEL)
+			k.post(Vector3(-0.2, 0.82, -0.26), 0.03, 0.08, 0.04, STEEL, 0.01)
+			k.box(Vector3(0.24, 0.1, -0.35), Vector3(0.26, 0.32, 0.1), "ffffff", 0.03)      # the usual offices
+			k.post(Vector3(0.24, 0, -0.17), 0.13, 0.09, 0.22, "ffffff", 0.03)
+			k.post(Vector3(0.24, 0.21, -0.17), 0.135, 0.135, 0.03, "ffffff", 0.01)
+			k.box(Vector3(0.3, 0.26, 0.25), Vector3(0.22, 0.1, 0.28), "ffffff", 0.04)      # and somewhere to wash afterwards
+			k.ball(Vector3(0.29, 0.35, 0.25), Vector3(0.07, 0.02, 0.1), "7cc8ea")
+		"wardrobe":
+			k.box(Vector3(0, 0, 0), Vector3(0.52, 0.92, 0.3), WOOD, 0.02)
+			for s in [-0.125, 0.125]:
+				k.box(Vector3(s, 0.06, 0.15), Vector3(0.23, 0.8, 0.02), "c4854f", 0.01)
+				k.ball(Vector3(s * 0.28, 0.46, 0.17), Vector3.ONE * 0.025, GOLD)
+		"sofa":
+			k.box(Vector3(0, 0.02, 0.02), Vector3(0.96, 0.22, 0.42), "3f8f8a", 0.06)
+			k.box(Vector3(0, 0.08, -0.17), Vector3(0.98, 0.4, 0.13), "347b77", 0.05)
+			for s in [-0.44, 0.44]:
+				k.box(Vector3(s, 0.05, 0.02), Vector3(0.12, 0.3, 0.42), "347b77", 0.05)
+			k.box(Vector3(-0.24, 0.24, -0.06), Vector3(0.2, 0.18, 0.08), "f0b93a", 0.04, Vector3(-14, 0, 0))
+		"deckchair":
+			for s in [-0.17, 0.17]:
+				k.box(Vector3(s, 0, 0.02), Vector3(0.035, 0.2, 0.36), "ffffff", 0.0)
+			k.box(Vector3(0, 0.17, 0.04), Vector3(0.38, 0.04, 0.34), "f6f1e2", 0.02)
+			k.box(Vector3(0, 0.18, -0.15), Vector3(0.38, 0.34, 0.04), "4aa9bd", 0.02, Vector3(-14, 0, 0))
 		"double":
 			k.box(Vector3(0, 0, -0.6), Vector3(1.22, 0.76, 0.12), DARK, 0.05)
 			k.box(Vector3(0, 0.12, -0.53), Vector3(1.06, 0.5, 0.05), "b06fd8", 0.04)

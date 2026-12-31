@@ -1,8 +1,8 @@
 extends RefCounted
 # Cruise Shipulator - Suites, and the people who book them.
 #
-# A Suite is a room the player chooses to build: the floor space of a Cabin Block,
-# two beds instead of four, and a fare several times the ordinary one. The people
+# A Suite is a room the player chooses to build: the floor space of two Ocean
+# View Cabins, with a balcony the length of it, two beds instead of eight, and a fare several times the ordinary one. The people
 # who book it (passenger type "swell", in scripts/passenger_types.gd) spend twice
 # as much aboard, will not stand in a queue or a dirty room for long, cannot abide
 # singing in the corridors, and are listened to ashore: each one who goes home

@@ -5,6 +5,8 @@ extends RefCounted
 # subject, ending in PASS or FAIL.
 
 const Berths = preload("res://scripts/berths.gd")
+const Cabins = preload("res://scripts/cabins.gd")
+const Furniture = preload("res://scripts/furniture.gd")
 const Ship3D = preload("res://scripts/ship3d.gd")
 const PaxScript = preload("res://scripts/passenger.gd")
 const PaxTypes = preload("res://scripts/passenger_types.gd")
@@ -57,6 +59,7 @@ func run(game) -> void:
 	walk("lift")
 	clicks()
 	partitions()
+	cabins()
 	g.load_game(96)
 	SaveGame.remove(96)
 
@@ -77,7 +80,12 @@ func places() -> void:
 				note(g.can_place(type, out, 2) == may_out, "%s outside on deck %d" % [type, d + 1])
 				if not may_out:
 					note(g.levels.refusal(type, out, 2) == "Needs a roof: build it indoors", "%s: the reason outside" % type)
-			note(g.can_place(type, inside, 2) == (type != "pool"), "%s inside on deck %d" % [type, d + 1])
+			if type in ["cabins", "balcony", "suite"]:      # sold by the view: with their back to the sea, or not at all
+				note(not g.can_place(type, inside, 2) and g.levels.refusal(type, inside, 2).begins_with("Needs the ship's side"), "%s away from the side on deck %d" % [type, d + 1])
+				note(not g.can_place(type, Vector2i(w + 2, row), 1) and g.levels.refusal(type, Vector2i(w + 2, row), 1) == "Its door goes on the passage side: R turns it", "%s with its door the wrong way" % type)
+				note(g.can_place(type, Vector2i(w + 2, row), 0) and g.can_place(type, Vector2i(w + 2, row + g.GH - size.y), 2), "%s along either side on deck %d" % [type, d + 1])
+			else:
+				note(g.can_place(type, inside, 2) == (type != "pool"), "%s inside on deck %d" % [type, d + 1])
 			note(not g.can_place(type, across, 2), "%s across the wall" % type)
 			tried += 3
 		note(g.levels.refusal("pool", Vector2i(w + 2, row + 8), 2) == "Pools need open sky", "the Pool's reason")
@@ -390,3 +398,78 @@ func partitions() -> void:
 	ship.free()
 	note(shared == 4, "two squares of partition between the cabins and two behind the desk")
 	verdict("PARTITIONS", "%d rooms, %d squares of shared wall" % [built.size(), shared])
+
+
+func cabins() -> void:
+	# The kinds of cabin: which way round they stand, what they charge, who gets which, and what their open side is drawn as.
+	empty_ship(3, 1)
+	var ways := 0
+	for type in Cabins.SLEEPS:
+		var size: Vector2i = g.DEFS[type]["size"]
+		for door in [0, 2]:
+			var gap: int = int(size.x / 2.0)
+			var kit: Array = Furniture.standard(type, size, door)
+			note(Furniture.serves(type, kit, int(g.DEFS[type]["cap"]), false) == int(Cabins.SLEEPS[type]) and int(g.DEFS[type]["cap"]) == int(Cabins.SLEEPS[type]), "%s sleeps %d" % [type, Furniture.seats(kit)])
+			for i in kit.size():
+				var others: Array = kit.slice(0, i) + kit.slice(i + 1)
+				var no: String = Furniture.refusal(type, size, door, gap, others, kit[i])
+				note(no == "", "%s door %d, %s: %s" % [type, door, kit[i][0], no])      # by the rules a player furnishes one by
+			ways += 1
+	var chair := ["deckchair", 0.6, 0.36, 0.0]      # clear of either doorway
+	note(Furniture.refusal("balcony", Vector2i(4, 2), 0, 2, [], chair) == "" and Furniture.refusal("balcony", Vector2i(4, 2), 2, 2, [], chair) == "Balcony chairs go on the balcony", "the balcony is on the side away from the door")
+	note(Furniture.refusal("balcony", Vector2i(4, 2), 0, 2, [], ["sofa", 2.0, 0.4, 0.0]) == "Only chairs on the balcony", "a sofa stays in")
+	note(Furniture.refusal("cabins", Vector2i(8, 2), 0, 4, [["bunk", 0.5, 0.8, 0.0], ["bunk", 1.5, 0.8, 0.0]], ["bunk", 7.0, 0.8, 0.0]) == "It sleeps four at the most", "no dormitories")
+	# One of each along the side, and an Inside Cabin where there is none.
+	g.refit.set_level("lifeboats", 3)
+	g.apply_refit()
+	var built: Array = [g.place_room("cabins", Vector2i(14, 0), 0), g.place_room("balcony", Vector2i(17, 0), 0), g.place_room("balcony", Vector2i(14, 12), 2), g.place_room("inside", Vector2i(20, 3), 0), g.place_room("checkin", Vector2i(15, 4), 1)]
+	note(not built.has(null), "one of each fits")
+	if built.has(null):
+		verdict("CABINS", "")
+		return
+	var ship := Ship3D.new()
+	ship.g = g
+	note(ship.shell_key("balcony", built[1].rect, 0).split(":")[8] == "bbbb" and ship.shell_key("balcony", built[2].rect, 2).split(":")[6] == "rrrr" and ship.shell_key("cabins", built[0].rect, 0).split(":")[8] == "www", "balconies are open to the sea on either side, and an Ocean View has windows")
+	note(ship.balconies() == [[0, 0, 17, 21], [0, 2, 14, 18]], "and show on her outside where they are inside: %s" % str(ship.balconies()))
+	ship.free()
+	note(g.cabin_beds() == 12 and Cabins.sold(g, 6) == ["balcony", "balcony", "balcony", "balcony", "cabins", "cabins"] and Cabins.sold(g, 12).count("inside") == 4 and Cabins.sold(g, 99).size() == 12, "the best go first")
+	note(is_equal_approx(Cabins.extra(Cabins.sold(g, 12)), 4 * 0.6 - 4 * 0.2), "four dearer fares and four cheaper")
+	for flag in ["crew_warned", "stairs_warned", "loss_warned", "prov_warned", "wear_warned"]:
+		g.set(flag, true)
+	g.reputation = 100.0
+	g.demand = 1.0
+	g.hire("steward")
+	var guess: float = float(g.forecast()["income"])
+	g.start_voyage()
+	var due := 0.0
+	for i in g.v_n:
+		g.spawn_passenger()
+	for p in g.pax:
+		note(p.cabin != null and p.cabin.type == p.berth, "everybody sleeps in what they paid for")
+		due += g.ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth)
+	note(g.phase == g.PH_BOARDING and g.pax.size() == g.v_n and g.v_n > 4 and is_equal_approx(due, g.v_tickets), "tickets for %d come to $%d, and $%d was taken (%s)" % [g.pax.size(), int(due), int(g.v_tickets), g.lbl_tannoy.text])
+	note(guess > g.v_n * g.quote_ticket(), "and the forecast knew")
+	g.pax.clear()
+	g.phase = g.PH_PORT
+	# Two Ocean Views side by side make room for a Suite; a Balcony Cabin between them does not.
+	note(Cabins.find_pair(g.rooms, 6).is_empty(), "no pair yet")
+	var pair: Array = [g.place_room("cabins", Vector2i(26, 0), 0), g.place_room("cabins", Vector2i(29, 0), 0)]
+	note(not pair.has(null) and Cabins.find_pair(g.rooms, 6).size() == 2, "a pair")
+	for r in Cabins.find_pair(g.rooms, 6):
+		g.demolish(r)
+	note(g.place_room("suite", Vector2i(26, 0), 0) != null, "and a Suite where they stood")
+	# The brief's own check: four cabins in a row and a restaurant, every door reached, one partition between neighbours.
+	empty_ship(3, 2)
+	var row: Array = [18, 21, 24, 27].map(func(x): return g.place_room("cabins", Vector2i(x, 0), 0))
+	row.append(g.place_room("buffet", Vector2i(20, 3), 2))
+	note(not row.has(null), "four cabins and a Buffet across the passage")
+	if not row.has(null):
+		var ship2 := Ship3D.new()
+		ship2.g = g
+		for i in row.size():
+			note(not g.find_path(g.GANGWAY + Vector2i(1, 0), row[i].entry).is_empty(), "the way to %s %d" % [row[i].type, i])
+			var said: PackedStringArray = ship2.shell_key(row[i].type, row[i].rect, row[i].door, row[i].gap).split(":")
+			if i < 4:
+				note(said[7] == ("nn" if i > 0 else "ll") and said[9] == ("ss" if i < 3 else "ff"), "one partition either side of cabin %d: %s, %s" % [i, said[7], said[9]])
+		ship2.free()
+	verdict("CABINS", "4 kinds, %d ways round" % ways)

@@ -123,6 +123,14 @@ func build() -> void:
 		]
 		if not args.has("--nomess"):
 			plan.append(["mess", Vector2i(42, 4), 0])
+		if args.has("--kinds"):      # some of every kind of cabin, on both sides of her
+			for side in [[0, 0], [12, 2]]:
+				var x := 13
+				for type in ["cabins", "cabins", "balcony", "balcony", "suite", "cabins"]:
+					plan.append([type, Vector2i(x, side[0]), side[1]])
+					x += int(g.DEFS[type]["size"].x)
+			plan.append_array([["inside", Vector2i(29, 3), 0], ["inside", Vector2i(31, 3), 0], ["inside", Vector2i(29, 8), 2], ["inside", Vector2i(31, 8), 2]])
+			blocks = 0
 		for i in blocks:
 			plan.append(["cabins", Vector2i(13 + i * 3, 0), 0])
 			plan.append(["cabins", Vector2i(13 + i * 3, 12), 2])
@@ -493,7 +501,7 @@ func big_plan(careless: bool = false) -> Array:
 func print_map() -> void:
 	# --map: the decks as letters, for laying out a test ship. A room is the first letter of its type (its door's
 	# square is a small letter), = is carpet, ^ stairs, L a lift, + a wall, . clear deck, | the wall between outside and in, a comma a sun lounger, and a space is not deck at all.
-	var letter := {"checkin": "K", "cabins": "C", "suite": "U", "buffet": "B", "toilet": "T", "bar": "R", "theatre": "H", "shop": "G", "pool": "P",
+	var letter := {"checkin": "K", "inside": "I", "cabins": "C", "balcony": "V", "suite": "U", "buffet": "B", "toilet": "T", "bar": "R", "theatre": "H", "shop": "G", "pool": "P",
 		"mess": "M", "desk": "D", "boutique": "F", "casino": "N", "sickbay": "S", "spa": "A", "table": "X"}
 	for y in (g.decks - 1) * g.DECK_OFF + g.GH:
 		if y % g.DECK_OFF >= g.GH:
@@ -531,8 +539,6 @@ func print_map() -> void:
 func beds_planned(plan: Array) -> int:
 	var n := 0
 	for item in plan:
-		if item[0] == "cabins":
-			n += int(g.DEFS["cabins"]["cap"])
-		elif item[0] == "suite":
-			n += Suites.BEDS
+		if g.BERTHS.has(item[0]):
+			n += int(g.DEFS[item[0]]["cap"])
 	return n

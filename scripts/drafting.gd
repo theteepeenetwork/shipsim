@@ -7,6 +7,7 @@ extends RefCounted
 # The rules of what may stand where are in scripts/furniture.gd.
 
 const Furniture = preload("res://scripts/furniture.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 
 var g
 var stage := ""              # "" nothing, "shape" being dragged out, "door", or "kit"
@@ -143,7 +144,7 @@ func door_fits(d: int, i: int) -> bool:
 	if i < 0 or i >= side(d):
 		return false
 	var e: Vector2i = g.entry_for(rect, d, i)[0]
-	return g.walkable(e) and not g.stairs.has(e) and not g.levels.is_well(e)
+	return Cabins.fits(g, type, rect, d) and g.walkable(e) and not g.stairs.has(e) and not g.levels.is_well(e)
 
 
 func point_door(at: Vector2) -> void:
@@ -179,7 +180,7 @@ func open_room(r) -> void:
 	rect = r.rect
 	door = r.door
 	gap = r.gap if r.gap >= 0 else int(side(r.door) / 2.0)
-	kit = Furniture.recipe(type) if r.kit.is_empty() else r.kit.duplicate(true)
+	kit = Furniture.standard(type, rect.size, door) if r.kit.is_empty() else r.kit.duplicate(true)
 	had = kit.duplicate(true)
 	room = r
 	stage = "kit"

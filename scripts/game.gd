@@ -42,6 +42,7 @@ const Engineering = preload("res://scripts/engineering.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
 const Order = preload("res://scripts/order.gd")
 const Suites = preload("res://scripts/suites.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Forecast = preload("res://scripts/forecast.gd")
 const WeatherGlass = preload("res://scripts/weather_glass.gd")
@@ -124,8 +125,12 @@ const DECAY := {"food": 0.6, "loo": 0.9, "fun": 0.8, "rest": 0.45, "shop": 0.3}
 const DEFS := {
 	"checkin": {"name": "Check-in", "size": Vector2i(2, 2), "cost": 800, "cap": 1,
 		"time": 2.5, "need": "checkin", "gain": 0.0, "price": 0.0, "upkeep": 20, "color": Color(0.35, 0.55, 0.85)},
-	"cabins": {"name": "Cabin Block", "size": Vector2i(3, 2), "cost": 1500, "cap": 4,
-		"time": 6.0, "need": "rest", "gain": 100.0, "price": 0.0, "upkeep": 30, "color": Color(0.62, 0.5, 0.72)},
+	"inside": {"name": "Inside Cabin", "short": "Inside", "size": Cabins.SIZE["inside"], "cost": 1000, "cap": 4,
+		"time": 6.0, "need": "rest", "gain": 100.0, "price": 0.0, "upkeep": 20, "color": Color(0.66, 0.6, 0.55)},
+	"cabins": {"name": "Ocean View Cabin", "short": "Ocean View", "size": Cabins.SIZE["cabins"], "cost": 1500, "cap": 4,
+		"time": 6.0, "need": "rest", "gain": 100.0, "price": 0.0, "upkeep": 30, "color": Color(0.45, 0.62, 0.8)},
+	"balcony": {"name": "Balcony Cabin", "short": "Balcony", "size": Cabins.SIZE["balcony"], "cost": 2400, "cap": 2,
+		"time": 6.0, "need": "rest", "gain": 100.0, "price": 0.0, "upkeep": 40, "color": Color(0.4, 0.7, 0.66)},
 	"buffet": {"name": "Buffet", "size": Vector2i(4, 3), "cost": 2500, "cap": 4,
 		"time": 8.0, "need": "food", "gain": 100.0, "price": 14.0, "upkeep": 80, "color": Color(0.9, 0.62, 0.25)},
 	"toilet": {"name": "Toilets", "size": Vector2i(2, 2), "cost": 600, "cap": 2,
@@ -148,18 +153,18 @@ const DEFS := {
 		"time": 9.0, "need": "fun", "gain": 40.0, "price": 0.0, "upkeep": 60, "color": Color(0.25, 0.6, 0.35)},
 	"sickbay": {"name": "Sick Bay", "size": Vector2i(3, 2), "cost": 2200, "cap": 2,
 		"time": 6.0, "need": "sick", "gain": 0.0, "price": Sickbay.FEE, "upkeep": 40, "color": Color(0.45, 0.85, 0.72)},
-	"suite": {"name": "Suite", "size": Vector2i(3, 2), "cost": 4000, "cap": Suites.BEDS,
+	"suite": {"name": "Suite", "size": Cabins.SIZE["suite"], "cost": 4000, "cap": Suites.BEDS,
 		"time": 6.0, "need": "rest", "gain": 100.0, "price": 0.0, "upkeep": 60, "color": Color(0.86, 0.7, 0.38)},
 	"spa": Luxury.DEF_SPA, "table": Luxury.DEF_TABLE,      # the two late-game rooms: scripts/luxury.gd
 }
 const STAFFED := ["checkin", "buffet", "bar", "theatre", "shop", "boutique", "casino", "sickbay", "spa", "table"]   # closed without a steward (the Sick Bay's is the nurse)
-const DIRT := {"toilet": 3.0, "buffet": 2.0, "bar": 1.2, "pool": 1.0, "theatre": 0.8, "shop": 0.6, "cabins": 2.5, "boutique": 0.4, "casino": 0.8, "suite": 2.5, "spa": 0.8, "table": 1.5}
-const BERTHS := ["cabins", "suite"]      # rooms people live in for the cruise: a Cabin Block, or a Suite (scripts/suites.gd)
+const DIRT := {"toilet": 3.0, "buffet": 2.0, "bar": 1.2, "pool": 1.0, "theatre": 0.8, "shop": 0.6, "inside": 2.5, "cabins": 2.5, "balcony": 2.5, "boutique": 0.4, "casino": 0.8, "suite": 2.5, "spa": 0.8, "table": 1.5}
+const BERTHS := ["inside", "cabins", "balcony", "suite"]      # rooms people live in for the cruise (scripts/cabins.gd, scripts/suites.gd)
 const FILTHY := 60.0
 # Wear, the other thing visits do to a room, has its table in scripts/engineering.gd: Engineering.WEAR.
 const WAGE := {"steward": 60.0, "cleaner": 45.0, "engineer": 60.0, "officer": 55.0}      # officer: the Master-at-Arms (scripts/order.gd). Those two were $70 and $65: Roster.OLD_WAGE
 const TIRED := 25.0          # crew head for a break below this energy
-const BUILD_ORDER := ["checkin", "cabins", "suite", "buffet", "toilet", "bar", "theatre", "shop", "pool", "mess", "desk", "boutique", "casino", "sickbay", "spa", "table"]
+const BUILD_ORDER := ["checkin", "inside", "cabins", "balcony", "suite", "buffet", "toilet", "bar", "theatre", "shop", "pool", "mess", "desk", "boutique", "casino", "sickbay", "spa", "table"]
 const NEED_WORD := {"food": "food", "loo": "toilets", "fun": "fun", "rest": "a lie down", "shop": "shops", "checkin": "check-in desk", "tour": "tour desk", "sick": "the lurgy", "spa": "the Spa", "dine": "the Captain's Table"}
 
 const TANNOY := {
@@ -315,6 +320,8 @@ var v_ent := 0.0
 var has_theatre := false
 var no_shows := false
 var pax_mix: Array = []      # type ids still to board this cruise
+var cabin_mix: Array = []    # and the kind of cabin each of them booked, in step with it
+var v_cabins: Array = []     # the same list, kept for the length of the cruise
 var mix_all: Array = []      # everyone booked this cruise, for the HUD
 var plain_pax := false       # --plainpax: everyone is a Perfectly Ordinary Passenger
 var blocked_warned := false
@@ -430,7 +437,7 @@ func _ready() -> void:
 	build_hud()
 	unlocked = Ports.free_ports()
 	apply_refit()
-	announce_text("Welcome, Captain. Build a check-in desk, three cabin blocks, a buffet and toilets, hire three stewards, then press BOARD.")
+	announce_text("Welcome, Captain. Build a check-in desk, three cabins, a buffet and toilets, hire three stewards, then press BOARD.")
 	hooks.begin(self)      # everything asked for on the command line, or a fresh game
 
 
@@ -739,7 +746,7 @@ func can_place(type: String, cell: Vector2i, d: int, size: Vector2i = Vector2i.Z
 	if size == Vector2i.ZERO:
 		size = DEFS[type]["size"]
 	var rect := Rect2i(cell, size)
-	if not loading and not Ships.welcome(type, rect, deck_of(cell)):      # an old ship keeps what she has, wherever it is
+	if not loading and not (Ships.welcome(type, rect, deck_of(cell)) and Cabins.fits(self, type, rect, d)):      # an old ship keeps what she has, wherever it is
 		return false
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -861,7 +868,7 @@ func demolish(r) -> void:
 	if phase == PH_DISEMBARK:
 		announce_text("No demolition while passengers are filing off. It looks bad.")
 		return
-	if r.type == "cabins" and phase != PH_PORT and phase != PH_REPORT:
+	if Cabins.KINDS.has(r.type) and phase != PH_PORT and phase != PH_REPORT:
 		announce_text("Those cabins are sold. Wait until we're back in port.")
 		return
 	if r.type == "suite" and phase != PH_PORT and phase != PH_REPORT:
@@ -1009,9 +1016,8 @@ func count_rooms(type: String) -> int:
 
 func cabin_beds() -> int:
 	var n := 0
-	for r in rooms:
-		if r.type == "cabins":
-			n += r.cap
+	for kind in Cabins.KINDS:
+		n += Cabins.beds(self, kind)
 	return n
 
 
@@ -1027,8 +1033,8 @@ func total_beds() -> int:
 func start_voyage() -> void:
 	if phase != PH_PORT:
 		return
-	if count_rooms("checkin") == 0 or count_rooms("cabins") == 0:
-		announce_text("You need at least one check-in desk and one cabin block first.")
+	if count_rooms("checkin") == 0 or cabin_beds() == 0:
+		announce_text("You need at least one check-in desk and one cabin first.")
 		return
 	if count_crew("steward") == 0:
 		announce_text("There is nobody to run the check-in desk. Hire a steward.")
@@ -1177,6 +1183,8 @@ func start_voyage() -> void:
 	exc.reset_stats()
 	prices.reset_stats()
 	pax_mix = forecast_mix(v_n - v_suite_n)      # the cabins fill from the usual crowds
+	cabin_mix = Cabins.sold(self, v_n - v_suite_n)      # each to the kind of cabin they booked
+	v_cabins = cabin_mix.duplicate()
 	mix_all = pax_mix.duplicate()
 	for i in v_suite_n:
 		mix_all.append(Suites.GUEST)      # and the Suites with their own
@@ -1188,8 +1196,8 @@ func start_voyage() -> void:
 	if OS.get_cmdline_user_args().has("--fcdata"):      # for marking the forecast: the same sums with the weather left out
 		fc_sailed["dry"] = weather.dry_run(self, func(): return float(forecast()["net"]))
 	v_tickets = 0.0
-	for tid in mix_all:
-		v_tickets += ticket_price * float(PaxTypes.get_type(tid)["fare"])
+	for i in mix_all.size():      # the lists are in step: this passenger, that cabin
+		v_tickets += ticket_price * float(PaxTypes.get_type(mix_all[i])["fare"]) * (Cabins.fare(v_cabins[i]) if i < v_cabins.size() else 1.0)
 	v_suite_fares = v_suite_n * Suites.fare(ticket_price)
 	v_spend = 0.0
 	v_upkeep = weather.v_cost      # fuel for the long way round is billed with the rest of the running costs
@@ -1216,17 +1224,18 @@ func spawn_passenger() -> void:
 	if swells_to_board > 0:
 		swells_to_board -= 1      # priority boarding: it was in the brochure
 		p.type = Suites.GUEST
+		p.berth = "suite"
 		sfx("ting")
 	else:
+		p.berth = cabin_mix.pop_back() if not cabin_mix.is_empty() else "cabins"
 		p.type = pax_mix.pop_back() if not pax_mix.is_empty() else PaxTypes.default_type()
 	p.T = PaxTypes.get_type(p.type)
 	p.speed = randf_range(52.0, 72.0) * float(p.T["speed"])
-	p.happy = clampf(START_HAPPY + v_mood, 0.0, 100.0)
+	p.happy = clampf(START_HAPPY + v_mood + Cabins.cheer(p.berth), 0.0, 100.0)
 	for k in p.needs:
 		p.needs[k] = clampf(float(p.needs[k]) + randf_range(-15, 15), 30.0, 100.0)
-	var berth: String = "suite" if Suites.is_guest(p.type) else "cabins"      # each to their own: nobody is upgraded, and nobody slums it
-	for r in rooms:
-		if r.type == berth and r.residents.size() < r.cap:
+	for r in rooms:      # each to their own: nobody is upgraded, and nobody slums it
+		if r.type == p.berth and r.residents.size() < r.cap:
 			p.cabin = r
 			r.residents.append(p)
 			break
@@ -2656,7 +2665,7 @@ func leave_ship(p) -> void:
 			v_suite_happy += 1
 		elif word < 0:
 			v_suite_cross += 1
-	var paid: float = ticket_price * float(p.T["fare"])
+	var paid: float = ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth)
 	var back := 0.0
 	if p.happy < REFUND_BELOW:
 		# Furious passengers march to the complaints desk and get their fare back.
@@ -3479,8 +3488,8 @@ func _click() -> void:
 func room_tip(t: String) -> String:
 	var d: Dictionary = DEFS[t]
 	var s := "%s  $%d\n" % [d["name"], int(d["cost"])]
-	if t == "cabins":
-		s += "Four beds. Passengers come back here to rest."
+	if Cabins.KINDS.has(t):
+		s += Cabins.ABOUT[t]
 	elif t == "suite":
 		s += Suites.tip()
 	elif t == "checkin":
@@ -3566,7 +3575,8 @@ func present(delta: float) -> void:
 		return
 	var counts := {}
 	for r in rooms:
-		counts[r.type] = int(counts.get(r.type, 0)) + 1
+		var kind: String = "cabins" if Cabins.KINDS.has(r.type) else r.type      # any cabin will do for the tour
+		counts[kind] = int(counts.get(kind, 0)) + 1
 	var needed := 0
 	for r in rooms:
 		if STAFFED.has(r.type):
@@ -3969,7 +3979,8 @@ func apply_effect(e: Dictionary) -> void:
 func mix_ctx() -> Dictionary:
 	var counts := {}
 	for r in rooms:
-		counts[r.type] = int(counts.get(r.type, 0)) + 1
+		var kind: String = "cabins" if Cabins.KINDS.has(r.type) else r.type      # a cabin is a cabin
+		counts[kind] = int(counts.get(kind, 0)) + 1
 	return PaxTypes.make_ctx(stops, prices.fare_mult(), reputation, counts)
 
 

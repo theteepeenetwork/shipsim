@@ -4,6 +4,7 @@ extends RefCounted
 # forecast(), forecast_net() and forecast_line() as one-line doors to them, so nothing that asks has changed.
 
 const Ports = preload("res://scripts/ports.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const Events = preload("res://scripts/events.gd")
 const Engineering = preload("res://scripts/engineering.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
@@ -223,6 +224,7 @@ static func sums(g) -> Dictionary:
 		# Suite guests pay the fare several times over and spend twice as much. A furious one wants all of it back.
 		income += Suites.extra_income(swells, g.quote_ticket(), days, spend)
 		refunds += float(fury["share"]) * swells * (Suites.fare(g.quote_ticket()) * Suites.REFUND - g.quote_ticket() * 0.5)
+	income += Cabins.extra(Cabins.sold(g, n - swells) if g.phase == g.PH_PORT else g.v_cabins) * g.quote_ticket()      # a balcony is dearer, and no window cheaper
 	var lux: Dictionary = g.lux.takings_guess(g, n, days, swells)      # the Spa and the Captain's Table, on a ship that has them
 	if float(lux["total"]) > 0.0:
 		income += float(lux["total"])
@@ -259,7 +261,7 @@ static func net(g) -> int:
 static func line(g, rounded: bool = true) -> String:
 	# The test log keeps the old whole-dollar figures (rounded = false) so runs can be compared with earlier ones.
 	if g.total_beds() == 0:
-		return "Build a Check-in, some Cabin Blocks and hire a steward. Dry Dock has more lifeboats, and View another deck."
+		return "Build a Check-in, some cabins and hire a steward. Dry Dock has more lifeboats, and View another deck."
 	var fc: Dictionary = sums(g)
 	var t := "Forecast: %d passengers, about $%d in, $%d out" % [int(fc["pax"]), roundi(float(fc["income"])) if rounded else int(fc["income"]), roundi(float(fc["costs"])) if rounded else int(fc["costs"])]
 	var extra: int = roundi(float(fc["refunds"])) + roundi(float(fc["events"])) + roundi(float(fc["yard"])) + roundi(float(fc["lurgy"])) + roundi(float(fc["rough"]))

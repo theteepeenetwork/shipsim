@@ -31,7 +31,7 @@ func _init() -> void:
 	# ---------------------------------------------------------------- when funds allow
 	var dear: Dictionary = Advice.item("lifeboats", "Lifeboats", 6000.0, "Why.", "dock", ["refit", "lifeboats"])
 	var cheap: Dictionary = Advice.item("wants", "Toilets", 600.0, "Why.", "build:toilet", ["build", "toilet"])
-	var beds: Dictionary = Advice.item("cabins", "a Cabin Block", 1500.0, "Why.", "build:cabins", ["build", "cabins"])
+	var beds: Dictionary = Advice.item("cabins", "an Ocean View Cabin", 1500.0, "Why.", "build:cabins", ["build", "cabins"])
 	var got: Dictionary = Advice.choose([dear.duplicate(), cheap.duplicate(), beds.duplicate()], 7000.0)
 	check(got["id"] == "lifeboats" and got["afford"] and not Advice.say(got).contains("when funds allow"), "the first on the list, when the till can pay for it")
 	got = Advice.choose([dear.duplicate(), cheap.duplicate(), beds.duplicate()], 2000.0)

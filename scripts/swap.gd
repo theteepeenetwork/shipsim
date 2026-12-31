@@ -8,6 +8,7 @@ extends RefCounted
 # (a room in use at sea is somebody's evening). Nor may the new room wall in a door that could be reached before.
 
 const Ships = preload("res://scripts/ships.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const GIVES := ["pool", "bar", "casino", "shop"]      # what may make way, the first to go first: a Theatre amuses more than any of them
 const REFUND := 0.5             # what demolish() in game.gd pays back
 
@@ -44,6 +45,8 @@ static func find(g, type: String) -> Dictionary:
 				if not Ships.welcome(type, there, g.deck_of(there.position)) or not clear(g, r, there, open, doors):
 					continue
 				for d in [r.door, 0, 2, 1, 3]:
+					if not Cabins.fits(g, type, there, d):
+						continue
 					var e: Vector2i = g.entry_for(there, d)[0]
 					if (open.has(e) or r.rect.has_point(e)) and not there.has_point(e) and not g.stairs.has(e) and not g.levels.is_well(e):
 						spots.append([absi(x - r.rect.position.x) + absi(y - r.rect.position.y), Vector2i(x, y), d])
@@ -53,7 +56,7 @@ static func find(g, type: String) -> Dictionary:
 			var rect := Rect2i(spots[i][1], size)
 			if before.is_empty():
 				before = walk(g, open, Rect2i(), Rect2i())
-			if all_reached(g, r, rect, spots[i][2], open, before) and takes(g, r, rect, spots[i][2]):
+			if all_reached(g, r, rect, spots[i][2], open, before) and takes(g, r, type, rect, spots[i][2]):
 				return {"room": r, "type": type, "cell": rect.position, "door": int(spots[i][2]), "cost": float(g.DEFS[type]["cost"]), "refund": r.worth * REFUND}
 	return {}
 
@@ -73,7 +76,7 @@ static func bare(g, r, c: Vector2i) -> bool:
 	return r != null and r.rect.has_point(c) or g.walkable(c)
 
 
-static func takes(g, r, rect: Rect2i, d: int) -> bool:
+static func takes(g, r, type: String, rect: Rect2i, d: int) -> bool:
 	# can_place() in game.gd, with `r` already pulled down.
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -81,7 +84,7 @@ static func takes(g, r, rect: Rect2i, d: int) -> bool:
 			if not bare(g, r, c) or kept(g, r, c):
 				return false
 	var e: Vector2i = g.entry_for(rect, d)[0]
-	return bare(g, r, e) and not rect.has_point(e) and not g.stairs.has(e) and not g.levels.is_well(e)
+	return Cabins.fits(g, type, rect, d) and bare(g, r, e) and not rect.has_point(e) and not g.stairs.has(e) and not g.levels.is_well(e)
 
 
 static func kept(g, r, c: Vector2i) -> bool:
@@ -126,7 +129,7 @@ static func all_reached(g, r, rect: Rect2i, d: int, open: Dictionary, before: Di
 static func still(g, s: Dictionary) -> bool:
 	# The offer was made a moment ago: does it still hold, and will the till stand it?
 	return not s.is_empty() and g.phase == g.PH_PORT and g.rooms.has(s["room"]) and may_go(g, s["room"]) and g.lux.may_build(g, s["type"]) \
-		and g.money >= to_pay(s) and Ships.welcome(s["type"], Rect2i(s["cell"], g.DEFS[s["type"]]["size"]), g.deck_of(s["cell"])) and takes(g, s["room"], Rect2i(s["cell"], g.DEFS[s["type"]]["size"]), int(s["door"]))
+		and g.money >= to_pay(s) and Ships.welcome(s["type"], Rect2i(s["cell"], g.DEFS[s["type"]]["size"]), g.deck_of(s["cell"])) and takes(g, s["room"], s["type"], Rect2i(s["cell"], g.DEFS[s["type"]]["size"]), int(s["door"]))
 
 
 static func to_pay(s: Dictionary) -> float:

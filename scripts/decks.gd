@@ -6,6 +6,7 @@ extends RefCounted
 # the squares it leads to: one flight up, one down, or for a lift every other deck it stops at.
 
 const Ships = preload("res://scripts/ships.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const FLIGHT := 4.0             # what a flight of stairs counts for against a lift, when somebody picks a way: nobody takes the stairs for fun
 const LOUNGER_WEIGHT := 5.0     # people walk round the loungers, but nothing stops them walking through
 
@@ -63,6 +64,9 @@ func refusal(type: String, cell: Vector2i, door: int, size: Vector2i = Vector2i.
 		if Ships.zone(rect, d) == 2:
 			return "The wall is in the way"
 		return "Pools need open sky" if type == "pool" else "Needs a roof: build it indoors"
+	var side: String = Cabins.refusal(g, type, rect, door)
+	if side.begins_with("Needs"):
+		return side
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var c := Vector2i(x, y)
@@ -74,6 +78,8 @@ func refusal(type: String, cell: Vector2i, door: int, size: Vector2i = Vector2i.
 				return "This square is a stairwell"
 			if g.reserved(c):
 				return "Somebody's door opens here"
+	if side != "":
+		return side
 	return "No room for its door: R turns it" if door >= 0 else "No room for a door"
 
 

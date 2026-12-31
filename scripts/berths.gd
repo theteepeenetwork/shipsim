@@ -8,6 +8,7 @@ extends RefCounted
 # left open from rail to rail, always in the same column on every deck, and that is where the stairs and lifts go.
 
 const Ships = preload("res://scripts/ships.gd")
+const Cabins = preload("res://scripts/cabins.gd")
 const ACROSS := Ships.WELLS
 
 
@@ -58,12 +59,12 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 			for x in range(Ships.starts(d) + 1, Ships.wall_at(d)):
 				tries.append_array([[x, 9, 2], [x, 1, 0]])
 		else:
-			if g.BERTHS.has(type):
+			if Cabins.SEASIDE.has(type):
 				for inset in 4:
 					for x in range(Ships.wall_at(d) + 1, g.hull_w):
 						tries.append_array([[x, inset, 0], [x, g.GH - size.y - inset, 2]])
 			else:
-				spread = true
+				spread = not g.BERTHS.has(type)
 			for x in range(Ships.wall_at(d) + 1, g.hull_w):
 				var blocks := false
 				for q in ACROSS:

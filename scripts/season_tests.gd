@@ -72,26 +72,26 @@ func purser() -> void:
 	swap_ok = note(Swap.find(g, "theatre").is_empty(), "nothing goes that is the last of its kind") and swap_ok
 	var where: Array = Advice.scan(g, "bar")
 	swap_ok = note(not where.is_empty() and g.place_room("bar", where[0], int(where[1]), true) != null, "a second Bar") and swap_ok
-	var s: Dictionary = Swap.find(g, "suite")
-	swap_ok = note(not s.is_empty() and s["room"].type == "bar", "a Suite for a Bar: %s" % str(s)) and swap_ok
+	var s: Dictionary = Swap.find(g, "boutique")
+	swap_ok = note(not s.is_empty() and s["room"].type == "bar", "a Duty Free for a Bar: %s" % str(s)) and swap_ok
 	if not s.is_empty():
 		g.phase = g.PH_SEA
-		swap_ok = note(Swap.find(g, "suite").is_empty() and not Swap.carry_out(g, s) and adv.swap(g, "x", "suite", "").is_empty(), "never at sea") and swap_ok
+		swap_ok = note(Swap.find(g, "boutique").is_empty() and not Swap.carry_out(g, s) and adv.swap(g, "x", "boutique", "").is_empty(), "never at sea") and swap_ok
 		g.phase = g.PH_PORT
 		var till: float = g.money
 		var n: int = g.rooms.size()
 		var beds: int = g.cabin_beds()
-		var suites: int = g.count_rooms("suite")
+		var shops: int = g.count_rooms("boutique")
 		var shut: int = g.rooms.filter(func(r): return g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty()).size()
 		g.swap_panel.show_swap(s)
-		swap_ok = note(g.swap_panel.visible and g.modal_open() and g.swap_panel.lbl_sum.text.contains("$4,000") and g.swap_panel.lbl_sum.text.contains("$900") and g.swap_panel.lbl_sum.text.contains("$3,100"), "the card has the sum: %s" % g.swap_panel.lbl_sum.text) and swap_ok
+		swap_ok = note(g.swap_panel.visible and g.modal_open() and g.swap_panel.lbl_sum.text.contains("$3,000") and g.swap_panel.lbl_sum.text.contains("$900") and g.swap_panel.lbl_sum.text.contains("$2,100"), "the card has the sum: %s" % g.swap_panel.lbl_sum.text) and swap_ok
 		swap_ok = note(Rect2(0, 40, 1280, 664).encloses(g.swap_panel.card.get_rect()) and not g.swap_panel.card.get_rect().intersects(g.swap_panel.both()), "beside the site, not on it: %s, %s" % [str(g.swap_panel.card.get_rect()), str(g.swap_panel.both())]) and swap_ok
 		g.swap_panel.btn_leave.pressed.emit()
 		swap_ok = note(not g.swap_panel.visible and g.money == till and g.rooms.size() == n, "left alone, nothing changes") and swap_ok
 		g.swap_panel.show_swap(s)
 		g.swap_panel.btn_do.pressed.emit()
-		swap_ok = note(is_equal_approx(till - g.money, 4000.0 - 900.0) or g.money > till - 3100.0, "paid %d" % int(till - g.money)) and swap_ok      # a goal met on the spot may pay a bonus as well
-		swap_ok = note(g.rooms.size() == n and g.count_rooms("suite") == suites + 1 and g.count_rooms("bar") == 1 and g.cabin_beds() == beds and g.rooms.filter(func(r): return g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty()).size() <= shut, "both halves done, and nobody walled in: %d rooms of %d, %d suites, %d bars, beds %d of %d, shut off before %d" % [g.rooms.size(), n, g.count_rooms("suite"), g.count_rooms("bar"), g.cabin_beds(), beds, shut]) and swap_ok
+		swap_ok = note(is_equal_approx(till - g.money, 3000.0 - 900.0) or g.money > till - 2100.0, "paid %d" % int(till - g.money)) and swap_ok      # a goal met on the spot may pay a bonus as well
+		swap_ok = note(g.rooms.size() == n and g.count_rooms("boutique") == shops + 1 and g.count_rooms("bar") == 1 and g.cabin_beds() == beds and g.rooms.filter(func(r): return g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty()).size() <= shut, "both halves done, and nobody walled in: %d rooms of %d, %d Duty Frees, %d bars, beds %d of %d, shut off before %d" % [g.rooms.size(), n, g.count_rooms("boutique"), g.count_rooms("bar"), g.cabin_beds(), beds, shut]) and swap_ok
 		swap_ok = note(not Swap.still(g, s), "and it cannot be done twice") and swap_ok
 
 	# ---- below five stars there is always something to be said
