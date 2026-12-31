@@ -101,8 +101,8 @@ func fits_box(l: Label, what: String) -> void:
 
 func free_spot(type: String) -> Vector2i:
 	# Somewhere on the main deck the room in hand would fit, clear of the panels, as a player would find by eye.
-	for y in range(3, 16):
-		for x in range(5, 31):
+	for y in range(1, g.GH):
+		for x in range(5, g.hull_w):
 			var c := Vector2i(x, y)
 			var px: Vector2 = tile_px(c)
 			if px.x > 880.0 or px.y < 150.0 or px.y > 600.0:
