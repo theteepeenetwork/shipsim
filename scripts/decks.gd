@@ -368,7 +368,7 @@ func furnish() -> void:
 		for y in g.GH:
 			for x in range(from, w - 1):
 				var c := Vector2i(x, y + d * g.DECK_OFF)
-				if lanes.has(c) or g.carpets.has(c) or (d == 0 and absi(y - g.GANGWAY.y) <= 2) or (d > 0 and (y == 9 or y == 10)) or y == 2 or y == 17 or not bare(c):
+				if lanes.has(c) or g.carpets.has(c) or (d == 0 and absi(y - g.GANGWAY.y) <= 2) or (d > 0 and Ships.SPINE.has(y)) or Ships.RAILS.has(y) or not bare(c):
 					continue
 				var roll: int = absi((x * 73856093) ^ (c.y * 19349663)) % 100
 				if y == 0 or y == g.GH - 1:

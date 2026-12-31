@@ -11,7 +11,7 @@ extends RefCounted
 
 const TILE := 30.0
 const ORIGIN := Vector2(10, 44)      # the same as game.gd's
-const DECK_ROWS := 22                # and as its DECK_OFF
+const DECK_ROWS := 16                # and as its DECK_OFF
 const STOREY := 1.5                  # from one deck to the next, in squares
 const ACROSS := 0.70710678           # a true isometric view: 45 degrees round, 35.264 degrees down
 const DOWN := 0.40824829

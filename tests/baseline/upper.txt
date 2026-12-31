@@ -1,139 +1,137 @@
-SHIP: 60 beds, 6 stewards, 2 cleaners, money $25760
+SHIP: 60 beds, 6 stewards, 2 cleaners, money $25530
 INPUT SELF-TEST: PASS
    Forecast: 48 passengers, about $14525 in, $7456 out, $2364 set aside = +$4705.
-   EVENT day 2: Gone Viral -> choice 0
 CRUISE 1 REPORT
-Passengers: 48      Rating: *** (56%)
+Passengers: 48      Rating: *** (63%)
 Ticket sales:   $9282
-Onboard spend:  $5233
-Excursions:     $492
+Onboard spend:  $5439
+Excursions:     $446
 Events:         $0
-Provisions:    -$1513
+Provisions:    -$1552
 Show fees:     -$330
 Port fees:     -$350
 Running costs: -$3990
-Crew wages:    -$1911
-Refunds:       -$1219  (12 furious)
-Profit:         $5694
+Crew wages:    -$1953
+Refunds:       -$890  (9 furious)
+Profit:         $6101
 Shelves: 0 customers found them empty, 18 units of food went off
-Theatre: 5 shows, fees $330. 82 tickets, $1,298.
-  Hit: Karaoke, 19 tickets, $303 for a $70 fee
-  Flop: Fandango, 5 tickets, $94 for a $75 fee
-Excursions: 24 sold, $492 profit. Best seller: Bottomless Bucket Brunch (13).
-One passenger wanted a trip and could not get one. They waved the coach off.
-Between decks: 70 trips by lift, 64 by stairs. Longest queue for the stairs: 1s. Longest wait for a lift: 3s.
+Theatre: 5 shows, fees $330. 57 tickets, $882.
+  Hit: Karaoke, 11 tickets, $199 for a $70 fee
+  Flop: Beat-Alls, 5 tickets, $120 for a $85 fee
+  Beat-Alls died on stage.
+Excursions: 22 sold, $446 profit. Best seller: Bottomless Bucket Brunch (11).
+Between decks: 63 trips by lift, 71 by stairs. Longest queue for the stairs: 1s. Longest wait for a lift: 3s.
 Top complaints:
-  80x  Desperate for food
-  76x  Desperate for fun
-  60x  Desperate for toilets
-  23x  It's a crush out here
-Longest queue: Buffet (14 people, 20 gave up)
-Goals met: Maiden Voyage, In the Black, Two Score and Seasick, A Tidy Sum. Bonus $3750.
-PROMOTED to Deckchair Attendant.
-Reputation 61%. Next cruise: 81% full at $206 a ticket
+  77x  Desperate for fun
+  59x  Desperate for food
+  37x  Desperate for toilets
+  14x  The Buffet is closed!
+Longest queue: Buffet (12 people, 11 gave up)
+Goals met: Maiden Voyage, In the Black, Mustn't Grumble, Two Score and Seasick, A Tidy Sum. Bonus $4350.
+PROMOTED to Ferry Botherer.
+Reputation 63%. Next cruise: 83% full at $211 a ticket
    Aboard: Party 18  Families 12  Pinchers 8  High Rollers 5  Pensioners 3  Culture 2
-   Check-in       served  26  income $   0  maxq  4  gaveup  0
-   Check-in       served  22  income $   0  maxq  4  gaveup  0
-   Buffet         served 101  income $1495  maxq 14  gaveup 20
-   Toilets        served  68  income $   0  maxq  3  gaveup  0
-   Toilets        served  63  income $   0  maxq  5  gaveup  0
-   Bar            served  61  income $ 700  maxq  3  gaveup  2
-   Theatre        served  82  income $1297  maxq  5  gaveup  4
-   Gift Shop      served  47  income $1149  maxq  2  gaveup  0
-   Pool           served  41  income $ 211  maxq  4  gaveup  0
+   Check-in       served  26  income $   0  maxq  5  gaveup  0
+   Check-in       served  22  income $   0  maxq  5  gaveup  0
+   Buffet         served 104  income $1537  maxq 12  gaveup 11
+   Toilets        served  73  income $   0  maxq  3  gaveup  0
+   Toilets        served  66  income $   0  maxq  2  gaveup  0
+   Bar            served  99  income $1077  maxq  4  gaveup  3
+   Theatre        served  57  income $ 882  maxq  1  gaveup  0
+   Gift Shop      served  53  income $1306  maxq  3  gaveup  0
+   Pool           served  50  income $ 264  maxq  1  gaveup  0
    Crew Mess      served   0  income $   0  maxq  0  gaveup  0
-   Tour Desk      served  30  income $ 492  maxq  2  gaveup  0
-   Bar            served  34  income $ 378  maxq  1  gaveup  0
-   Toilets        served  21  income $   0  maxq  1  gaveup  0
-   money now $34867
-   Forecast: 49 passengers, about $14987 in, $7491 out, $2500 set aside = +$4996.
-   EVENT day 3: Man Overboard (Allegedly) -> choice 0
+   Tour Desk      served  24  income $ 446  maxq  1  gaveup  0
+   Bar            served  35  income $ 371  maxq  3  gaveup  4
+   Toilets        served  24  income $   0  maxq  0  gaveup  0
+   money now $35644
+   Forecast: 50 passengers, about $15540 in, $7527 out, $2657 set aside = +$5356.
+   EVENT day 1: Whale Off The Port Side -> choice 0
 CRUISE 2 REPORT
-Passengers: 49      Rating: ** (47%)
-Ticket sales:   $9617
-Onboard spend:  $5569
-Excursions:     $495
-Events:         -$460
-Provisions:    -$563
+Passengers: 50      Rating: ** (47%)
+Ticket sales:   $10101
+Onboard spend:  $5205
+Excursions:     $461
+Events:         $0
+Provisions:    -$808
+Show fees:     -$330
+Port fees:     -$350
+Running costs: -$3990
+Crew wages:    -$1987
+Refunds:       -$1857  (18 furious)
+Profit:         $6444
+Shelves: 0 customers found them empty, 14 units of food went off
+Theatre: 5 shows, fees $330. 60 tickets, $1,059.
+  Hit: Beat-Alls, 11 tickets, $247 for a $85 fee
+  Flop: Karaoke, 7 tickets, $139 for a $70 fee
+Excursions: 22 sold, $461 profit. Best seller: Bottomless Bucket Brunch (16).
+4 passengers wanted a trip and could not get one. They waved the coach off.
+Between decks: 80 trips by lift, 88 by stairs. Longest queue for the stairs: 2s. Longest wait for a lift: 2s.
+Top complaints:
+  131x  Desperate for food
+  88x  Desperate for fun
+  72x  Desperate for toilets
+  31x  It's a crush out here
+Longest queue: Buffet (16 people, 23 gave up)
+Goals met: Not a Fluke, Full House. Bonus $2500.
+Reputation 53%. Next cruise: 73% full at $188 a ticket
+   Aboard: Party 18  Families 13  Pinchers 8  High Rollers 6  Pensioners 3  Culture 2
+   Check-in       served  23  income $   0  maxq  4  gaveup  0
+   Check-in       served  27  income $   0  maxq  4  gaveup  0
+   Buffet         served 100  income $1461  maxq 16  gaveup 23
+   Toilets        served  63  income $   0  maxq  3  gaveup  0
+   Toilets        served  57  income $   0  maxq  4  gaveup  0
+   Bar            served  58  income $ 647  maxq  1  gaveup  2
+   Theatre        served  60  income $1058  maxq  1  gaveup  0
+   Gift Shop      served  50  income $1204  maxq  3  gaveup  0
+   Pool           served  48  income $ 250  maxq 15  gaveup 10
+   Crew Mess      served   0  income $   0  maxq  0  gaveup  0
+   Tour Desk      served  24  income $ 461  maxq  0  gaveup  0
+   Bar            served  53  income $ 583  maxq  2  gaveup  1
+   Toilets        served  30  income $   0  maxq  1  gaveup  0
+   money now $44588
+   Forecast: 44 passengers, about $12666 in, $7316 out, $1858 set aside = +$3492.
+CRUISE 3 REPORT
+Passengers: 44      Rating: *** (50%)
+Ticket sales:   $7826
+Onboard spend:  $4674
+Excursions:     $418
+Events:         $0
+Provisions:    -$792
 Show fees:     -$295
 Port fees:     -$350
 Running costs: -$3990
-Crew wages:    -$2016
-Refunds:       -$1716  (17 furious)
-Profit:         $6290
-Shelves: 4 customers found them empty, 12 units of food went off
-Theatre: 4 shows, fees $295. 82 tickets, $1,278.
-  Hit: Beat-Alls, 18 tickets, $395 for a $85 fee
-  Flop: Fandango, 3 tickets, $64 for a $75 fee
-Excursions: 25 sold, $495 profit. Best seller: Bottomless Bucket Brunch (14).
-Between decks: 70 trips by lift, 78 by stairs. Longest queue for the stairs: 2s. Longest wait for a lift: 3s.
-Top complaints:
-  97x  Desperate for food
-  87x  Desperate for fun
-  66x  Desperate for toilets
-  20x  Queue for the Buffet!
-Longest queue: Buffet (12 people, 20 gave up)
-Goals met: Not a Fluke, Coach Party. Bonus $2500.
-PROMOTED to Ferry Botherer.
-Reputation 54%. Next cruise: 75% full at $191 a ticket
-   Aboard: Party 18  Families 13  Pinchers 8  Pensioners 4  High Rollers 4  Culture 2
-   Check-in       served  25  income $   0  maxq  4  gaveup  0
-   Check-in       served  24  income $   0  maxq  4  gaveup  0
-   Buffet         served 104  income $1520  maxq 12  gaveup 20
-   Toilets        served  71  income $   0  maxq  4  gaveup  0
-   Toilets        served  76  income $   0  maxq  3  gaveup  0
-   Bar            served  84  income $ 941  maxq  3  gaveup  2
-   Theatre        served  82  income $1278  maxq  2  gaveup  3
-   Gift Shop      served  57  income $1221  maxq  4  gaveup  0
-   Pool           served  55  income $ 284  maxq  1  gaveup  0
-   Crew Mess      served   0  income $   0  maxq  0  gaveup  0
-   Tour Desk      served  26  income $ 495  maxq  2  gaveup  0
-   Bar            served  31  income $ 324  maxq  0  gaveup  0
-   Toilets        served  24  income $   0  maxq  0  gaveup  0
-   money now $43657
-   Forecast: 45 passengers, about $13063 in, $7351 out, $1968 set aside = +$3744.
-   EVENT day 3: Somebody Off The Telly -> choice 0
-CRUISE 3 REPORT
-Passengers: 45      Rating: *** (59%)
-Ticket sales:   $8099
-Onboard spend:  $4499
-Excursions:     $464
-Events:         -$870
-Provisions:    -$1057
-Show fees:     -$230
-Port fees:     -$350
-Running costs: -$3990
-Crew wages:    -$1922
-Refunds:       -$930  (10 furious)
-Profit:         $3712
-Shelves: 0 customers found them empty, 12 units of food went off
-Theatre: 4 shows, fees $230. 63 tickets, $941.
-  Hit: Beat-Alls, 11 tickets, $274 for a $85 fee
-  Flop: Fandango, 10 tickets, $198 for a $75 fee
-Excursions: 23 sold, $464 profit. Best seller: Bottomless Bucket Brunch (14).
-14 passengers came back late on broken-down coaches. Worst: Bottomless Bucket Brunch (14).
+Crew wages:    -$1907
+Refunds:       -$1533  (17 furious)
+Profit:         $4050
+Shelves: 1 customers found them empty, 10 units of food went off
+Theatre: 4 shows, fees $295. 41 tickets, $756.
+  Hit: Beat-Alls, 9 tickets, $223 for a $85 fee
+  Flop: Karaoke, 3 tickets, $86 for a $35 fee
+Excursions: 21 sold, $418 profit. Best seller: Donkey Selfie Trek (11).
+9 passengers came back late on broken-down coaches. Worst: Bottomless Bucket Brunch (9).
 One passenger wanted a trip and could not get one. They waved the coach off.
-Between decks: 65 trips by lift, 57 by stairs. Longest queue for the stairs: 1s. Longest wait for a lift: 3s.
+Between decks: 65 trips by lift, 67 by stairs. Longest queue for the stairs: 2s. Longest wait for a lift: 3s.
 Top complaints:
-  64x  Desperate for food
-  63x  Desperate for fun
-  56x  Desperate for toilets
-  14x  The coach broke down
-Longest queue: Buffet (13 people, 10 gave up)
+  90x  Desperate for food
+  70x  Desperate for fun
+  60x  Desperate for toilets
+  24x  The Buffet is closed!
+Longest queue: Buffet (20 people, 13 gave up)
 Goals met: Hat Trick. Bonus $2000.
-Reputation 62%. Next cruise: 83% full at $210 a ticket
-   Aboard: Party 18  Families 11  Pinchers 8  Pensioners 3  High Rollers 3  Culture 2
-   Check-in       served  23  income $   0  maxq  5  gaveup  0
-   Check-in       served  22  income $   0  maxq  4  gaveup  0
-   Buffet         served  91  income $1343  maxq 13  gaveup 10
-   Toilets        served  64  income $   0  maxq  5  gaveup  0
-   Toilets        served  58  income $   0  maxq  3  gaveup  0
-   Bar            served  73  income $ 830  maxq  3  gaveup  0
-   Theatre        served  63  income $ 940  maxq  2  gaveup  0
-   Gift Shop      served  33  income $ 767  maxq  2  gaveup  1
-   Pool           served  43  income $ 234  maxq  1  gaveup  0
+Reputation 51%. Next cruise: 71% full at $184 a ticket
+   Aboard: Party 17  Families 11  Pinchers 8  Pensioners 3  High Rollers 3  Culture 2
+   Check-in       served  24  income $   0  maxq  3  gaveup  0
+   Check-in       served  20  income $   0  maxq  2  gaveup  0
+   Buffet         served  92  income $1372  maxq 20  gaveup 13
+   Toilets        served  56  income $   0  maxq  2  gaveup  0
+   Toilets        served  55  income $   0  maxq 10  gaveup  3
+   Bar            served  89  income $ 974  maxq  2  gaveup  1
+   Theatre        served  41  income $ 756  maxq  0  gaveup  0
+   Gift Shop      served  35  income $ 820  maxq  4  gaveup  2
+   Pool           served  47  income $ 240  maxq  0  gaveup  0
    Crew Mess      served   0  income $   0  maxq  0  gaveup  0
-   Tour Desk      served  27  income $ 464  maxq  3  gaveup  0
-   Bar            served  36  income $ 383  maxq  1  gaveup  2
-   Toilets        served  18  income $   0  maxq  0  gaveup  0
-   money now $49370
+   Tour Desk      served  24  income $ 418  maxq  1  gaveup  0
+   Bar            served  50  income $ 510  maxq  2  gaveup  0
+   Toilets        served  24  income $   0  maxq  1  gaveup  0
+   money now $50638

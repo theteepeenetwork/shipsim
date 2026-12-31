@@ -580,6 +580,7 @@ func step_2() -> void:
 	await shot("ghost_right")
 	# And back to the left, where it is going.
 	var spot := far_spot("sickbay", -1.0)
+	await point_at(Vector2(400, 300))      # by way of where the box is: the rooms do not reach that far left
 	await point_at(tile_px(spot))
 	check(g.hover == spot and g.can_place("sickbay", spot, g.door), "the pointer is over %s and the ghost fits there" % str(spot))
 	check(not g.details.dodge and is_equal_approx(g.details.position.x, 944.0), "the info box hops back to the right")
@@ -593,9 +594,9 @@ func step_2() -> void:
 	check(g.count_rooms("sickbay") == 1 and g.rooms.size() == n + 1, "a Sick Bay stands on the deck")
 	check(is_equal_approx(g.money, money - float(g.DEFS["sickbay"]["cost"])), "it cost $%d" % int(g.DEFS["sickbay"]["cost"]))
 	check(g.tool == "sickbay", "the Sick Bay is still in hand (\"Keep clicking for more\")")
-	await move(tile_px(Vector2i(12, 14)))
-	say("right-click (%d, %d)  to put the tool down" % [int(tile_px(Vector2i(12, 14)).x), int(tile_px(Vector2i(12, 14)).y)])
-	await press(tile_px(Vector2i(12, 14)), MOUSE_BUTTON_RIGHT)
+	await move(tile_px(Vector2i(14, 11)))
+	say("right-click (%d, %d)  to put the tool down" % [int(tile_px(Vector2i(14, 11)).x), int(tile_px(Vector2i(14, 11)).y)])
+	await press(tile_px(Vector2i(14, 11)), MOUSE_BUTTON_RIGHT)
 	check(g.tool == "", "a right-click puts it down")
 	await click_ctrl(g.menu.btn["build"], "Build again, to shut the shelf")
 	await sleep(0.3)

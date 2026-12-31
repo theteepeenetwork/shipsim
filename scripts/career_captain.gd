@@ -91,13 +91,13 @@ func carpet(squares: int) -> bool:
 	var before: int = g.carpets.size()
 	var where: Array = []
 	for d in g.decks:
-		for x in range(2, 39):
-			where.append_array([Vector2i(x, d * g.DECK_OFF + 9), Vector2i(x, d * g.DECK_OFF + 10)])
+		for x in range(2, g.hull_w - 2):
+			where.append_array([Vector2i(x, d * g.DECK_OFF + 6), Vector2i(x, d * g.DECK_OFF + 7)])
 	for d in g.decks:
-		for x in range(2, 36):
-			where.append_array([Vector2i(x, d * g.DECK_OFF + 2), Vector2i(x, d * g.DECK_OFF + 17)])
+		for x in range(2, g.hull_w - 4):
+			where.append_array([Vector2i(x, d * g.DECK_OFF + 2), Vector2i(x, d * g.DECK_OFF + 11)])
 		for x in Berths.ACROSS:
-			for y in range(3, 17):
+			for y in range(3, 11):
 				where.append(Vector2i(x, d * g.DECK_OFF + y))
 	g.tool = "carpet"
 	for c in where:

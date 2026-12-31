@@ -10,7 +10,7 @@ extends RefCounted
 const VERSION := 1
 
 
-static var stem := "user://save_"      # the voyage playtest points this at a folder of its own, so it never touches a real save
+static var stem := "user://liner_"      # the voyage playtest points this at a folder of its own, so it never touches a real save
 
 
 static func path(slot: int) -> String:

@@ -109,14 +109,14 @@ func by_mouse() -> void:
 	var d = g.draft
 	var cash: float = g.money
 	g.tool = "buffet"
-	drag(Vector2i(12, 5), Vector2i(13, 6))
+	drag(Vector2i(15, 5), Vector2i(16, 6))
 	note(not d.on() and g.rooms.is_empty() and g.money == cash, "two by two is too small for a Buffet")
 	g.tool = "pool"
-	drag(Vector2i(14, 5), Vector2i(18, 9))
+	drag(Vector2i(17, 5), Vector2i(21, 9))
 	note(not d.on() and g.rooms.is_empty(), "no Pool of any shape indoors")
 	g.tool = "buffet"
-	drag(Vector2i(17, 9), Vector2i(12, 5))      # up and to the left: the shape is the same
-	note(d.stage == "door" and d.rect == Rect2i(12, 5, 6, 5) and g.tool == "" and g.money == cash, "a shape six by five, and nothing paid (%s %s)" % [d.stage, d.rect])
+	drag(Vector2i(20, 9), Vector2i(15, 5))      # up and to the left: the shape is the same
+	note(d.stage == "door" and d.rect == Rect2i(15, 5, 6, 5) and g.tool == "" and g.money == cash, "a shape six by five, and nothing paid (%s %s)" % [d.stage, d.rect])
 	click(px(Vector2(6.0, 3.5), d.rect))
 	note(d.stage == "kit" and d.door == 3 and d.gap == 3, "a door in the right-hand wall, fourth square down")
 	note(d.problem() == "Still needs: hot plate, table for two" and not d.finish(), "it stays shut without a hot plate and a table (%s)" % d.problem())
@@ -144,13 +144,13 @@ func by_mouse() -> void:
 	note(is_equal_approx(due, 30 * 60 + 240 + 750 * (n - 1)), "the bill is the floor and the furniture: $%d" % int(due))
 	note(d.finish() and g.rooms.size() == 1 and is_equal_approx(g.money, cash - due), "it opens, and that is what it costs")
 	var r = g.rooms[-1]
-	note(r.cap == (n - 1) * 2 and r.entry == Vector2i(18, 8) and r.rect.size == Vector2i(6, 5) and is_equal_approx(r.worth, due) and not d.on(), "it serves two a table (%d)" % r.cap)
-	note(g.entries.has(r.entry) and not g.walkable(Vector2i(17, 9)), "it stands on the deck with its door where it was put")
+	note(r.cap == (n - 1) * 2 and r.entry == Vector2i(21, 8) and r.rect.size == Vector2i(6, 5) and is_equal_approx(r.worth, due) and not d.on(), "it serves two a table (%d)" % r.cap)
+	note(g.entries.has(r.entry) and not g.walkable(Vector2i(20, 9)), "it stands on the deck with its door where it was put")
 	g.demolish(r)
 	note(is_equal_approx(g.money, cash - due * 0.5), "bulldozed, half of that comes back")
 	g.money = 1e6
 	g.tool = "bar"
-	click(g.view.iso.to_view(g.centre(Vector2i(14, 9))))
+	click(g.view.iso.to_view(g.centre(Vector2i(17, 9))))
 	note(g.rooms.size() == 1 and g.rooms[-1].kit.is_empty() and is_equal_approx(g.money, 1e6 - 1800.0) and g.tool == "bar", "one click is still a standard Bar at the standard price")
 	g.tool = ""
 	verdict("DESIGN", "a Buffet for %d, $%d" % [(n - 1) * 2, int(due)])
@@ -159,7 +159,7 @@ func by_mouse() -> void:
 func rearranging() -> void:
 	empty_ship(1, 0)
 	var d = g.draft
-	var r = g.place_room("bar", Vector2i(14, 9), 0, true)
+	var r = g.place_room("bar", Vector2i(17, 9), 0, true)
 	var cash: float = g.money
 	d.open_room(r)
 	note(d.kit.size() == 5 and d.cost() == 0.0 and d.problem() == "", "a standard Bar opens for rearranging as it stands (%s)" % d.problem())
@@ -181,7 +181,7 @@ func rearranging() -> void:
 	d.gap = 1
 	note(d.problem() == "In the doorway: bottle shelves", "no door behind the bottles (%s)" % d.problem())
 	d.cancel()
-	var c = g.place_room("cabins", Vector2i(20, 9), 0, true)
+	var c = g.place_room("cabins", Vector2i(24, 9), 0, true)
 	g.phase = g.PH_SEA
 	note(d.refuse_edit(c) != "" and d.refuse_edit(r) == "", "cabins are left alone at sea, a Bar is not")
 	var p = PaxScript.new()
@@ -193,7 +193,7 @@ func rearranging() -> void:
 	d.open_room(r)
 	d.door = 3
 	d.gap = 1
-	note(d.finish() and r.entry == Vector2i(17, 10) and p.state == g.ST_WALK and p.path[-1] == r.entry and r.queue.is_empty(), "a queue goes round to the new door (%s %s)" % [r.entry, d.problem()])
+	note(d.finish() and r.entry == Vector2i(20, 10) and p.state == g.ST_WALK and p.path[-1] == r.entry and r.queue.is_empty(), "a queue goes round to the new door (%s %s)" % [r.entry, d.problem()])
 	g.pax.clear()
 	g.phase = g.PH_PORT
 	g.demolish(c)
@@ -212,7 +212,7 @@ func design(type: String, cell: Vector2i, size: Vector2i, door: int, gap: int):
 
 func kept() -> void:
 	empty_ship(1, 0)
-	var made: Array = [design("cabins", Vector2i(12, 1), Vector2i(5, 4), 0, 1), design("casino", Vector2i(18, 1), Vector2i(4, 5), 0, 3), design("pool", Vector2i(3, 4), Vector2i(4, 4), 3, 1), g.place_room("toilet", Vector2i(13, 9), 0, true)]
+	var made: Array = [design("cabins", Vector2i(15, 1), Vector2i(5, 4), 0, 1), design("casino", Vector2i(21, 1), Vector2i(4, 5), 0, 3), design("pool", Vector2i(3, 4), Vector2i(4, 4), 3, 1), g.place_room("toilet", Vector2i(15, 9), 0, true)]
 	note(not made.has(null), "three rooms of my own and a standard one")
 	var before: Array = g.rooms.map(func(r): return [r.type, r.rect, r.door, r.gap, r.entry, r.cap, r.worth, r.upkeep, r.kit])
 	var beds: int = g.total_beds()

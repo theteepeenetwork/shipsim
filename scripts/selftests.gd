@@ -73,22 +73,22 @@ func input_self_test() -> void:
 	var before: int = g.rooms.size()
 	var walls_before: int = g.walls.size()
 	g.tool = "toilet"
-	fake_click(g.centre(Vector2i(12, 14)))
-	ok = ok and g.rooms.size() == before + 1 and g.grid_room.has(Vector2i(13, 15))
-	fake_click(g.centre(Vector2i(12, 14)))           # same spot again must be refused
+	fake_click(g.centre(Vector2i(30, 8)))
+	ok = ok and g.rooms.size() == before + 1 and g.grid_room.has(Vector2i(31, 9))
+	fake_click(g.centre(Vector2i(30, 8)))           # same spot again must be refused
 	ok = ok and g.rooms.size() == before + 1
 	g.tool = "wall"
-	fake_click(g.centre(Vector2i(20, 15)))
-	fake_drag(g.centre(Vector2i(21, 15)))
-	fake_drag(g.centre(Vector2i(22, 15)))
-	ok = ok and g.walls.has(Vector2i(20, 15)) and g.walls.has(Vector2i(22, 15)) and not g.walkable(Vector2i(21, 15))
-	ok = ok and g.find_path(Vector2i(21, 14), Vector2i(21, 16)).size() > 3   # must walk round
+	fake_click(g.centre(Vector2i(35, 9)))
+	fake_drag(g.centre(Vector2i(36, 9)))
+	fake_drag(g.centre(Vector2i(37, 9)))
+	ok = ok and g.walls.has(Vector2i(35, 9)) and g.walls.has(Vector2i(37, 9)) and not g.walkable(Vector2i(36, 9))
+	ok = ok and g.find_path(Vector2i(36, 8), Vector2i(36, 10)).size() > 3   # must walk round
 	g.tool = "bulldoze"
-	fake_click(g.centre(Vector2i(20, 15)))
-	fake_drag(g.centre(Vector2i(21, 15)))
-	fake_drag(g.centre(Vector2i(22, 15)))
+	fake_click(g.centre(Vector2i(35, 9)))
+	fake_drag(g.centre(Vector2i(36, 9)))
+	fake_drag(g.centre(Vector2i(37, 9)))
 	ok = ok and g.walls.size() == walls_before
-	fake_click(g.centre(Vector2i(12, 14)))
+	fake_click(g.centre(Vector2i(30, 8)))
 	ok = ok and g.rooms.size() == before
 	g.tool = ""
 	g.selected = null
@@ -761,7 +761,7 @@ func sick_self_test() -> void:
 	alone_ok = alone_ok and not a.ill and g.v_ill == 2      # a, and b from the bar queue
 
 	# ---- the Sick Bay: shut without a nurse, then cures and charges
-	var bay = g.place_room("sickbay", Vector2i(12, 3), 0, true)
+	var bay = g.place_room("sickbay", Vector2i(46, 4), 0, true)
 	var z = test_pax()
 	g.pax.append(z)
 	g.fall_ill(z)
@@ -867,7 +867,7 @@ func sick_self_test() -> void:
 	g.pax.erase(q1)
 	g.pax.erase(q2)
 	g.phase = g.PH_PORT
-	save_ok = save_ok and g.count_rooms("sickbay") == 0 and g.load_game(96) and g.count_rooms("sickbay") == 1 and first_room("sickbay").rect.position == Vector2i(12, 3)
+	save_ok = save_ok and g.count_rooms("sickbay") == 0 and g.load_game(96) and g.count_rooms("sickbay") == 1 and first_room("sickbay").rect.position == Vector2i(46, 4)
 	var n_rooms: int = g.rooms.size()
 	save_ok = save_ok and SaveGame.write(96, no_bay) and g.load_game(96) and g.count_rooms("sickbay") == 0 and g.rooms.size() == n_rooms - 1
 	SaveGame.remove(96)
@@ -1486,10 +1486,10 @@ func order_edges() -> Dictionary:
 	var build_money: float = g.money
 	g.decks = 2
 	g.rebuild_nav()
-	var foot := Vector2i(16, 5)
+	var foot := Vector2i(22, 5)
 	var head: Vector2i = foot + Vector2i(0, g.DECK_OFF)
 	g.levels.link(foot, head)
-	var up = g.place_room("cabins", Vector2i(15, g.DECK_OFF), 0, true)
+	var up = g.place_room("cabins", Vector2i(19, g.DECK_OFF), 0, true)
 	g.rebuild_nav()
 	g.phase = g.PH_SEA
 	var decks_ok: bool = up != null and g.deck_of(up.entry) == 1
@@ -1624,7 +1624,7 @@ func suite_edges(s1, s2) -> Dictionary:
 
 	# ---- ill: bed rest means their own Suite, and nobody else's bed
 	g.pax.clear()
-	var ill = swell_pax(s2, Vector2i(12, 9))
+	var ill = swell_pax(s2, Vector2i(13, 7))
 	g.pax.append(ill)
 	ill.ill = true
 	ill.ill_griped = true
@@ -1691,17 +1691,17 @@ func suite_edges(s1, s2) -> Dictionary:
 	var build_money: float = g.money
 	g.decks = 2
 	g.rebuild_nav()
-	var foot := Vector2i(16, 5)
+	var foot := Vector2i(22, 5)
 	var head: Vector2i = foot + Vector2i(0, g.DECK_OFF)
 	g.levels.link(foot, head)
-	var up = g.place_room("suite", Vector2i(15, g.DECK_OFF), 0, true)
+	var up = g.place_room("suite", Vector2i(19, g.DECK_OFF), 0, true)
 	g.rebuild_nav()
 	g.phase = g.PH_SEA
 	var decks_ok: bool = up != null and g.deck_of(up.entry) == 1 and g.suite_beds() == 3 * Suites.BEDS
 	for by_lift in [false, true]:
 		if by_lift:
 			g.lifts[foot] = g.new_lift()
-		var u = swell_pax(up, Vector2i(12, 9))
+		var u = swell_pax(up, Vector2i(13, 7))
 		g.pax.append(u)
 		u.needs["rest"] = 10.0
 		u.state = g.ST_IDLE
@@ -1840,11 +1840,11 @@ func suite_self_test() -> void:
 	none_ok = none_ok and g.v_suite_left == 0 and g.v_suite_happy == 0 and not Suites.is_guest(PaxTypes.default_type()) and not PaxTypes.ids().has(Suites.GUEST)
 
 	# ---- bookings: by reputation, and steeper than the cabins
-	var s1 = g.place_room("suite", Vector2i(25, 0), 0, true)
-	var s2 = g.place_room("suite", Vector2i(28, 0), 0, true)
+	var s1 = g.place_room("suite", Vector2i(28, 0), 0, true)
+	var s2 = g.place_room("suite", Vector2i(31, 0), 0, true)
 	var book_ok: bool = s1 != null and s2 != null
 	if not book_ok:
-		print("SUITE TEST: FAIL  the test ship has no room for two Suites at (25, 0) and (28, 0)")
+		print("SUITE TEST: FAIL  the test ship has no room for two Suites at (28, 0) and (31, 0)")
 		return
 	book_ok = g.suite_beds() == 2 * Suites.BEDS and g.total_beds() == g.cabin_beds() + 4 and int(g.DEFS["suite"]["cap"]) == Suites.BEDS and g.DEFS["suite"]["size"] == g.DEFS["cabins"]["size"]
 	var sold := {}
@@ -1968,10 +1968,10 @@ func suite_self_test() -> void:
 
 	# ---- singing in the corridor: the same verse costs a Suite guest far more
 	g.pax.clear()
-	var singer = test_pax(Vector2i(12, 9))
+	var singer = test_pax(Vector2i(13, 7))
 	singer.rowdy = true
-	var near_r = test_pax(Vector2i(13, 9))
-	var near_s = swell_pax(s1, Vector2i(11, 9))
+	var near_r = test_pax(Vector2i(14, 7))
+	var near_s = swell_pax(s1, Vector2i(11, 7))
 	for p in [singer, near_r, near_s]:
 		g.pax.append(p)
 	g.rowdy_verse(singer)
@@ -2007,16 +2007,16 @@ func suite_self_test() -> void:
 	var edges_ok: bool = edge.values().all(func(v): return v)
 
 	# ---- they rest in their own Suite and nowhere else
-	var h = swell_pax(s1, Vector2i(12, 9))
+	var h = swell_pax(s1, Vector2i(13, 7))
 	g.pax.append(h)
 	h.needs["rest"] = 10.0
 	g.seek(h, "rest")
 	var rest_ok: bool = h.state == g.ST_WALK and h.goal == "cabin" and h.room == s1 and g.pick_room(h, "rest") == null
-	var other = swell_pax(s2, Vector2i(12, 9))
+	var other = swell_pax(s2, Vector2i(13, 7))
 	other.needs["rest"] = 10.0
 	g.seek(other, "rest")
 	rest_ok = rest_ok and other.room == s2
-	var lodger = test_pax(Vector2i(12, 9))
+	var lodger = test_pax(Vector2i(13, 7))
 	lodger.needs["rest"] = 10.0
 	g.seek(lodger, "rest")
 	rest_ok = rest_ok and lodger.room != null and lodger.room.type == "cabins"
@@ -2612,7 +2612,7 @@ func weather_edges() -> Dictionary:
 	var before: float = g.money
 	g.demolish(pool)
 	var refund: float = g.money - before
-	for i in 20:
+	for i in 200:      # long enough to wander off
 		g.step_pax(bather, 0.05)
 	w.v_shut = 0
 	g.lbl_tannoy.text = ""
@@ -2702,7 +2702,7 @@ class Desk:
 func spare_spots(n: int) -> Array:
 	# Empty places for a Cabin Block on the test ship, indoors: along the top rail, and then in the space across the corridor.
 	var out: Array = []
-	for y in [0, 14]:
+	for y in [0, 4]:
 		var x: int = Ships.wall_at(0) + 1
 		while x < g.hull_w and out.size() < n:
 			if g.can_place("cabins", Vector2i(x, y), 0):
@@ -3347,22 +3347,22 @@ func luxury_self_test() -> void:
 	g.lux.open_all = false
 	g.money = 50000.0
 	var rank_ok: bool = g.career.rank() == 0 and not g.lux.may_build(g, "spa") and not g.lux.may_build(g, "table") and g.lux.may_build(g, "buffet")
-	rank_ok = rank_ok and g.place_room("spa", Vector2i(27, 3), 0) == null and g.place_room("table", Vector2i(31, 12), 2) == null and g.money == 50000.0 and g.rooms.all(func(r): return not Luxury.TYPES.has(r.type))
+	rank_ok = rank_ok and g.place_room("spa", Vector2i(30, 3), 0) == null and g.place_room("table", Vector2i(36, 8), 2) == null and g.money == 50000.0 and g.rooms.all(func(r): return not Luxury.TYPES.has(r.type))
 	rank_ok = rank_ok and g.lux.lock_tip(g, "spa").contains("Captain of Some Repute") and g.lux.refusal(g, "table").contains("Commodore of Cocktails")
 	for goal in g.career.GOALS:      # sixteen anchors make a Captain of Some Repute, twenty-eight a Commodore
 		if g.career.anchors() < 16:
 			g.career.done[goal["id"]] = true
 	rank_ok = rank_ok and g.career.rank() == 3 and g.lux.may_build(g, "spa") and not g.lux.may_build(g, "table")
-	var spa = g.place_room("spa", Vector2i(27, 3), 0)
+	var spa = g.place_room("spa", Vector2i(30, 3), 0)
 	rank_ok = rank_ok and spa != null and g.money == 50000.0 - 9000.0
 	for goal in g.career.GOALS:
 		if g.career.anchors() < 28:
 			g.career.done[goal["id"]] = true
 	rank_ok = rank_ok and g.career.rank() == 4 and g.lux.may_build(g, "table")
-	var table = g.place_room("table", Vector2i(31, 12), 2)
+	var table = g.place_room("table", Vector2i(36, 8), 2)
 	rank_ok = rank_ok and table != null and g.money == 50000.0 - 21000.0
 	if spa == null or table == null:
-		print("LUXURY TEST: FAIL  the test ship has no room for a Spa at (27, 3) and a Captain's Table at (31, 12)")
+		print("LUXURY TEST: FAIL  the test ship has no room for a Spa at (30, 3) and a Captain's Table at (36, 8)")
 		return
 	rank_ok = rank_ok and g.DEFS["spa"]["size"] == Vector2i(4, 3) and g.DEFS["table"]["size"] == Vector2i(5, 3) and g.STAFFED.has("spa") and g.STAFFED.has("table") and g.lux.aboard(g) and g.lux.spas == 1 and g.lux.tables == 1 \
 		and Engineering.WEAR.has("spa") and Engineering.WEAR.has("table") and g.BUILD_ORDER.has("spa") and g.BUILD_ORDER.has("table") and not g.career_stats(false)["rooms"].has("spa")
@@ -3571,7 +3571,7 @@ func luxury_self_test() -> void:
 	g.career.t_covers = 0
 	g.lux.open_all = false      # a save may hold what the rank would not let you build again
 	save_ok = save_ok and not g.lux.aboard(g) and g.load_game(96) and g.count_rooms("spa") == 1 and g.count_rooms("table") == 1 and g.rooms.size() == rooms_n and g.lux.aboard(g) \
-		and first_room("spa").rect == Rect2i(27, 3, 4, 3) and first_room("table").rect == Rect2i(31, 12, 5, 3) and g.career.t_spa == 2 and g.career.t_covers == 2
+		and first_room("spa").rect == Rect2i(30, 3, 4, 3) and first_room("table").rect == Rect2i(36, 8, 5, 3) and g.career.t_spa == 2 and g.career.t_covers == 2
 	var old: Dictionary = data.duplicate(true)
 	old["rooms"] = (old["rooms"] as Array).filter(func(it): return not Luxury.TYPES.has(str(it["type"])))
 	(old["career"] as Dictionary).erase("t_spa")
@@ -3589,10 +3589,10 @@ func luxury_self_test() -> void:
 	g.day_t = 0.5 * g.DAY_LEN
 	g.lux.open_all = true
 	g.lux.sail(g)
-	var spa_a = g.place_room("spa", Vector2i(27, 3), 0, true)
-	var spa_b = g.place_room("spa", Vector2i(18, 13), 2, true)
-	var tab_a = g.place_room("table", Vector2i(31, 12), 2, true)
-	var tab_b = g.place_room("table", Vector2i(24, 14), 2, true)
+	var spa_a = g.place_room("spa", Vector2i(30, 3), 0, true)
+	var spa_b = g.place_room("spa", Vector2i(30, 8), 2, true)
+	var tab_a = g.place_room("table", Vector2i(36, 8), 2, true)
+	var tab_b = g.place_room("table", Vector2i(42, 8), 2, true)
 	var edge_ok: bool = spa_a != null and spa_b != null and tab_a != null and tab_b != null and g.lux.aboard(g) and g.lux.spas == 2 and g.lux.tables == 2
 	var edge_why := ""
 	if edge_ok:

@@ -103,29 +103,29 @@ func build() -> void:
 	var plan: Array = []      # [type, cell, door]. Whatever will not go where it says finds a berth of its own (scripts/berths.gd)
 	if starter:
 		plan = [
-			["checkin", Vector2i(14, 7), 1], ["buffet", Vector2i(17, 6), 0], ["toilet", Vector2i(23, 7), 0],
-			["bar", Vector2i(25, 7), 0], ["mess", Vector2i(17, 11), 2],
+			["checkin", Vector2i(15, 4), 1], ["buffet", Vector2i(18, 3), 0], ["toilet", Vector2i(23, 4), 0],
+			["bar", Vector2i(26, 4), 0], ["mess", Vector2i(18, 8), 2],
 		]
 		var sc := 4
 		for a in args:
 			if a.begins_with("--cabins="):
 				sc = int(a.get_slice("=", 1))
 		for i in sc:
-			plan.append(["cabins", Vector2i(10 + i * 3, 0), 0])
+			plan.append(["cabins", Vector2i(13 + i * 3, 0), 0])
 	elif big:
 		plan = big_plan(careless)
 	else:
 		plan = [
-			["checkin", Vector2i(14, 7), 1], ["checkin", Vector2i(14, 11), 1],
-			["buffet", Vector2i(17, 6), 0], ["toilet", Vector2i(23, 7), 0], ["toilet", Vector2i(23, 11), 2],
-			["bar", Vector2i(25, 7), 0], ["theatre", Vector2i(31, 5), 0],
-			["shop", Vector2i(25, 11), 2], ["pool", Vector2i(2, 13), 2],
+			["checkin", Vector2i(15, 4), 1], ["checkin", Vector2i(15, 8), 1],
+			["buffet", Vector2i(18, 3), 0], ["toilet", Vector2i(23, 4), 0], ["toilet", Vector2i(23, 8), 2],
+			["bar", Vector2i(26, 4), 0], ["theatre", Vector2i(34, 3), 2],
+			["shop", Vector2i(26, 8), 2], ["pool", Vector2i(2, 9), 2],
 		]
 		if not args.has("--nomess"):
-			plan.append(["mess", Vector2i(23, 3), 2])
+			plan.append(["mess", Vector2i(42, 4), 0])
 		for i in blocks:
-			plan.append(["cabins", Vector2i(10 + i * 3, 0), 0])
-			plan.append(["cabins", Vector2i(10 + i * 3, 18), 2])
+			plan.append(["cabins", Vector2i(13 + i * 3, 0), 0])
+			plan.append(["cabins", Vector2i(13 + i * 3, 12), 2])
 	for a in args:
 		if a.begins_with("--suites="):      # Suites carry on where the cabins leave off
 			var n: int = clampi(int(a.get_slice("=", 1)), 0, 12)
@@ -149,13 +149,13 @@ func build() -> void:
 		g.refit.set_level("lifeboats", 0)     # the ship a new player has: beds outrun the seats
 	g.apply_refit()
 	if (not starter and not nodesk and not big) or extras.has("desk"):
-		plan.append(["desk", Vector2i(17, 11), 2])
+		plan.append(["desk", Vector2i(18, 8), 2])
 	if extras.has("casino"):
-		plan.append(["casino", Vector2i(17, 3), 2])
+		plan.append(["casino", Vector2i(42, 8), 2])
 	if extras.has("boutique"):
-		plan.append(["boutique", Vector2i(31, 11), 2])
+		plan.append(["boutique", Vector2i(34, 8), 2])
 	if args.has("--sickbay"):      # a Sick Bay by the cabins, and one more steward to be the nurse
-		plan.append(["sickbay", Vector2i(12, 3), 2])
+		plan.append(["sickbay", Vector2i(46, 8), 2])
 		stewards += 1
 	for a in args:      # --spa=N and --table=N: the two late-game rooms (scripts/luxury.gd), each with a steward of its own
 		if a.begins_with("--spa=") or a.begins_with("--table="):
@@ -166,9 +166,9 @@ func build() -> void:
 				plan.erase(item)
 	var roomy: bool = args.has("--roomy")      # a ship provisioned for its headcount: a second Buffet and two more Toilets, and another of each upstairs
 	if roomy and not starter and not big:
-		plan.append(["buffet", Vector2i(3, 4), 0])
-		plan.append(["toilet", Vector2i(28, 7), 0])
-		plan.append(["toilet", Vector2i(28, 11), 2])
+		plan.append(["buffet", Vector2i(3, 3), 0])
+		plan.append(["toilet", Vector2i(29, 4), 0])
+		plan.append(["toilet", Vector2i(29, 8), 2])
 		stewards += 1
 	if big:
 		g.decks = Ships.MOST
@@ -182,19 +182,19 @@ func build() -> void:
 		if g.decks > 1:
 			# The bottom row of cabins moves upstairs, with a bar and toilets for company.
 			for item in plan:
-				if item[0] == "cabins" and item[1].y == 18:
-					item[1] = Vector2i(item[1].x + 5, g.DECK_OFF)
+				if item[0] == "cabins" and item[1].y == 12:
+					item[1] = Vector2i(item[1].x + 6, g.DECK_OFF)
 					item[2] = 0
-			plan.append(["bar", Vector2i(23, g.DECK_OFF + 7), 0])
-			plan.append(["toilet", Vector2i(26, g.DECK_OFF + 7), 0])
+			plan.append(["bar", Vector2i(26, g.DECK_OFF + 4), 0])
+			plan.append(["toilet", Vector2i(29, g.DECK_OFF + 4), 0])
 			if roomy:
-				plan.append(["buffet", Vector2i(23, g.DECK_OFF + 11), 2])
-				plan.append(["toilet", Vector2i(28, g.DECK_OFF + 7), 0])
+				plan.append(["buffet", Vector2i(26, g.DECK_OFF + 8), 2])
+				plan.append(["toilet", Vector2i(30, g.DECK_OFF + 8), 0])
 				stewards += 1
 			if args.has("--upperextra"):
 				# A second helping of cabins upstairs, to see what the stairs can take.
 				for i in blocks:
-					plan.append(["cabins", Vector2i(15 + i * 3, g.DECK_OFF + 18), 2])
+					plan.append(["cabins", Vector2i(19 + i * 3, g.DECK_OFF + 12), 2])
 				while beds_planned(plan) > int(g.refit.value("pax_limit")) and not g.refit.is_maxed("lifeboats"):
 					g.refit.set_level("lifeboats", g.refit.level("lifeboats") + 1)
 	if g.decks > 1:      # stairs from each deck to the next, then lifts, before anything can get in the way
@@ -221,7 +221,7 @@ func build() -> void:
 				if item[0] == "pool" and a == "--pool=none":
 					plan.erase(item)
 				elif item[0] == "pool" and a == "--pool=upper" and g.upper_deck:
-					item[1] = Vector2i(9, g.DECK_OFF + 13)
+					item[1] = Vector2i(13, g.DECK_OFF + 9)
 	for a in args:      # --less=buffet:1,toilet:2 takes rooms out of the plan, the last of each kind first: for seeing what a ship short of something is like
 		if a.begins_with("--less="):
 			for bit in a.get_slice("=", 1).split(","):
@@ -240,24 +240,24 @@ func build() -> void:
 		# A corridor spine down the middle, and walls fencing in the check-in queues.
 		g.money += 5000.0
 		g.tool = "carpet"
-		for x in range(2, 34):
+		for x in range(2, 48):
 			for d in (g.decks if big else 1):      # and the same again upstairs
-				g.paint(Vector2i(x, d * g.DECK_OFF + 9))
-				g.paint(Vector2i(x, d * g.DECK_OFF + 10))
+				g.paint(Vector2i(x, d * g.DECK_OFF + 6))
+				g.paint(Vector2i(x, d * g.DECK_OFF + 7))
 		if big and not careless:
 			# The sensible ship carpets the cabin fronts and the ways across as well, and runs the spine on into the bow.
 			g.money += 6000.0
 			for deck in range(0, g.decks * g.DECK_OFF, g.DECK_OFF):
-				for x in range(2, 39):
-					for y in ([2, 17] if x < 36 else [9, 10]):
+				for x in range(2, 58):
+					for y in ([2, 11] if x < 55 else [6, 7]):
 						g.paint(Vector2i(x, deck + y))
 				for x in Berths.ACROSS:
-					for y in range(3, 17):
+					for y in range(3, 11):
 						g.paint(Vector2i(x, deck + y))
 		g.tool = "wall"
-		for x in range(11, 13):
-			g.paint(Vector2i(x, 6))
-			g.paint(Vector2i(x, 13))
+		for x in range(13, 15):
+			g.paint(Vector2i(x, 3))
+			g.paint(Vector2i(x, 10))
 		g.tool = ""
 	for a in args:      # --more=buffet:1,toilet:2 finds deck for more rooms, with a steward for each that wants one
 		if a.begins_with("--more="):
@@ -323,8 +323,8 @@ func add_room(type: String) -> bool:
 	var size: Vector2i = g.DEFS[type]["size"]
 	for deck in range(0, g.decks * g.DECK_OFF, g.DECK_OFF):
 		for d in [0, 2]:
-			for x in range(3, 40):
-				for y in range(3, 17 - size.y):
+			for x in range(3, g.hull_w):
+				for y in range(3, 11 - size.y):
 					var c := Vector2i(x, deck + y)
 					if not g.can_place(type, c, d):
 						continue
@@ -364,7 +364,7 @@ func captain() -> void:
 		season_man.ready_for_sea()
 		return
 	if args.has("--latebay") and g.count_rooms("sickbay") == 0 and g.v_ill >= Sickbay.OUTBREAK:
-		if g.place_room("sickbay", Vector2i(12, 3), 2) != null:
+		if g.place_room("sickbay", Vector2i(46, 8), 2) != null:
 			g.hire("steward")
 			print("   LATE BAY: a Sick Bay and a nurse, before cruise %d" % (g.voyage + 1))
 	for a in args:
@@ -462,7 +462,7 @@ func big_plan(careless: bool = false) -> Array:
 	# 2 Theatres, 2 Pools, 4 Bars, a Casino, 2 Gift Shops and one Tour Desk, 3 flights of stairs and 2 lifts.
 	# --bigship is the same ship built for her headcount: 9 Buffets, 20 Toilets, 6 Bars, 3 Pools, 2 Casinos, 8 Gift Shops and a
 	# Duty Free, 5 Tour Desks, 2 Sick Bays and 2 more flights of stairs.
-	var plan: Array = [["checkin", Vector2i(14, 7), 1], ["checkin", Vector2i(14, 11), 1]]
+	var plan: Array = [["checkin", Vector2i(15, 4), 1], ["checkin", Vector2i(15, 8), 1]]
 	var decks_of := func(type: String, decks: Array) -> void:      # (-1 - deck, 0) means anywhere, that deck first
 		for d in decks:
 			plan.append([type, Vector2i(-1 - int(d), 0), 0])

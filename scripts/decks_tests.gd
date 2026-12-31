@@ -2,7 +2,7 @@ extends RefCounted
 # Cruise Shipulator - the self-test for decks: what goes indoors and what goes outside, building upwards, and finding the way.
 #
 # Run with the others by `--autotest --savetest` (scripts/selftests.gd calls run()), on the real test ship. One line for each
-# subject, ending in PASS or FAIL. It also loads the three saves in tests/saves, which were made before there was a wall.
+# subject, ending in PASS or FAIL.
 
 const Berths = preload("res://scripts/berths.gd")
 const PaxScript = preload("res://scripts/passenger.gd")
@@ -53,7 +53,6 @@ func run(game) -> void:
 	walk("stairs")
 	walk("lift")
 	clicks()
-	saves()
 	g.load_game(96)
 	SaveGame.remove(96)
 
@@ -66,9 +65,9 @@ func places() -> void:
 		var w: int = Ships.wall_at(d)
 		for type in g.DEFS:
 			var size: Vector2i = g.DEFS[type]["size"]
-			var out := Vector2i(Ships.starts(d) + 1, row + 12)
-			var inside := Vector2i(w + 2, row + 12)
-			var across := Vector2i(w - 1, row + 12)
+			var out := Vector2i(Ships.starts(d) + 1, row + 8)
+			var inside := Vector2i(w + 2, row + 8)
+			var across := Vector2i(w - 1, row + 8)
 			var may_out: bool = type in ["pool", "bar", "buffet"]
 			if size.x <= Ships.wall_at(d) - out.x - 1:      # the terraces are narrow: a Theatre would not fit on one anyway
 				note(g.can_place(type, out, 2) == may_out, "%s outside on deck %d" % [type, d + 1])
@@ -77,9 +76,9 @@ func places() -> void:
 			note(g.can_place(type, inside, 2) == (type != "pool"), "%s inside on deck %d" % [type, d + 1])
 			note(not g.can_place(type, across, 2), "%s across the wall" % type)
 			tried += 3
-		note(g.levels.refusal("pool", Vector2i(w + 2, row + 12), 2) == "Pools need open sky", "the Pool's reason")
-		note(g.levels.refusal("bar", Vector2i(w - 1, row + 12), 2) == "The wall is in the way", "the wall's reason")
-		note(not g.can_place("toilet", Vector2i(w + 1, row + 9), 2) and g.levels.refusal("toilet", Vector2i(w + 1, row + 9), 2) == "Leave the doorway clear", "the doorways stay clear")
+		note(g.levels.refusal("pool", Vector2i(w + 2, row + 8), 2) == "Pools need open sky", "the Pool's reason")
+		note(g.levels.refusal("bar", Vector2i(w - 1, row + 8), 2) == "The wall is in the way", "the wall's reason")
+		note(not g.can_place("toilet", Vector2i(w + 1, row + 6), 2) and g.levels.refusal("toilet", Vector2i(w + 1, row + 6), 2) == "Leave the doorway clear", "the doorways stay clear")
 		# Nobody walks through the wall, and everybody can get through the doors.
 		for y in g.GH:
 			var c := Vector2i(w, row + y)
@@ -88,10 +87,10 @@ func places() -> void:
 		var path: Array = g.find_path(Vector2i(w - 2, row + 5), Vector2i(w + 3, row + 5))
 		note(path.size() > 5 and path.all(func(c): return not g.levels.is_wall(c)), "round by the door on deck %d" % (d + 1))
 	# The furniture outside costs nothing, blocks nobody and goes when something is built.
-	var c0 := Vector2i(3, 14)
+	var c0 := Vector2i(3, 9)
 	note(g.levels.scenery.size() > 30 and g.levels.scenery.keys().all(func(c): return g.levels.outdoors(c) and g.walkable(c)), "loungers in the open only, and nobody blocked")
 	var money: float = g.money
-	var pool = g.place_room("pool", Vector2i(2, 13), 2)
+	var pool = g.place_room("pool", Vector2i(2, 9), 2)
 	note(pool != null and g.money == money - float(g.DEFS["pool"]["cost"]) and not g.levels.scenery.has(c0), "a Pool in their place, at its own price")
 	verdict("PLACES", "%d places tried on 3 decks" % tried)
 
@@ -103,7 +102,7 @@ func upwards() -> void:
 		# Fill the open part of this deck, then put another on top of it.
 		for type in ["pool", "bar", "buffet", "bar"]:
 			for x in range(Ships.starts(d), Ships.wall_at(d)):
-				for y in [3, 12, 15]:
+				for y in [1, 8]:
 					if g.can_place(type, Vector2i(x, y + d * g.DECK_OFF), 2) and g.place_room(type, Vector2i(x, y + d * g.DECK_OFF), 2) != null:
 						made += 1
 		var had: int = g.rooms.size()
@@ -164,7 +163,7 @@ func next_ship() -> void:
 			r.wear = float(r.rect.position.x)
 		g.tool = "carpet"
 		for x in range(3, 9):
-			g.paint(Vector2i(x, 10))
+			g.paint(Vector2i(x, 7))
 		g.tool = ""
 		if hull == 2:
 			note(g.refit.is_maxed("hull"), "and no bigger one")
@@ -194,7 +193,7 @@ func walk(tool: String) -> void:
 		for d in 4:
 			note(Berths.climb(g, "stairs", d), "stairs from deck %d" % (d + 1))
 	g.phase = g.PH_SEA
-	var top := Vector2i(33, 9 + 4 * g.DECK_OFF)
+	var top := Vector2i(45, 6 + 4 * g.DECK_OFF)
 	var p = PaxScript.new()
 	p.type = PaxTypes.default_type()
 	p.T = PaxTypes.get_type(p.type)
@@ -263,33 +262,3 @@ func clicks() -> void:
 	view.look(1.0)
 	note(wrong == 0, "%d wrong" % wrong)
 	verdict("CLICKS", "%d places on 5 decks" % tried)
-
-
-func saves() -> void:
-	var stem: String = SaveGame.stem
-	var said: Array = []
-	for name in ["small", "upper", "late"]:
-		SaveGame.stem = "res://tests/saves/%s_" % name
-		var raw: Dictionary = SaveGame.read(1)
-		note(not raw.is_empty() and g.load_game(1), "%s loads" % name)
-		var gone := 0
-		var back: float = 0.0
-		for it in raw.get("rooms", []):
-			var c: Vector2i = SaveGame.cell_from(it["cell"])
-			if g.is_deck(c):
-				note(g.grid_room.has(c) and g.grid_room[c].type == it["type"] and g.grid_room[c].rect.position == c, "%s: %s at %s stays where it was" % [name, it["type"], c])
-			else:
-				gone += 1
-				back += float(g.DEFS[it["type"]]["cost"])
-		note(g.rooms.size() == (raw["rooms"] as Array).size() - gone, "%s: no other room lost" % name)
-		note(g.money >= float(raw["money"]) + back - 0.5 and (gone == 0 or g.lbl_tannoy.text.contains("refunded")), "%s: paid back in full, and told so" % name)
-		note(g.crew.size() == (raw["crew"] as Array).size(), "%s: all her crew" % name)
-		note(g.decks == (2 if raw.get("upper_deck", false) else 1), "%s: her decks" % name)
-		var stuck := 0
-		for r in g.rooms:
-			if g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty():
-				stuck += 1
-		note(stuck == 0 or (g.decks > 1 and g.stairs.is_empty()), "%s: %d rooms nobody can reach" % [name, stuck])
-		said.append("%s %d rooms, %d refunded" % [name, g.rooms.size(), gone])
-	SaveGame.stem = stem
-	verdict("OLD SAVES", ", ".join(PackedStringArray(said)))

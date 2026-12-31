@@ -19,10 +19,10 @@ const LOW := 0.3            # the near walls
 const CAP := "fbf9f6"
 const LILAC := "a893c4"
 const GOLD := "e0a64e"
-const HULL := "eef0f7"
 const TEAK := "ecc592"
 const HALL := "f3e6d2"      # the floor indoors
-const BEAM := 20.0
+const L_NAME := 50.8          # where her name is along her side
+const BEAM := float(Ships.BEAM)
 const KEEL := -3.3          # the water, below the lowest deck
 const KINDS := ["regular", "pensioner", "family", "party", "roller", "culture", "pincher", "steward", "cleaner", "engineer", "officer", "swell"]
 
@@ -90,7 +90,6 @@ var marks: Array = []       # for the flat layer: [where in the world, what, who
 var low := false
 var lit := -1
 var tile := PlaneMesh.new()
-static var bow := 3.4       # how far past the last square this ship's reaches (scripts/ships.gd)
 var plate := Label3D.new()  # her name, on the stern
 var side := Label3D.new()   # and down her side, towards the bow
 
@@ -123,11 +122,11 @@ func setup(game) -> void:
 	sun.shadow_bias = 0.05
 	sun.shadow_normal_bias = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 160.0
+	sun.directional_shadow_max_distance = 220.0
 	add_child(sun)
 	var sea := MeshInstance3D.new()
 	var p := PlaneMesh.new()
-	p.size = Vector2(320, 320)
+	p.size = Vector2(900, 900)
 	sea.mesh = p
 	sea.material_override = water
 	sea.position.y = KEEL
@@ -142,12 +141,13 @@ func setup(game) -> void:
 		sign.shaded = false
 		add_child(sign)
 	plate.modulate = Color("fbf6e6")
-	plate.position = Vector3(-0.44, -1.32, 10)
+	plate.position = Vector3(-0.44, -1.32, BEAM * 0.5)
 	plate.rotation_degrees.y = -90
 	side.pixel_size = 0.0096
-	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quay.mesh = quay_mesh()
 	quay.material_override = toy
+	quay.position.z = Liner.C - 10.0      # it was drawn for a gangway ten squares along
 	add_child(quay)
 	add_child(ghost)
 	add_child(cam)
@@ -572,30 +572,13 @@ func prop(what: String) -> Mesh:
 
 # ---------------------------------------------------------------- the hull
 static func outline(long: float, grow: float, from: float = 0.0) -> PackedVector2Array:
-	# Round the edge of a deck: from the tip of the bow down the far side, round the stern and up the near side to the
-	# tip again. A deck that starts further forward than the one below has a squarer end.
-	var tip := Vector2(long + bow + grow, BEAM * 0.5)
-	var p := PackedVector2Array()
-	if Liner.on():      # her after decks run straight on into the rest of her
-		return after_deck(long + 0.75, grow, from)
-	for i in 15:
-		p.append(curve(tip, Vector2(long - 0.2, -0.5 - grow), Vector2(long - 9.0, -grow), i / 14.0))
-	var r: float = 2.2 if from == 0.0 else 0.4
-	for i in 9:
-		var a: float = -PI / 2 - PI / 2 * i / 8.0
-		p.append(Vector2(from + r + cos(a) * (r + grow), r + sin(a) * (r + grow)))
-	for i in 9:
-		var a2: float = PI - PI / 2 * i / 8.0
-		p.append(Vector2(from + r + cos(a2) * (r + grow), BEAM - r + sin(a2) * (r + grow)))
-	for i in 15:
-		p.append(curve(Vector2(long - 9.0, BEAM + grow), Vector2(long - 0.2, BEAM + 0.5 + grow), tip, i / 14.0))
-	return p
-
-
-static func after_deck(end: float, grow: float, from: float) -> PackedVector2Array:
+	# Round the edge of the squares that can be built on: from the middle of the forward end down the far side, round the
+	# stern and back up the near side. A deck that starts further forward than the one below has a squarer end.
+	var end: float = long + 0.75
 	var p := PackedVector2Array([Vector2(end, BEAM * 0.5)])
 	for i in 14:
-		p.append(Vector2(lerpf(end, end - 9.0, i / 13.0), -grow))
+		var x: float = lerpf(end, minf(end - 9.0, Liner.shoulder()), i / 13.0)
+		p.append(Vector2(x, BEAM * 0.5 - minf(BEAM * 0.5, Ships.half_at_rail(x)) - grow))
 	var r: float = 2.6 if from == 0.0 else 0.4
 	for i in 9:
 		var a: float = -PI / 2 - PI / 2 * i / 8.0
@@ -603,10 +586,6 @@ static func after_deck(end: float, grow: float, from: float) -> PackedVector2Arr
 	for i in range(p.size() - 1, -1, -1):
 		p.append(Vector2(p[i].x, BEAM - p[i].y))
 	return p
-
-
-static func curve(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
-	return a.lerp(b, t).lerp(b.lerp(c, t), t)
 
 
 func boats() -> int:
@@ -625,62 +604,18 @@ func hull(d: int) -> void:
 	var B: float = BEAM
 	var she: Dictionary = Ships.get_ship(g.refit.level("hull"))
 	var paint: Array = she["paint"]
-	bow = she["bow"]
 	plate.text = str(she["name"])
 	side.text = plate.text
 	side.modulate = Color(paint[0])
-	var name_from: float = L - 9.0 - 0.36 * plate.text.length()
-	side.position = Vector3(L - 9.0, -2.4, B + 0.36)
-	plate.pixel_size = minf(0.0068, 0.145 / str(she["name"]).length())
-	if Liner.on():
-		Liner.build(k, L, paint, boats())
-		k.flat(outline(L, 0.34), -0.004, "e9d3b0")
-		upper_works(k, d, L, B, paint, gates)
-		hull_node.mesh = k.mesh()
-		side.visible = false
-		sun.directional_shadow_max_distance = 260.0
-		return
-	k.band(outline(L, 0.34), 0.0, -0.4, CAP)
-	k.band(outline(L, 0.34), -0.4, -2.7, HULL, 0.1)
-	k.band(outline(L, 0.22), -2.7, -2.92, paint[0])
-	k.band(outline(L, 0.2), -2.92, -3.6, paint[1], 0.1)
-	tubes(k, outline(L, 0.36), -0.42, 0.05, "c4c9dc")
+	plate.pixel_size = minf(0.0068, 0.145 / plate.text.length())
+	side.pixel_size = minf(0.0096, 0.15 / side.text.length())
+	var at := Vector2(L_NAME, Liner.half_at(L_NAME, -0.9))      # on her side, turned to lie along it
+	var lean: float = at.y - Liner.half_at(L_NAME + 1.0, -0.9)
+	side.position = Vector3(at.x, -0.9, Liner.C + at.y + 0.2)
+	side.rotation.y = atan(lean)
+	Liner.build(k, L, paint, boats(), int(she["decks"]) + 1)
 	k.flat(outline(L, 0.34), -0.004, "e9d3b0")
-	# lifeboats in their bays along the near side, and windows wherever there is no bay
-	var n: int = boats()
-	var bays: Array = []
-	var run: float = L - 12.0
-	for i in n:
-		bays.append(3.6 + run * (i + 0.5) / n)
-	for x in bays:
-		k.box(Vector3(x, -1.62, B + 0.3), Vector3(3.1, 1.16, 0.12), "8b93ab", 0.05)
-		k.box(Vector3(x, -1.56, B + 0.32), Vector3(2.9, 1.04, 0.12), "3b4560", 0.04)
-		lifeboat(k, x, B + 0.52)
-	var wx := 2.8
-	while wx < L - 8.6:
-		var free := true
-		for x in bays:
-			free = free and absf(wx - x) > 2.1
-		if free:
-			window(k, Vector3(wx, -1.34, B + 0.3), 0.0)
-		if wx < name_from - 1.0:
-			window(k, Vector3(wx, -2.3, B + 0.26), 0.0)
-		wx += 1.3
-	for row in 2:
-		for z in [3.4, 4.8, 6.2, 13.8, 15.2, 16.6]:
-			window(k, Vector3(-0.3 + row * 0.04, -1.34 - row * 0.96, z), -90.0)
-	k.box(Vector3(-0.34, -1.75, 10), Vector3(0.12, 0.86, 4.6), paint[0], 0.05)
 	upper_works(k, d, L, B, paint, gates)
-	# the foredeck, where nothing can be built: a winch, bollards and a flagstaff
-	var top: float = d * Iso.STOREY
-	k.post(Vector3(L + 1.5, top, 10), 0.3, 0.34, 0.34, "7a8499")
-	k.post(Vector3(L + 1.5, top + 0.33, 10), 0.4, 0.4, 0.09, paint[0])
-	k.tube(Vector3(L + 1.8, top + 0.16, 10), Vector3(L + 2.9, top + 0.05, 10), 0.05, "59616f")
-	k.tube(Vector3(L + bow - 0.4, top, 10), Vector3(L + bow - 0.1, top + 1.5, 10), 0.035, GOLD)
-	k.box(Vector3(L + bow - 0.5, top + 1.1, 10), Vector3(0.7, 0.4, 0.03), "e8413b", 0.01)
-	for z in [7.6, 12.4]:
-		for x in [0.3, 0.75]:
-			k.post(Vector3(L + x, top, z), 0.1, 0.12, 0.26, "59616f")
 	hull_node.mesh = k.mesh()
 
 
@@ -748,17 +683,6 @@ static func window(k: Kit, at: Vector3, turned: float) -> void:
 	k.box(Vector3(0, 0.055, 0.04), Vector3(0.8, 0.43, 0.08), "23588c", 0.08)
 	k.box(Vector3(-0.18, 0.3, 0.06), Vector3(0.32, 0.11, 0.07), "7fc4e6", 0.03)
 	k.base = was
-
-
-static func lifeboat(k: Kit, x: float, z: float) -> void:
-	k.ball(Vector3(x, -1.24, z), Vector3(1.24, 0.34, 0.36), "ff7a24")
-	k.ball(Vector3(x, -1.08, z), Vector3(1.16, 0.36, 0.34), "ff9440")
-	k.box(Vector3(x, -0.92, z), Vector3(1.4, 0.24, 0.48), "fff4e6", 0.1)
-	for i in 4:
-		k.box(Vector3(x - 0.51 + i * 0.34, -0.86, z + 0.22), Vector3(0.2, 0.11, 0.05), "2c6ea6", 0.02)
-	k.tube(Vector3(x - 1.1, -1.12, z + 0.2), Vector3(x + 1.1, -1.12, z + 0.2), 0.03, "ffffff")
-	for s in [-0.9, 0.9]:
-		k.tube(Vector3(x + s, -0.44, z - 0.1), Vector3(x + s, -0.96, z), 0.022, "4a4f66")
 
 
 func rail(k: Kit, r: PackedVector2Array, y: float, gates: Array) -> void:
@@ -1062,11 +986,11 @@ func lift(c: Vector2i) -> void:
 
 # ---------------------------------------------------------------- the follies
 func pad_at() -> Vector3:
-	return Vector3(g.hull_w - 1.9, g.view_deck * Iso.STOREY + 0.45, 1.5)
+	return Vector3(Liner.L * 0.955, Liner.sheer(Liner.L * 0.955) + 0.25, Liner.C)      # on the foredeck
 
 
 func barge_at() -> Vector3:
-	return Vector3(g.hull_w - 3.0, KEEL + 0.1, 23.6)
+	return Vector3(g.hull_w - 3.0, KEEL + 0.1, BEAM + 3.6)
 
 
 func follies(t: float) -> void:

@@ -178,7 +178,7 @@ func test_refit() -> void:
 		if not near(s.value(u["key"]), r.value(u["key"])):
 			same = false
 	check(same, "refit: every level, next cost and effect value match after the round trip")
-	check(s.level("lifeboats") == 2 and near(s.value("pax_limit"), 80.0) and near(s.value("hull_cols"), 35.0) and near(s.value("hold_bonus"), 260.0), "refit: the bought levels and their effects are back")
+	check(s.level("lifeboats") == 2 and near(s.value("pax_limit"), 80.0) and near(s.value("hull_cols"), 50.0) and near(s.value("hold_bonus"), 260.0), "refit: the bought levels and their effects are back")
 	check(typeof(s.levels["lifeboats"]) == TYPE_INT, "refit: levels come back as ints")
 	check(s.is_maxed("gangway") and near(s.buy("gangway"), 0.0) and near(s.buy("lifeboats"), 9000.0), "refit: buying carries on from the loaded level")
 	check(near(s.spent(), bill + 9000.0), "refit: the money spent so far is restored")
@@ -309,7 +309,7 @@ func raw_file(text: String) -> void:
 
 func test_files() -> void:
 	check(SaveGame.VERSION == 1, "savegame: VERSION is 1")
-	check(SaveGame.path(SLOT) == "user://save_97.json" and SaveGame.path(1) == "user://save_1.json", "savegame: path() is user://save_<slot>.json")
+	check(SaveGame.path(SLOT) == "user://liner_97.json" and SaveGame.path(1) == "user://liner_1.json", "savegame: path() is user://liner_<slot>.json")
 	SaveGame.remove(SLOT)
 	check(not SaveGame.exists(SLOT), "savegame: slot 97 starts empty")
 	check(SaveGame.read(SLOT).is_empty(), "savegame: reading a missing save gives {}")
@@ -336,7 +336,7 @@ func test_files() -> void:
 		"provisions": v.save_state(), "entertainment": e.save_state()}
 	check(SaveGame.write(SLOT, data), "savegame: write() returns true")
 	check(not data.has("version") and not data.has("saved_at"), "savegame: write() leaves the caller's Dictionary alone")
-	check(SaveGame.exists(SLOT) and FileAccess.file_exists("user://save_97.json"), "savegame: the file exists afterwards")
+	check(SaveGame.exists(SLOT) and FileAccess.file_exists("user://liner_97.json"), "savegame: the file exists afterwards")
 	var d: Dictionary = SaveGame.read(SLOT)
 	check(int(d.get("version", 0)) == SaveGame.VERSION, "savegame: the version is stamped in")
 	var at: String = str(d.get("saved_at", ""))
@@ -398,7 +398,7 @@ func test_files() -> void:
 		"savegame: the next write replaces a stale temporary file and cleans up")
 	var listed := 0
 	for name in DirAccess.get_files_at("user://"):
-		if str(name).begins_with("save_97"):
+		if str(name).begins_with("liner_97"):
 			listed += 1
 	check(listed == 1, "savegame: the slot is exactly one file on disk (%d)" % listed)
 	# Make the write fail part-way (the temporary file cannot be created): the old save must survive.
@@ -412,7 +412,7 @@ func test_files() -> void:
 		"savegame: and writing works again afterwards")
 
 	SaveGame.remove(SLOT)
-	check(not SaveGame.exists(SLOT) and not FileAccess.file_exists("user://save_97.json"), "savegame: remove() deletes the file")
+	check(not SaveGame.exists(SLOT) and not FileAccess.file_exists("user://liner_97.json"), "savegame: remove() deletes the file")
 	check(SaveGame.read(SLOT).is_empty() and SaveGame.summary(SLOT) == "Empty", "savegame: and the slot is empty again")
 
 

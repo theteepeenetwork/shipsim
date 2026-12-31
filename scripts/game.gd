@@ -66,11 +66,11 @@ const Decks = preload("res://scripts/decks.gd")
 
 # ---------------------------------------------------------------- layout
 const TILE := 30
-const GW := 42
-const GH := 20
+const GW := 60
+const GH := Ships.BEAM
 const ORIGIN := Vector2(10, 44)
-const GANGWAY := Vector2i(0, 10)
-const DECK_OFF := 22          # each deck is the same grid this many rows further down than the one below it
+const GANGWAY := Vector2i(0, 7)
+const DECK_OFF := GH + 2          # each deck is the same grid this many rows further down than the one below it
 const GT := DECK_OFF * (Ships.MOST - 1) + GH     # rows in the whole grid, all the decks there could be
 const STAIR_COST := 300.0
 const STAIR_TIME := 2.0       # seconds to climb a flight with nobody in the way
@@ -464,11 +464,9 @@ func is_deck(c: Vector2i) -> bool:
 		return false
 	if c.x >= hull_w:
 		return false
-	var bow: int = c.x - (hull_w - 8)
-	if bow > 0:
-		var inset: int = int(bow * 1.1)
-		if y < inset or y >= GH - inset:
-			return false
+	var inset: int = Ships.inset(c.x)
+	if y < inset or y >= GH - inset:
+		return false
 	if dk == 0 and c.x == 0 and (y < 2 or y >= GH - 2):
 		return false
 	return true
@@ -3555,7 +3553,7 @@ func present(delta: float) -> void:
 		"cleaners": count_crew("cleaner"), "money": money, "tool": tool, "forecast_net": float(forecast_net()) if total_beds() > 0 and phase == PH_PORT else -1.0,
 		"stocked": int(short["total"]) <= 20, "panel": open_panel_name(), "voyage": voyage, "speed": speed, "day": day}
 	tour_spot = Rect2i()
-	var targets := {"deck": suggest_spot(tool) if DEFS.has(tool) and view_deck == 0 else Rect2(ORIGIN + Vector2(11, 6) * TILE, Vector2(6, 8) * TILE), "gangway": tile_rect(GANGWAY),
+	var targets := {"deck": suggest_spot(tool) if DEFS.has(tool) and view_deck == 0 else Rect2(ORIGIN + Vector2(13, 3) * TILE, Vector2(6, 8) * TILE), "gangway": tile_rect(GANGWAY),
 		"tannoy": Rect2(Tannoy.AREA.position, Vector2(Tannoy.AREA.size.x, 34)), "report": rect_of(report_panel), "report_next": rect_of(btn_next),
 		"speed": Rect2(rect_of(speed_buttons[0][1]).position, Vector2(177, 32))}
 	for k in ["deck", "gangway"]:
@@ -3584,8 +3582,8 @@ func build_cell(c: Vector2i) -> Vector2i:
 
 func suggest_spot(type: String) -> Rect2:
 	# A sensible, valid place for the room in hand, for the tour to point at.
-	var anchors := {"checkin": Vector2i(14, 7), "cabins": Vector2i(11 + 4 * count_rooms("cabins"), 0), "buffet": Vector2i(13, 12), "toilet": Vector2i(18, 6), "bar": Vector2i(4, 4)}
-	var a: Vector2i = anchors.get(type, Vector2i(14, 8))
+	var anchors := {"checkin": Vector2i(15, 4), "cabins": Vector2i(14 + 4 * count_rooms("cabins"), 0), "buffet": Vector2i(18, 8), "toilet": Vector2i(20, 4), "bar": Vector2i(4, 3)}
+	var a: Vector2i = anchors.get(type, Vector2i(15, 5))
 	var sz: Vector2i = DEFS[type]["size"]
 	var best := Vector2i(-1, -1)
 	var best_d := 1e9
@@ -3606,7 +3604,7 @@ func suggest_spot(type: String) -> Rect2:
 				best_d = dist
 	if best.x < 0:
 		tour_spot = Rect2i()
-		return Rect2(ORIGIN + Vector2(11, 6) * TILE, Vector2(6, 8) * TILE)
+		return Rect2(ORIGIN + Vector2(13, 3) * TILE, Vector2(6, 8) * TILE)
 	tour_spot = Rect2i(best, sz)
 	return room_px(tour_spot)
 

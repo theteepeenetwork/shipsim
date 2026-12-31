@@ -18,7 +18,7 @@ const SMALL := 40.0                       # up to this many aboard, one gangway 
 const SPAN := 40.0                        # and by this many more, every gangway is busy
 const FIRST := 5.0                        # the crew's head start (start_voyage() in game.gd)
 const LAST := 14.0                        # and the last few finding a Check-in and getting through it
-const ROWS := [8, 12, 6, 14, 7, 13, 5, 15, 4, 16, 3, 17, 9, 11, 2]      # where the others go, best first: spread along the side, clear of the first
+const ROWS := [5, 9, 3, 11, 4, 10, 2, 6, 8]      # where the others go, best first: spread along the side, clear of the first
 const SPEEDY := 10.0                      # what each gangway past the first brings in a head, in Speedy Boarding: about what the Bar loses by not having them all day
 const NAMES := ["a Second Gangway", "a Third Gangway", "a Fourth Gangway"]
 

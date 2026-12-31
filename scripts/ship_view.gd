@@ -156,13 +156,10 @@ func fit() -> Array:
 	var was: Array = [iso.zoom, iso.origin]
 	iso.zoom = 1.0
 	iso.origin = Vector2.ZERO
-	var top: float = g.view_deck * Iso.STOREY
 	var round_her: Array = Array(Ship3D.outline(g.hull_w, 0.5))
-	if Ship3D.Liner.on():
-		round_her.append_array([Vector2(Ship3D.Liner.length(), 10), Vector2(Ship3D.Liner.length() * 0.8, 10)])
-		top = 11.0
+	round_her.append_array([Vector2(Ship3D.Liner.L, Ship3D.Liner.C), Vector2(Ship3D.Liner.L * 0.85, Ship3D.Liner.C)])
 	for p in round_her:
-		for y in [Ship3D.KEEL + 0.6, top + 0.8]:
+		for y in [Ship3D.KEEL + 0.6, (g.most_decks() + 1) * Iso.STOREY + 2.8]:
 			var q: Vector2 = iso.see(Vector3(p.x, y, p.y))
 			box = Rect2(q, Vector2.ZERO) if box.position == Vector2.INF else box.expand(q)
 	iso.zoom = was[0]
@@ -178,7 +175,7 @@ func launch() -> void:
 	fresh = false
 	launched = 0.0
 	iso.zoom = 70.0
-	iso.origin = window_area().get_center() - (iso.see(Vector3(g.hull_w - 2.0, g.view_deck * Iso.STOREY, 10)) - iso.origin)
+	iso.origin = window_area().get_center() - (iso.see(Vector3(g.hull_w - 2.0, g.view_deck * Iso.STOREY, Ship3D.Liner.C)) - iso.origin)
 
 
 func draw_launch(ci: CanvasItem) -> void:
@@ -197,7 +194,7 @@ func draw_launch(ci: CanvasItem) -> void:
 	var plate := Rect2(320, 300, 640, 104)
 	RoomArt.box(ci, plate, Color(0.05, 0.13, 0.21, 0.92 * fade), 12, Color(BRASS, fade), 2)
 	ci.draw_string(font, plate.position + Vector2(0, 52), str(she["name"]), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 34, Color(BRASS, fade))
-	ci.draw_string(font, plate.position + Vector2(0, 82), "%d squares from stern to bow, and room for %d decks" % [she["cols"], she["decks"]], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, Color(CREAM, fade))
+	ci.draw_string(font, plate.position + Vector2(0, 82), "%d squares to build on from the stern, and room for %d decks" % [she["cols"], she["decks"]], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, Color(CREAM, fade))
 
 
 const LAUNCH := 4.5
@@ -266,8 +263,8 @@ func pan(by: Vector2) -> void:
 	visiting = false
 	iso.origin += by
 	# she never quite leaves the window
-	var mid: Vector2 = iso.see(Vector3(clampf(0.0, 0.0, g.hull_w), 0, 10))
-	var bow: Vector2 = iso.see(Vector3(Ship3D.Liner.length() if Ship3D.Liner.on() else float(g.hull_w), 0, 10))
+	var mid: Vector2 = iso.see(Vector3(0, 0, Ship3D.Liner.C))
+	var bow: Vector2 = iso.see(Vector3(Ship3D.Liner.L, 0, Ship3D.Liner.C))
 	var area: Rect2 = window_area()
 	iso.origin.x += maxf(0.0, area.position.x + 60.0 - bow.x) - maxf(0.0, mid.x - area.end.x + 60.0)
 	iso.origin.y += maxf(0.0, area.position.y + 40.0 - mid.y) - maxf(0.0, bow.y - area.end.y + 40.0)

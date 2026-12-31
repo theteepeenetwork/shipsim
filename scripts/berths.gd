@@ -3,12 +3,13 @@ extends RefCounted
 # (scripts/career_captain.gd) share. Not used in ordinary play.
 #
 # Every deck is laid out alike. Cabins line both rails, a corridor runs in front of them, and another two squares wide runs
-# down the middle. The four strips between are for everything else, doors on to a corridor. Every so often a way across is
+# down the middle. The two strips between are for everything else, doors on to a corridor, and so are the rails once the cabins
+# are in. Every so often a way across is
 # left open from rail to rail, always in the same column on every deck, and that is where the stairs and lifts go.
 
 const Ships = preload("res://scripts/ships.gd")
-const ACROSS := [16, 22, 30, 36]
-const STAIR_ROWS := [5, 14, 4, 15]
+const ACROSS := [17, 25, 33, 41, 49, 56]
+const STAIR_ROWS := [4, 9, 3, 10]
 
 
 static func open_decks(g) -> Array:
@@ -52,10 +53,11 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 	var size: Vector2i = g.DEFS[type]["size"]
 	for d in decks:
 		var tries: Array = []
+		var last: Array = []
 		var spread := false
 		if Ships.OUTDOORS.has(type):
 			for x in range(Ships.starts(d) + 1, Ships.wall_at(d)):
-				tries.append_array([[x, 13, 2], [x, 3, 0]])
+				tries.append_array([[x, 9, 2], [x, 1, 0]])
 		else:
 			if g.BERTHS.has(type):
 				for inset in 4:
@@ -68,7 +70,9 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 				for q in ACROSS:
 					blocks = blocks or (q >= x and q < x + size.x)
 				if not blocks:
-					tries.append_array([[x, 9 - size.y, 0], [x, 11, 2], [x, 3, 2], [x, 17 - size.y, 0]])
+					tries.append_array([[x, 6 - size.y, 0], [x, 8, 2], [x, 3, 2], [x, 11 - size.y, 0]] if size.y < 4 else [[x, 3, 2], [x, 7, 0]])
+			if spread and size.y == 2:      # the rails, when the middle is full
+				last = range(Ships.wall_at(d) + 1, g.hull_w).map(func(x): return [x, 0, 0]) + range(Ships.wall_at(d) + 1, g.hull_w).map(func(x): return [x, g.GH - 2, 2])
 		var alike: Array = g.rooms.filter(func(r): return r.type == type and g.deck_of(r.rect.position) == d) if spread else []
 		var best: Array = []
 		var apart := -1.0
@@ -86,6 +90,10 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 				best = [c, int(t[2])]
 		if not best.is_empty():
 			return best
+		for t in last:
+			var c := Vector2i(t[0], t[1] + d * g.DECK_OFF)
+			if not bad.has(c) and g.can_place(type, c, t[2]) and not g.find_path(g.GANGWAY + Vector2i(1, 0), g.entry_for(Rect2i(c, size), t[2])[0]).is_empty():
+				return [c, int(t[2])]
 	return []
 
 

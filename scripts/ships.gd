@@ -3,25 +3,48 @@ extends RefCounted
 #
 # A ship is a stack of decks. Each has an open part at the stern, where the gangway is, and an inside part forward of a
 # wall with doorways in it. The next deck up stands on the inside part of the one below, so it starts further forward and
-# never covers anything built in the open. Hulls grow at the bow, so moving to a bigger ship leaves every square where it was.
+# never covers anything built in the open. All three share one hull, BEAM across and LENGTH long: a bigger ship opens more of
+# it, further forward, so moving to one leaves every square where it was.
 #
 # Which ship she is is the level of the dock's "hull" (scripts/refit.gd): 0 small, 1 medium, 2 large. A save from when that
 # was a Hull Extension therefore comes home as the right ship.
 
-const OPEN := 9          # columns of open deck on the lowest deck
-const STEP := 5          # and how much further forward the wall stands on each deck above. All three ships must agree, or rooms could not come across
+const BEAM := 14         # rows of deck across her
+const LENGTH := 70       # and how long she is, stern to stem, whichever ship she is: five times her beam
+const SHOULDER := 0.66   # how far along she begins to narrow
+const FLARE := 2.7       # and how full she is after that: more is fuller
+const RAILS := [2, 11]   # the corridors in front of the cabins
+const SPINE := [6, 7]    # and the one down the middle
+const OPEN := 12         # columns of open deck on the lowest deck
+const STEP := 6          # and how much further forward the wall stands on each deck above. All three ships must agree, or rooms could not come across
 const MOST := 5          # decks on the biggest ship
-const DOORWAYS := [2, 9, 10, 17]      # rows with a way through the wall: along both corridors by the rails, and two abreast in the middle
+const DOORWAYS := [2, 6, 7, 11]      # rows with a way through the wall: along both corridors by the rails, and two abreast in the middle
 
-const SHIPS := [      # bow: how far it reaches past the last square. paint: the band round the hull, and below the water
-	{"id": "small", "name": "Plucky Duckling", "size": "small", "cols": 28, "decks": 3, "bow": 3.4, "paint": ["2f6fd0", "24477f"]},
-	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 35, "decks": 4, "bow": 4.6, "paint": ["1f9a86", "14594f"]},
-	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 42, "decks": 5, "bow": 6.0, "paint": ["b8323f", "6e1f2b"]},
+const SHIPS := [      # cols: how far forward she can be built on. paint: the band round the hull, and below the water
+	{"id": "small", "name": "Plucky Duckling", "size": "small", "cols": 40, "decks": 3, "paint": ["2f6fd0", "24477f"]},
+	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 50, "decks": 4, "paint": ["1f9a86", "14594f"]},
+	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 60, "decks": 5, "paint": ["b8323f", "6e1f2b"]},
 ]
 const DECK_COST := [0.0, 4000.0, 8000.0, 10000.0, 14000.0]      # the second deck, the third and so on
 
 const OUTDOORS := ["pool"]               # open sky only
 const EITHER := ["bar", "buffet"]        # everything else belongs indoors
+
+
+static var insets: Array = []      # for each column, how many rows are lost at either side where she narrows
+
+
+static func half_at_rail(x: float) -> float:
+	# Half her width at the edge of the deck.
+	var from: float = LENGTH * SHOULDER
+	return (BEAM * 0.5 + 0.3) * (1.0 - pow(clampf((x - from) / (LENGTH - from), 0.0, 1.0), FLARE))
+
+
+static func inset(x: int) -> int:
+	if insets.is_empty():
+		for i in LENGTH:
+			insets.append(maxi(0, ceili(BEAM * 0.5 - half_at_rail(i + 1.0) - 0.15)))
+	return insets[clampi(x, 0, LENGTH - 1)]
 
 
 static func wall_at(d: int) -> int:

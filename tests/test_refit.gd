@@ -8,7 +8,7 @@ const RefitPanel = preload("res://scripts/refit_panel.gd")
 # The spec, written out again by hand: id -> [key, base, [[cost, value], ...]].
 const EXPECT := {
 	"lifeboats": ["pax_limit", 24.0, [[2500.0, 48.0], [5000.0, 80.0], [9000.0, 110.0], [13000.0, 150.0], [18000.0, 200.0]]],
-	"hull": ["hull_cols", 28.0, [[10000.0, 35.0], [24000.0, 42.0]]],
+	"hull": ["hull_cols", 40.0, [[10000.0, 50.0], [24000.0, 60.0]]],
 	"engines": ["fuel_mult", 1.0, [[1200.0, 0.8], [1500.0, 0.65], [2500.0, 0.5]]],
 	"hold": ["hold_bonus", 0.0, [[800.0, 120.0], [1600.0, 260.0], [3000.0, 420.0], [6000.0, 840.0], [11000.0, 1640.0]]],
 	"livery": ["demand_bonus", 0.0, [[1500.0, 0.05], [3500.0, 0.10], [7000.0, 0.15]]],
@@ -155,7 +155,7 @@ func _init() -> void:
 		if not r.is_maxed(id) or not near(r.value(e3[0]), float(lv3[lv3.size() - 1][1])):
 			all_max = false
 	check(all_max and near(r.spent(), 0.0), "max_all() takes everything to its top value, free of charge")
-	check(near(r.value("pax_limit"), 200.0) and near(r.value("hull_cols"), 42.0) and near(r.value("fuel_mult"), 0.5), "maxed: 200 passengers, 42 columns, half the fuel bill")
+	check(near(r.value("pax_limit"), 200.0) and near(r.value("hull_cols"), 60.0) and near(r.value("fuel_mult"), 0.5), "maxed: 200 passengers, 60 columns, half the fuel bill")
 	r.reset()
 
 	# ---------------------------------------------------------------- summary
@@ -176,7 +176,7 @@ func _init() -> void:
 	check(near(r.cheapest_for("pax_limit", 201.0), -1.0) and near(r.cheapest_for("pax_limit", 200.0), 47500.0), "cheapest_for: 200 costs $47,500 and 201 passengers is impossible")
 	r.buy("lifeboats")
 	check(near(r.cheapest_for("pax_limit", 40.0), 0.0) and near(r.cheapest_for("pax_limit", 100.0), 14000.0), "cheapest_for counts only the levels still to buy")
-	check(near(r.cheapest_for("hull_cols", 40.0), 34000.0) and near(r.cheapest_for("hold_bonus", 200.0), 2400.0) and near(r.cheapest_for("hold_bonus", 1640.0), 22400.0), "cheapest_for works for hull and hold too, to the 2,000-unit hold a ship of 200 needs")
+	check(near(r.cheapest_for("hull_cols", 60.0), 34000.0) and near(r.cheapest_for("hold_bonus", 200.0), 2400.0) and near(r.cheapest_for("hold_bonus", 1640.0), 22400.0), "cheapest_for works for hull and hold too, to the 2,000-unit hold a ship of 200 needs")
 	check(near(r.cheapest_for("arrival_mood", 6.0), 6500.0) and near(r.cheapest_for("demand_bonus", 0.5), -1.0), "cheapest_for: mood +6 costs $11,500; demand +50% is impossible")
 	check(near(r.cheapest_for("fuel_mult", 1.0), 0.0) and near(r.cheapest_for("fuel_mult", 1.5), -1.0), "cheapest_for on a multiplier: 0 if already >=, else impossible")
 	check(r.level("lifeboats") == 1 and near(r.spent(), 2500.0), "cheapest_for changes nothing")
