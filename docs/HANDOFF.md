@@ -35,7 +35,7 @@
 | Finances, staffing, satisfaction and alerts without crowding | A log down the left lists up to four things that want seeing to and the two goals nearest done. A click goes to whatever settles it, and it folds away. It hides while anything is being built |
 | Less glossy blue, the plan's palette | Hull white, navy, teak, steel, and one orange for the main button and for alerts, on every screen |
 
-No rule changed. New: `notices.gd`, `interface_tests.gd`. Tests changed, each because it had the old layout written into it: `advice_tests.gd` (where the Cruise shelf sits), `playtester_voyage.gd` (where the info card starts) and `playtester_ships.gd` (its words only).
+No rule changed. New: `notices.gd`, `interface_tests.gd`. Tests changed, each because it had the old layout written into it: `advice_tests.gd` (where the Cruise shelf sits), `playtester_voyage.gd` (where the info card starts and the bottom bar begins) and `playtester_ships.gd` (its words only).
 
 Known limitations:
 

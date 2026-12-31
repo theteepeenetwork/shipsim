@@ -267,7 +267,7 @@ func banner_whole(what: String) -> void:
 
 func details_fit(what: String) -> void:
 	var r := Rect2(g.details.global_position, g.details.size)
-	check(g.details.visible and SCREEN.encloses(r) and r.end.y <= 704.0, "%s: the details panel is on screen and clear of the bottom bar (%s)" % [what, str(r)])
+	check(g.details.visible and SCREEN.encloses(r) and r.end.y <= g.menu.BAR_Y, "%s: the details panel is on screen and clear of the bottom bar (%s)" % [what, str(r)])
 
 
 func close_details() -> void:
