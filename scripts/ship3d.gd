@@ -14,6 +14,7 @@ const Furniture = preload("res://scripts/furniture.gd")
 const Roster = preload("res://scripts/roster.gd")
 const Ships = preload("res://scripts/ships.gd")
 const Liner = preload("res://scripts/liner3d.gd")
+const Harbour = preload("res://scripts/harbour.gd")
 
 const FULL := 1.34          # a far wall. Whoever is in the passage behind it shows over the top from the chest up
 const CUT := 0.44           # one with another room behind it, or any while something is being built: cut down to see over
@@ -90,7 +91,16 @@ var trod := {}              # the ones being walked through
 var meshes := {}
 var hull_node := MeshInstance3D.new()
 var hull_key := ""
-var quay := MeshInstance3D.new()
+var quay := MeshInstance3D.new()      # the harbour: scripts/harbour.gd
+var welcome := Label3D.new()           # the port's name, over its terminal
+var berth := "?"                       # which port is on show, and which of the towns
+var ashore := ""
+var shown := ""
+var alongside := false
+var settle := 0.0                      # 1 to 0 while she comes in with no day at sea before it
+var sailed := 0.0                      # how far, for the water going by
+var was_off := 0.0
+var was_at := 0.0
 var ghost := Node3D.new()
 var ghost_key := ""
 var gait := {}              # who -> [where they were, which way they face, how far through a step, how hard they are walking]
@@ -155,9 +165,15 @@ func setup(game) -> void:
 	plate.rotation_degrees.y = -90
 	side.pixel_size = 0.0096
 	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	quay.mesh = quay_mesh()
+	quay.visible = false
 	quay.material_override = toy
-	quay.position.z = Liner.C - 10.0      # it was drawn for a gangway ten squares along
+	welcome.font = Roster.typewriter()
+	welcome.font_size = 64
+	welcome.outline_size = 14
+	welcome.outline_modulate = Color("243e55")
+	welcome.shaded = false
+	welcome.modulate = Color("fbf6e6")
+	quay.add_child(welcome)
 	add_child(quay)
 	add_child(ghost)
 	add_child(cam)
@@ -551,6 +567,8 @@ static func pane(k: Kit, at: Vector3) -> void:
 
 func prop(what: String) -> Mesh:
 	var k := Kit.new()
+	if Harbour.prop(k, what):
+		return k.mesh()
 	if what.begins_with("hedge"):      # the player's own walls: white planters, joined to their neighbours
 		var mask := int(what.trim_prefix("hedge"))
 		var parts: Array = [[Vector3.ZERO, Vector3(0.52, 0.36, 0.52)]]
@@ -928,38 +946,86 @@ static func ring_buoy(k: Kit, at: Vector3, rot: Vector3) -> void:
 		k.ball(at + Kit.turn(rot) * Vector3(cos(a) * 0.16, 0, sin(a) * 0.16), Vector3.ONE * 0.072, "f0542d")
 
 
-static func quay_mesh() -> Mesh:
-	var k := Kit.new()
-	k.box(Vector3(-13.4, KEEL - 1.0, 10), Vector3(23, -KEEL + 0.86, 46), "d9cdb8", 0.2)
-	k.box(Vector3(-2.1, -0.2, 10), Vector3(0.6, 0.1, 46), "f4ecdc", 0.03)
-	for i in 9:
-		k.post(Vector3(-2.8, -0.13, -10 + i * 5.0), 0.2, 0.15, 0.34, "3b4560")
-		k.box(Vector3(-1.85, -0.9, -8 + i * 5.0), Vector3(0.3, 0.8, 0.5), "3a2f3a", 0.1)
-	for c in [[-4.2, 3.2, "c8423a"], [-4.6, 4.3, "f0ad3a"], [-3.9, 16.2, "3f78d8"], [-5.0, 15.1, "4fae7c"], [-4.4, 17.4, "b5733c"]]:
-		k.box(Vector3(c[0], -0.13, c[1]), Vector3(0.9, 0.7, 0.8), c[2], 0.05)
-	for z in [-1.0, 6.5, 13.6, 21.0]:
-		k.tube(Vector3(-3.6, -0.13, z), Vector3(-3.6, 1.7, z), 0.05, "3b4560")
-		k.ball(Vector3(-3.6, 1.85, z), Vector3.ONE * 0.2, "ffeeb0")
-	k.base = Transform3D(Basis.from_scale(Vector3.ONE * 1.7), Vector3(-4.4, -0.13, 8.6))
-	Pieces.plant(k)
-	k.base = Transform3D(Basis.from_scale(Vector3.ONE * 1.7), Vector3(-4.4, -0.13, 11.9))
-	Pieces.plant(k)
-	return k.mesh()
+func harbour(at: float) -> void:
+	# The land, and how far off it is; the sea, and how fast she is going through it.
+	var here: Dictionary = Harbour.now(g)
+	var port: String = here["port"]
+	var off: float = here["off"]
+	if port != "" and port != berth and off == 0.0:      # one port straight after another, with no day at sea to show it: she comes in now
+		settle = 1.0 if berth != "?" and berth != "" and not g.shot_mode else 0.0
+	settle = maxf(0.0, settle - (at - was_at) / 3.0)
+	off += 26.0 * settle * settle
+	var way: float = maxf(float(here["way"]), settle)
+	berth = port
+	if port != "":
+		ashore = Harbour.region(port)
+		var place: String = ("island:" if here["anchored"] else "harbour:") + ashore
+		if place != shown:
+			shown = place
+			if not meshes.has(place):
+				meshes[place] = Harbour.island(ashore) if here["anchored"] else Harbour.mesh(ashore)
+			quay.mesh = meshes[place]
+			welcome.pixel_size = 0.03 if here["anchored"] else 0.024
+			welcome.position = Vector3(Harbour.CAY.x - 0.6, KEEL + 1.7, Harbour.CAY.y + 9.6) if here["anchored"] else Vector3(14, Harbour.TOP + 3.65, -8.95)      # tall letters along the front of the roof, or the beach
+		welcome.text = str(Harbour.Ports.get_port(port)["name"]).to_upper()
+	quay.visible = port != "" and off < Harbour.GONE
+	quay.position = Vector3(-off, 0, 0)
+	# The water goes by as fast as the land does, or at a steady rate with no land to compare it with.
+	sailed += (off - was_off) if quay.visible and absf(off - was_off) < 30.0 else (at - was_at) * Harbour.CRUISE * 0.6 * way
+	was_off = off
+	was_at = at
+	alongside = quay.visible and off < 0.05
+	var rough: int = g.view.sea_state()
+	var near: float = 1.0 - smoothstep(20.0, 70.0, off) if quay.visible else 0.0
+	var blue: Array = Harbour.SEA[ashore if quay.visible else ""]
+	water.set_shader_parameter("rough", float(rough))
+	water.set_shader_parameter("run", fposmod(sailed, 2890.0))
+	water.set_shader_parameter("way", way * way if here["coming"] else way)      # going astern into a berth, she drags less behind her
+	water.set_shader_parameter("a", Color(Harbour.ROUGH[rough][0]).lerp(Color(blue[0]), near))
+	water.set_shader_parameter("b", Color(Harbour.ROUGH[rough][1]).lerp(Color(blue[1]), near))
+	water.set_shader_parameter("land", Vector4(Harbour.EDGE + quay.position.x, Harbour.HEAD + quay.position.x, Harbour.PIER + quay.position.z, Harbour.BEACH + quay.position.x) if quay.visible and not here["anchored"] else Vector4(-1000, 0, -1000, -1000))
+	water.set_shader_parameter("cay", Vector3(Harbour.CAY.x - off, Harbour.CAY.y, Harbour.CAY.z) if quay.visible and here["anchored"] else Vector3(-1000, 0, 1))
+	if not quay.visible:
+		return
+	var from: Vector3 = quay.position
+	var round: float = at * 1.1
+	if alongside:
+		for c in g.gangs.gates(g):
+			lay(live, "prop:ladder" if here["anchored"] else "prop:gangway", corner(c) + Vector3(0, 0.03, 0.5))
+	if here["anchored"]:      # two tenders, one going each way
+		if alongside:
+			for i in 2:
+				var leg: float = smoothstep(0.08, 0.92, pingpong(at * 0.05 + i, 1.0))
+				var out: bool = fposmod(at * 0.05 + i, 2.0) < 1.0
+				var from_her := Vector3(-5.6, KEEL + 0.12, 9.0)
+				var land := Harbour.JETTY + Vector3(-1.2, 0.12, 0.6)
+				var round_by := Vector3(-6.0, KEEL + 0.12, -4.0 - i * 3.0)      # wide of her stern
+				var spot: Vector3 = from_her.bezier_interpolate(round_by, round_by, land, leg)
+				var way_on: Vector3 = from_her.bezier_derivative(round_by, round_by, land, leg)
+				lay(live, "prop:tender", spot + Vector3(0, sin(at * 2.0 + i) * 0.04, 0), rad_to_deg(atan2(-way_on.z, way_on.x)) + (0.0 if out else 180.0))
+		return
+	if alongside:
+		lay(live, "prop:ropes", Vector3.ZERO)
+	# A luggage train up and down the pier, and whoever is waiting to come aboard.
+	var x: float = pingpong(round, 34.0)
+	lay(live, "prop:trolley", from + Vector3(1.0 + x, Harbour.TOP, -4.6), 0.0 if fposmod(round, 68.0) < 34.0 else 180.0)
+	var queue := 0
+	if port == Harbour.Ports.HOME and g.phase == g.PH_PORT:
+		queue = clampi(int(g.total_beds() / 3.0), 0, 18)
+	elif g.phase == g.PH_BOARDING:
+		queue = clampi(int(g.to_spawn / 2.0), 0, 18)
+	for i in queue:
+		var spot := Vector3(-3.6 - (i % 2) * 0.7, Harbour.TOP, 6.2 - i * 0.55) if i < 16 else Vector3(-2.0 + (i - 16) * 0.9, Harbour.TOP, -3.6)
+		lay(live, "who:%s:stand" % KINDS[Harbour.h(i, 7) % 7], from + spot, 90.0 * float(Harbour.h(i, 3) % 3) / 2.0, Color.WHITE, Color(0, 0, 0.7, 0))
+	for i in 2:      # and two of the dockers, for whom nothing is ever urgent
+		lay(live, "who:engineer:stand", from + Vector3([33.0, -5.8][i], Harbour.TOP, [-5.0, 13.4][i]), [20.0, 200.0][i], Color.WHITE, Color(0, 0, -1, 0))
 
 
 # ---------------------------------------------------------------- everybody, and everything that moves
 func animate(at: float, t: float) -> void:
 	clear(live)
 	marks.clear()
-	quay.visible = g.view.at_quay()
-	var rough: int = g.view.sea_state()
-	water.set_shader_parameter("rough", float(rough))
-	water.set_shader_parameter("run", 0.0 if quay.visible else t * 1.6)
-	water.set_shader_parameter("a", Color("10669a") if quay.visible else [Color("0d4f8c"), Color("17486f"), Color("173650")][rough])
-	water.set_shader_parameter("b", Color("2391b4") if quay.visible else [Color("17679f"), Color("245f86"), Color("234a66")][rough])
-	if quay.visible:
-		for c in g.gangs.gates(g):
-			lay(live, "prop:gangway", corner(c) + Vector3(0, 0.03, 0.5))
+	harbour(at)
 	follies(t)
 	if g.show_heat and not g.heat.is_empty():
 		var mx := 1.0

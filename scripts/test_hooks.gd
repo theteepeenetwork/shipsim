@@ -392,6 +392,14 @@ func shot_ready() -> bool:
 		if OS.get_cmdline_user_args().has("--storm") and g.phase == g.PH_SEA:
 			g.weather.today = 2
 		return g.phase == g.PH_SEA and g.day_t > 30.0
+	for a in OS.get_cmdline_user_args():      # --when=<day>:<seconds>, with --shot=play: that moment of the cruise (1:4 is just after sailing)
+		if a.begins_with("--when=") and g.shot_kind == "play":
+			g.view_deck = maxi(0, shot_deck)
+			g.outside = OS.get_cmdline_user_args().has("--outside")
+			var then: bool = g.phase == g.PH_SEA and g.day == int(a.trim_prefix("--when=").get_slice(":", 0)) and g.day_t >= float(a.get_slice(":", 1))
+			if then:
+				g.speed = 0      # and hold it there
+			return then
 	if g.shot_kind == "play" or g.shot_kind == "upper":
 		g.view_deck = shot_deck if shot_deck >= 0 else (1 if g.shot_kind == "upper" else 0)
 		g.outside = OS.get_cmdline_user_args().has("--outside")

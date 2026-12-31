@@ -14,7 +14,8 @@
 - **Milestone 1 of the redesign, the ship: approved by the owner on 31 December 2026.** Pictures in [shots/milestone1](shots/milestone1).
 - **Milestone 2, walls and rooms: approved by the owner on 31 December 2026.** Pictures in [shots/milestone2](shots/milestone2).
 - **Milestone 3, several decks: nothing left to build.** Checked against the brief below.
-- **Milestone 4, cabins: built, waiting for the owner's eye.** Pictures in [shots/milestone4](shots/milestone4). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
+- **Milestone 4, cabins: approved by the owner on 31 December 2026.** Pictures in [shots/milestone4](shots/milestone4).
+- **Milestone 5, ocean and port: built, waiting for the owner's eye.** Pictures in [shots/milestone5](shots/milestone5). All of this is on the branch `narrow`, which the owner has yet to merge. The branch `main` still has the 20-wide ship with the liner as scenery round it, in [shots/liner](shots/liner).
 
 ## Decided
 
@@ -22,6 +23,29 @@
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
+
+## Milestone 5: ocean and port
+
+| The brief | What was done |
+|---|---|
+| Subtle waves, not blurry turquoise patches | Two layers of short crests over a long, faint swell. They move, and the smaller layer fades out before it turns to noise from far away |
+| Hull foam, restrained reflections, depth colour | A thin line of foam at the hull, the quay and the beach; her side shows darkly in the water beside her; the water is paler near land |
+| A wake that follows her speed | None in port. It grows as she leaves, is full at sea and dies away as she comes in |
+| Arrival and departure feel different | She now moves: the quay slides away over the first 20 seconds or so of a sea day, and comes up again over the last ones |
+| One reusable port | A quay across her stern and a pier along her far side, with a terminal bearing the port's name, a covered way, bollards, mooring ropes, a coach, lorries, supplies, a luggage train that runs up and down, and passengers waiting to board at home |
+| Several environments | Three towns behind the same port, by the region each port already had: Caribbean (tropics), Mediterranean (ruins) and Norwegian (fjords) |
+
+- Where the ship is too big to berth, she lies off an island with a jetty, a ladder goes down at her stern and two tenders run to and fro.
+- When one port follows another with no day at sea, she comes in over three seconds instead.
+- The deck buttons on the left are solid now: they could not be read over the quay.
+
+No rule changed. The drawing asks `harbour.gd` where she is, and that works it out from the day and the time. New: `harbour.gd`, `test_harbour.gd`, and `--when=<day>:<seconds>` for a picture of any moment. Changed: `sea.gdshader` (written again), `ship3d.gd`, `view_buttons.gd`, `test_hooks.gd`. No existing test was changed.
+
+Known limitations:
+
+- **No British port.** No port in the game is in Britain, and adding one is a new destination, not a drawing.
+- She backs into her berth, because the gangway is at her stern.
+- The sea is flat: rough weather has bigger, whiter crests, but the ship does not roll.
 
 ## Milestone 4: cabins
 
@@ -136,6 +160,7 @@ One cruise earns roughly $10,000 to $30,000 by then, so the last two rows differ
 | `scripts/iso.gd` | The only way between that grid and the screen. Everything goes through it, clicks included |
 | `scripts/ships.gd`, `scripts/decks.gd` | The ships' sizes and decks; the wall between indoors and out, stairs, lifts, finding the way |
 | `scripts/ship3d.gd`, `scripts/liner3d.gd` | Drawing the decks; the hull, superstructure and bow round them |
+| `scripts/harbour.gd`, `scripts/sea.gdshader` | How far she is from the quay, the port and its three towns; the water and the wake |
 | `scripts/pieces3d.gd`, `scripts/kit3d.gd` | The furniture; the shapes everything is made from |
 | `scripts/cabins.gd` | The kinds of cabin: where, how many, how much |
 | `scripts/furniture.gd`, `scripts/drafting.gd` | Rules and controls for rooms of the player's own |
@@ -166,7 +191,7 @@ The [README](../README.md) lists every file. [decks-plan.md](decks-plan.md) is t
 
 For a critique:
 
-- Judge the running game: the newest pictures are in [shots/milestone4](shots/milestone4). Older folders in `shots` show earlier versions.
+- Judge the running game: the newest pictures are in [shots/milestone5](shots/milestone5). Older folders in `shots` show earlier versions.
 - Put it in a GitHub issue, one for each round, most important first.
 - For each point: which picture and where in it, what is wrong, what it should look like instead, and which line of the brief it serves.
 - Say what works too, so that it is not lost.

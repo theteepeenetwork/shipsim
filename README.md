@@ -95,7 +95,7 @@ The lurgy is off under `--autotest` for the same reason. `--autotest --sick` tur
 
 Rowdiness is off under `--autotest` too. `--autotest --rowdy` turns it on and prints an `ORDER:` line for each cruise, and `--officers=1` hires a Master-at-Arms for the test ship. `--savetest` includes an `ORDER TEST`. For a picture, `--shot=play --select=pax:rowdy` makes three passengers rowdy and follows one, and `--select=pax:rowdy:escort --officers=1` has the Master-at-Arms take that one by the elbow. `--shot=inport --select=forecast:loud` is the forecast on the morning after a noisy cruise, and `--select=tip:crew` shows everything the Crew button can say in its tooltip at once.
 
-`--shot=play --openin --kinds` is a picture with every kind of cabin on both sides of the ship. A ship with only Ocean View Cabins plays exactly as one with Cabin Blocks did, which is why the seed check has not moved. Below, "Cabin Block" is the old name of the Ocean View Cabin.
+`--shot=play --outside --when=1:5` is a picture of any moment of the cruise, here five seconds into the first day, with the quay still beside her. `--shot=play --openin --kinds` is a picture with every kind of cabin on both sides of the ship. A ship with only Ocean View Cabins plays exactly as one with Cabin Blocks did, which is why the seed check has not moved. Below, "Cabin Block" is the old name of the Ocean View Cabin.
 
 A ship with no Suite plays exactly as it did, dice and all, so there is no switch. `--autotest --suites=2` adds Suites to the test ship (after the Cabin Blocks, top row then bottom, so `--blocks=6` is the same floor as `--suites=2`) and prints a `SUITES:` line for each cruise. `--savetest` includes a `SUITE TEST`. `--roomy` gives the test ship the Buffets and Toilets its headcount wants (a second Buffet and two more Toilets, and one more of each on the upper deck), which is the ship to judge Suites on: on the ordinary test ship the queues do the talking. For a picture, `--shot=play --suites=4 --select=pax:swell` follows a Suite guest, `--select=room:suite` opens a Suite's details, and `--shot=inport --shelf=build --tool=suite --suites=2` is the build card.
 
@@ -209,6 +209,7 @@ Engineers and Masters-at-Arms were $70 and $65 a day until the wages were eased.
 - `scripts/sickbay.gd`: the lurgy: how it is caught, what it costs, the Sick Bay's fee and the tannoy's lines
 - `scripts/order.gd`: rowdy passengers: how tipsy a drink makes them, what the singing costs the neighbours, the Master-at-Arms's numbers and the tannoy's lines
 - `scripts/luxury.gd`: the Spa and the Captain's Table: who goes, who is asked, what it does for them, what they pay, the rank each wants, and the rooms' own rows in the panels
+- `scripts/harbour.gd`, `scripts/sea.gdshader`: the port, its three towns and the island where the tenders run, how far off the quay she is; and the water, the foam and the wake
 - `scripts/cabins.gd`: the kinds of cabin: where each may stand, what it sleeps and charges, and who gets which
 - `scripts/suites.gd`: Suites and their guests: how they book, what they pay, what they think of the ship and what that does to its name
 - `scripts/weather.gd`, `scripts/weather_art.gd`, `scripts/weather_glass.gd`: the weather: the forecast, what rough seas do and what going round costs; the white horses, rain and green faces; and the glass in the top bar

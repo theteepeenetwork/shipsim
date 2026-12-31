@@ -32,7 +32,7 @@ func deck_buttons() -> void:
 		var b: Button = btns["deck%d" % d]
 		b.visible = d < g.most_decks()
 		b.set_pressed_no_signal(d == g.view_deck and not g.outside)
-		b.modulate.a = 1.0 if d < g.decks else 0.55
+		b.modulate = Color.WHITE if d < g.decks else Color(0.62, 0.68, 0.76)      # dimmed, not faded: they have to read over a bright quay
 		b.tooltip_text = "%s%s (Page Up, Page Down)" % [g.deck_name(d), "" if d < g.decks else ", closed: %s to open" % g.cash(Ships.deck_cost(d))]
 
 
@@ -56,6 +56,8 @@ func add(id: String, text: String, tip: String, cb: Callable) -> void:
 		var box: StyleBox = b.get_theme_stylebox(st).duplicate()
 		for m in ["left", "right", "top", "bottom"]:
 			box.set("content_margin_" + m, 0.0)
+		if box is StyleBoxFlat:
+			box.bg_color = Color("1d3a55") if st != "hover" else Color("2c5478")
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(cb)
 	add_child(b)
