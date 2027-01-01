@@ -1,6 +1,6 @@
 # Handoff: where things stand
 
-31 December 2026. For ChatGPT, which reviews the design, and Claude, which builds it. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
+1 January 2027. For ChatGPT, which reviews the design, and Claude, which builds it. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
 
 ## What is built
 
@@ -25,6 +25,30 @@
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
+## One party to a cabin
+
+From the design review (issue 2), chosen by the owner on 31 December 2026. Pictures in [shots/parties](shots/parties).
+
+- **Nobody shares a cabin with a stranger.** Families, and stags and hens, come by the cabinful and have the four-berth cabins. Everybody else comes as couples. A couple with a four-berth cabin has it to themselves.
+- When she is too full for that, two couples who are friends book a cabin between them, so nobody is turned away for want of one. An odd number makes a family or friends of three, or now and then somebody travelling alone.
+- A party boards together. After that each of them goes their own way, as before.
+- The cabin's card says who booked it and how many beds they have over. A passenger's card says who they are travelling with.
+- **What did not change, on purpose:** how many people come, which kinds of cabin sell first, and a fare for each person, not for each cabin. A couple in a four-berth pays two fares. Selling by the cabin would have cost a full ship of Ocean Views up to half her passengers, and every price in the game is set against them.
+
+Measured on 24 seeds of three cruises for each ship, before and after, with the standard error in brackets:
+
+| Ship | Profit before | After | Rating before | After |
+|---|---|---|---|---|
+| Starter, 16 beds | $995 (103) | $1,035 (107) | 74.0 (1.3) | 74.6 (1.4) |
+| Ordinary, 40 beds | $5,306 (278) | $5,445 (262) | 75.8 (1.1) | 75.2 (1.3) |
+| Careful, 72 beds | $9,901 (323) | $9,648 (378) | 69.5 (1.1) | 68.9 (1.1) |
+
+Six careers (seeds 1 to 6) had their 200th lifeboat seat by cruise 22 on average, and by cruise 23 now: no more than chance.
+
+Known limitation: on a small ship the types who come least often (high rollers, culture vultures) come slightly more than they book, and pensioners and pinchers slightly less, by under two passengers in a hundred.
+
+New: `parties.gd`, `party_tests.gd`. No existing test was changed. The three reference runs in `tests/baseline` were saved again, because who is aboard has changed and the dice with it.
+
 ## After the redesign: rows of cabins, undo, and an honest forecast
 
 Two points from the design review of `main` at ac3fcb6 (issue 2), chosen by the owner on 31 December 2026. Pictures in [shots/cabin-rows](shots/cabin-rows).
@@ -35,7 +59,7 @@ Two points from the design review of `main` at ac3fcb6 (issue 2), chosen by the 
 
 New: `cabin_row.gd`, `undo.gd`, `row_tests.gd`, `--row=x,y,x,y` for a picture, and a seventh step in `playtester_rooms.gd`. No existing check was changed.
 
-Raised in the same review and **not decided**: whether strangers should share a cabin or parties book one, what makes a Balcony worth its space, and a running cost for open decks.
+Raised in the same review and **not decided**: what makes a Balcony worth its space, and a running cost for open decks.
 
 ## Milestone 6: the interface
 

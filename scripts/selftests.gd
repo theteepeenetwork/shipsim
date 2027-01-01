@@ -28,6 +28,7 @@ const SeasonTests = preload("res://scripts/season_tests.gd")
 const GangwayTests = preload("res://scripts/gangway_tests.gd")
 const InterfaceTests = preload("res://scripts/interface_tests.gd")
 const RowTests = preload("res://scripts/row_tests.gd")
+const PartyTests = preload("res://scripts/party_tests.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
 const Suites = preload("res://scripts/suites.gd")
@@ -326,6 +327,7 @@ func save_self_test() -> void:
 	StarsTests.new().run(g)      # the Shipping Gazette's stars and the follies: scripts/stars_tests.gd
 	FurnitureTests.new().run(g)      # rooms of the player's own design: scripts/furniture_tests.gd
 	RowTests.new().run(g)        # a row of cabins, undo and the refunds forecast: scripts/row_tests.gd
+	PartyTests.new().run(g)      # one party to a cabin: scripts/party_tests.gd
 	DecksTests.new().run(g)      # indoors and out, and as many decks as she will carry: scripts/decks_tests.gd
 	AdviceTests.new().run(g)     # the Purser's Advice: scripts/advice_tests.gd
 	GangwayTests.new().run(g)    # the gangways: scripts/gangway_tests.gd

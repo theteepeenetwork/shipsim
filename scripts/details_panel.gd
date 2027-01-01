@@ -16,6 +16,7 @@ const Engineering = preload("res://scripts/engineering.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
 const Order = preload("res://scripts/order.gd")
 const Suites = preload("res://scripts/suites.gd")
+const Parties = preload("res://scripts/parties.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Forecast = preload("res://scripts/forecast.gd")
 const Luxury = preload("res://scripts/luxury.gd")
@@ -355,6 +356,7 @@ func fill_room(r) -> void:
 					row("Their verdict", verdict_words(glad, cross, r.residents.size()), LOSS if cross > 0 else (MINT if glad == r.residents.size() else CREAM))
 		else:
 			row("Fare", fare_words(r.type))
+			row("Takes" if in_port else "Booked by", "One party, %d at most" % r.cap if in_port else Parties.cabin_words(r))
 	elif r.type == "mess":
 		row("Inside now", "%d crew on a break" % r.inside.size() if r.inside.size() > 0 else "Nobody")
 	else:
@@ -429,6 +431,8 @@ func fill_pax(p) -> void:
 			doing = "Sleeping it off"
 	sub = doing
 	row("One of the", str(ty.get("short", "Regulars")))
+	if p.cabin != null and not p.cabin.dead:
+		row("Travelling as", Parties.words(p.type, p.cabin.residents.size()))
 	if Suites.is_guest(p.type):
 		row("Staying in", "A Suite, at %s times the fare" % Suites.mult_text())
 		var word: int = Suites.verdict(p.happy)

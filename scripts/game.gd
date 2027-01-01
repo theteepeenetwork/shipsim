@@ -44,6 +44,7 @@ const Sickbay = preload("res://scripts/sickbay.gd")
 const Order = preload("res://scripts/order.gd")
 const Suites = preload("res://scripts/suites.gd")
 const Cabins = preload("res://scripts/cabins.gd")
+const Parties = preload("res://scripts/parties.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Forecast = preload("res://scripts/forecast.gd")
 const WeatherGlass = preload("res://scripts/weather_glass.gd")
@@ -322,7 +323,8 @@ var has_theatre := false
 var no_shows := false
 var pax_mix: Array = []      # type ids still to board this cruise
 var cabin_mix: Array = []    # and the kind of cabin each of them booked, in step with it
-var v_cabins: Array = []     # the same list, kept for the length of the cruise
+var room_mix: Array = []     # and the very cabin, one party to each (scripts/parties.gd)
+var v_cabins: Array = []     # the kinds of cabin, kept for the length of the cruise
 var mix_all: Array = []      # everyone booked this cruise, for the HUD
 var plain_pax := false       # --plainpax: everyone is a Perfectly Ordinary Passenger
 var blocked_warned := false
@@ -1192,6 +1194,15 @@ func start_voyage() -> void:
 	prices.reset_stats()
 	pax_mix = forecast_mix(v_n - v_suite_n)      # the cabins fill from the usual crowds
 	cabin_mix = Cabins.sold(self, v_n - v_suite_n)      # each to the kind of cabin they booked
+	room_mix = []
+	var parties: Array = Parties.book(rooms, cabin_mix, pax_mix)      # one party to a cabin: they board together, and nobody shares with a stranger
+	pax_mix = []
+	cabin_mix = []
+	for one in parties:
+		for i in int(one["size"]):
+			pax_mix.append(one["type"])
+			cabin_mix.append(one["room"].type)
+			room_mix.append(one["room"])
 	v_cabins = cabin_mix.duplicate()
 	mix_all = pax_mix.duplicate()
 	for i in v_suite_n:
@@ -1238,16 +1249,17 @@ func spawn_passenger() -> void:
 	else:
 		p.berth = cabin_mix.pop_back() if not cabin_mix.is_empty() else "cabins"
 		p.type = pax_mix.pop_back() if not pax_mix.is_empty() else PaxTypes.default_type()
+		p.cabin = room_mix.pop_back() if not room_mix.is_empty() else null
 	p.T = PaxTypes.get_type(p.type)
 	p.speed = randf_range(52.0, 72.0) * float(p.T["speed"])
 	p.happy = clampf(START_HAPPY + v_mood + Cabins.cheer(p.berth), 0.0, 100.0)
 	for k in p.needs:
 		p.needs[k] = clampf(float(p.needs[k]) + randf_range(-15, 15), 30.0, 100.0)
 	for r in rooms:      # each to their own: nobody is upgraded, and nobody slums it
-		if r.type == p.berth and r.residents.size() < r.cap:
+		if p.cabin == null and r.type == p.berth and r.residents.size() < r.cap:
 			p.cabin = r
-			r.residents.append(p)
-			break
+	if p.cabin != null:
+		p.cabin.residents.append(p)
 	pax.append(p)
 	follies.fly_in(self, p)      # a Suite guest, on a ship with a Helipad, skips all that
 
@@ -4492,6 +4504,7 @@ func load_game(slot: int) -> bool:
 	schedule = []
 	port_today = {}
 	mix_all = []
+	room_mix = []
 	pax_mix = []
 	complaints.clear()
 	heat.clear()
