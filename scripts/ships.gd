@@ -9,8 +9,8 @@ extends RefCounted
 # All her decks are there from the day she is launched. The lowest is open; the rest are closed up until they are paid for,
 # and opening one changes nothing about her shape. How many are open is game.gd's `decks`.
 #
-# Which ship she is is the level of the dock's "hull" (scripts/refit.gd): 0 small, 1 medium, 2 large. A save from when that
-# was a Hull Extension therefore comes home as the right ship.
+# Which ship she is is the level of the dock's "hull" (scripts/refit.gd): 0 small, 1 medium, 2 large. It is settled when she
+# is bought: a bigger ship is another ship, beside this one (scripts/fleet.gd).
 
 const BEAM := 14         # rows of deck across her
 const LENGTH := 70       # and how long she is, stern to stem, whichever ship she is: five times her beam
@@ -25,10 +25,10 @@ const DOORWAYS := [2, 6, 7, 11]      # rows with a way through the wall: along b
 const WELLS := [17, 25, 33, 41, 49, 56]      # columns with stairwells in them, and the rows those are in: the only places for stairs
 const WELL_ROWS := [4, 9]                   # and lifts, one above another on every deck, and never built over
 
-const SHIPS := [      # cols: how far forward she can be built on. paint: the band round the hull, and below the water
-	{"id": "small", "name": "Plucky Duckling", "size": "small", "cols": 40, "decks": 3, "paint": ["2f6fd0", "24477f"]},
-	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 50, "decks": 4, "paint": ["1f9a86", "14594f"]},
-	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 60, "decks": 5, "paint": ["b8323f", "6e1f2b"]},
+const SHIPS := [      # boats: how many times her lifeboats can be added to, which is 80, 150 or 200 seats. cols: how far forward she can be built on. paint: the band round the hull, and below the water
+	{"id": "small", "name": "Plucky Duckling", "size": "small", "cols": 40, "decks": 3, "boats": 2, "paint": ["2f6fd0", "24477f"]},
+	{"id": "medium", "name": "Duchess of Bilge", "size": "medium", "cols": 50, "decks": 4, "boats": 4, "paint": ["1f9a86", "14594f"]},
+	{"id": "large", "name": "Queen Mildred the Second", "size": "large", "cols": 60, "decks": 5, "boats": 5, "paint": ["b8323f", "6e1f2b"]},
 ]
 const DECK_COST := [0.0, 4000.0, 12000.0, 15000.0, 20000.0]      # to open the second deck, the third and so on
 

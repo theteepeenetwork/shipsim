@@ -497,7 +497,7 @@ func shelf_sub() -> String:
 	var c: Dictionary = current()
 	if c.is_empty() or settled:
 		return "Commissions"
-	return str(c["title"]).trim_prefix("The ") if taken else "A letter is waiting"
+	return str(c["title"]).trim_prefix("The ") if taken else "Letter waiting"
 
 
 func shelf_tip(g) -> String:

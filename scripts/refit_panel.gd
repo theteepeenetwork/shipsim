@@ -107,8 +107,6 @@ func block_reason(id: String) -> String:
 		return "Maxed out"
 	if refit.is_maxed(id):
 		return "Maxed out"
-	if refit.held.has(id):
-		return str(refit.held[id])
 	if not refit.can_buy(id, money):
 		return "Can't afford"
 	return ""
@@ -209,7 +207,7 @@ func _build_rows() -> void:
 	rows = {}
 	if refit == null:
 		return
-	var all: Array = refit.ids()
+	var all: Array = refit.ids().filter(func(id): return not refit.get_upgrade(id).get("hidden", false))
 	for i in all.size():
 		var id: String = all[i]
 		var u: Dictionary = refit.get_upgrade(id)

@@ -279,7 +279,7 @@ func season() -> void:
 	g.season_panel.btn_give_up.pressed.emit()
 	show_ok = note(s.card == "" and not g.season_panel.visible, "and then done") and show_ok
 
-	# ---- the Cruise shelf holds nine buttons, and their words fit
+	# ---- the Cruise shelf holds ten buttons, and their words fit
 	g.menu.set_open("cruise")
 	g.menu.refresh(0.0)
 	var shelf: Control = g.menu.shelves["cruise"]
@@ -287,7 +287,7 @@ func season() -> void:
 	for id in g.menu.cruise:
 		var b = g.menu.cruise[id]
 		show_ok = note(b.position.x + b.size.x <= shelf.size.x and shelf.position.x + shelf.size.x <= 1280.0 and 14.0 + font.get_string_size(b.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= b.size.x and 14.0 + font.get_string_size(b.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 21.0 <= b.size.x, "the %s button: %s" % [id, b.sub]) and show_ok
-	for words in ["A port is too small", "Two cards waiting", "A letter is waiting", "Lifeboats are full", "No bigger boats"]:
+	for words in ["Port too small", "Two cards here", "Letter waiting", "Boats are full", "Buy another", "No bigger boats"]:
 		show_ok = note(14.0 + font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= g.menu.CRUISE_W - 6.0, "\"%s\" on a button" % words) and show_ok
 	g.menu.set_open("")
 	print("SEASON TEST: ", "PASS" if off_ok and deal_ok and run_ok and show_ok else "FAIL", "  off ", off_ok, ", the deal ", deal_ok, ", five cruises ", run_ok, ", panels ", show_ok, why)

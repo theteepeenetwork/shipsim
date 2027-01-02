@@ -1,6 +1,6 @@
 # Plan: a fleet, rooms with prestige, and ports that matter
 
-2 January 2027. From the owner's notes after playing. **Stage 1 is built and waiting for the owner's approval; the rest is not built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
+2 January 2027. From the owner's notes after playing. **Stage 1 is built and was approved on 2 January 2027. Stage 2 is built and waiting for the owner's approval. The rest is not built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
 
 ## What the owner asked for
 
@@ -27,12 +27,14 @@ Before this a port changed the fare, the crowd that books and the trips on sale,
 - The planner shows, before you choose, who will book, what they will think of it, the fare, and the profit against your last route.
 - The same route again and again goes stale: fewer book it until it has had a rest.
 
-## Stage 2: the fleet
+## Stage 2: the fleet (built, 2 January 2027)
+
+What was built, and the prices, are in [the handoff](HANDOFF.md).
 
 - The yard sells a second ship beside the first. She has her own decks, rooms, crew, stores, route and rating. Money, goals and the company's name are shared.
 - Crew can be moved between ships in port. Shore leave is already that pool.
 - A fleet screen shows each ship, where she is, and what she made.
-- Prices rise so that the medium ship takes a good run with the small one, and the large takes the profits of two or three.*
+- Prices rise so that the medium ship takes a good run with the small one, and the large takes the profits of two or three.
 
 **Decided by the owner, 2 January 2027: you sail one, captains sail the rest** (the first column).
 

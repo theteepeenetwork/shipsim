@@ -192,12 +192,12 @@ func _init() -> void:
 	r.reset()
 	r.set_level("gangway", 3)
 	p.open(r, 2600.0)
-	check(p.visible and p.rows.size() == 11, "panel: opens with eleven rows")
-	check(p.block_reason("gangway") == "Maxed out" and p.block_reason("hull") == "Can't afford" and p.block_reason("lifeboats") == "", "panel: block reasons (maxed / can't afford / fine)")
+	check(p.visible and p.rows.size() == 10 and not p.rows.has("hull"), "panel: opens with ten rows, and no ship among them")
+	check(p.block_reason("gangway") == "Maxed out" and p.block_reason("tenders") == "Can't afford" and p.block_reason("lifeboats") == "", "panel: block reasons (maxed / can't afford / fine)")
 	var b_life: Button = p.rows["lifeboats"]["buy"]
-	var b_hull: Button = p.rows["hull"]["buy"]
+	var b_tend: Button = p.rows["tenders"]["buy"]
 	var b_gang: Button = p.rows["gangway"]["buy"]
-	check(not b_life.disabled and b_hull.disabled and b_gang.disabled, "panel: Buy is disabled when maxed or unaffordable")
+	check(not b_life.disabled and b_tend.disabled and b_gang.disabled, "panel: Buy is disabled when maxed or unaffordable")
 	check(p.pips("lifeboats") == "○○○○○" and p.pips("gangway") == "●●●", "panel: pips text")
 	b_life.pressed.emit()
 	check(bought == ["lifeboats"] and r.level("lifeboats") == 0 and near(p.money, 2600.0), "panel: Buy emits buy_requested and changes nothing itself")
@@ -209,16 +209,16 @@ func _init() -> void:
 		var row: Panel = p.rows[id]["panel"]
 		if row.position.y + row.size.y > 686.0 or row.position.x + row.size.x > 1280.0:
 			fits = false
-	check(fits, "panel: all eleven rows sit above the footer, inside the window")
+	check(fits, "panel: all ten rows sit above the footer, inside the window")
 	var clear: bool = p.spare != null and p.spare.position.y + p.spare.size.y <= 686.0
-	for id in ORDER:
+	for id in p.rows:
 		var one: Panel = p.rows[id]["panel"]
 		clear = clear and not Rect2(one.position, one.size).intersects(Rect2(p.spare.position, p.spare.size))
-		for id2 in ORDER:
+		for id2 in p.rows:
 			if id2 != id:
 				var third: Panel = p.rows[id2]["panel"]
 				clear = clear and not Rect2(one.position, one.size).intersects(Rect2(third.position, third.size))
-	check(clear, "panel: no two rows overlap, and the twelfth berth is drawn empty")
+	check(clear, "panel: no two rows overlap, and the berth after them is drawn empty")
 	var closed_seen: Array = []
 	p.closed.connect(func() -> void: closed_seen.append(true))
 	p.btn_done.pressed.emit()

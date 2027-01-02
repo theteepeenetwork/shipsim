@@ -719,7 +719,7 @@ func boats() -> int:
 
 func hull(d: int) -> void:
 	var gates: Array = g.gangs.gates(g) if g.view.at_quay() else []
-	var key := "%s|%s|%s|%d|%d|%d|%d|%s|%s" % [balconies(), g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
+	var key := "%s|%s|%s|%d|%d|%d|%d|%s|%s" % [g.fleet.title() + str(balconies()), g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
 	if key == hull_key:
 		return
 	hull_key = key
@@ -728,7 +728,7 @@ func hull(d: int) -> void:
 	var B: float = BEAM
 	var she: Dictionary = Ships.get_ship(g.refit.level("hull"))
 	var paint: Array = she["paint"]
-	plate.text = str(she["name"])
+	plate.text = g.fleet.title()
 	side.text = plate.text
 	side.modulate = Color(paint[0])
 	plate.pixel_size = minf(0.0068, 0.145 / plate.text.length())

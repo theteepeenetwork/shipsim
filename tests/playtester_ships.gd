@@ -4,8 +4,9 @@ extends "res://tests/playtester_advice.gd"
 # Run in a real window:   godot --path . -- --playtest=ships --career --silent
 #
 # It starts on the small ship of a new career with a full purse. It is refused a Pool indoors and builds one in the open,
-# is refused a bigger ship until every deck is built, adds the decks from View and joins them with Stairs, goes up and down
-# by the numbers down the side and by the keys, zooms in and still hits the right room, and buys the medium ship.
+# is offered no ship in Dry Dock and three in the Fleet, adds the decks from View and joins them with Stairs, goes up and down
+# by the numbers down the side and by the keys, zooms in and still hits the right room, buys the medium ship, takes command of
+# her, and comes back to find the first as she was left.
 # Screenshots go to ships_NN_name.png in the project folder (git ignores them).
 
 const Ships = preload("res://scripts/ships.gd")
@@ -13,10 +14,10 @@ const Berths = preload("res://scripts/berths.gd")
 
 const SHIP_STEPS := {
 	1: "The Pool goes outside only, and the ghost says so",
-	2: "The yard sells no bigger ship before every deck is built",
+	2: "Dry Dock sells no ship, and the Fleet three",
 	3: "Two more decks, and Stairs to each",
 	4: "Up and down: the numbers, the keys, and a click on every deck",
-	5: "The medium ship, with everything aboard",
+	5: "A second ship, command of her, and back again",
 }
 
 
@@ -87,11 +88,23 @@ func open_dock() -> void:
 func refused() -> void:
 	begin(2)
 	await open_dock()
-	var row: Dictionary = g.refit_panel.rows["hull"]
-	check(row["buy"].disabled and row["why"].text == "Open deck 2 first", "her row says \"%s\"" % row["why"].text)
-	await shot("dock_refuses")
+	check(not g.refit_panel.rows.has("hull"), "no ship among the refits")
+	await shot("dock")
 	await shut_dock()
+	await open_fleet()
+	check(g.fleet_panel.buys.size() == 3 and g.fleet_panel.commands[0].disabled, "three on offer, and you are aboard the only one")
+	await shot("fleet")
+	await click_ctrl(g.fleet_panel.btn_close, "Close")
+	await sleep(0.3)
+	check(not g.fleet_panel.visible, "the Fleet closes")
 	await shut_shelf()
+
+
+func open_fleet() -> void:
+	await open_shelf()
+	await click_ctrl(g.menu.cruise["fleet"], "Fleet")
+	await sleep(0.4)
+	check(g.fleet_panel.visible, "the Fleet opens")
 
 
 func two_decks() -> void:
@@ -165,15 +178,30 @@ func next_ship() -> void:
 	begin(5)
 	var rooms: int = g.rooms.size()
 	var crew: int = g.crew.size()
-	var levels: float = g.refit.level("lifeboats")
-	await open_dock()
-	await shot("dock_offers")
-	await click_ctrl(g.refit_panel.rows["hull"]["buy"], "Buy, on the New Ship row")
+	var money: float = g.money
+	await open_fleet()
+	await click_ctrl(g.fleet_panel.buys[1], "Buy, on the medium ship")
+	await sleep(0.3)
+	check(g.fleet.ships.size() == 1, "once only asks")
+	await click_ctrl(g.fleet_panel.buys[1], "Really buy her?")
+	await sleep(0.4)
+	check(g.fleet.ships.size() == 2 and is_equal_approx(g.money, money - g.fleet.PRICES[1]), "two ships, for $%d" % int(money - g.money))
+	await shot("bought")
+	await click_ctrl(g.fleet_panel.commands[1], "Take command")
 	await sleep(1.0)
 	await shot("launch")
-	check(g.refit.level("hull") == 1 and g.hull_w == int(Ships.get_ship(1)["cols"]) and not g.refit_panel.visible, "she is the %s, %d squares long" % [Ships.get_ship(1)["name"], g.hull_w])
+	check(g.hull_w == int(Ships.get_ship(1)["cols"]) and g.rooms.is_empty() and g.crew.is_empty() and g.decks == 1 and not g.fleet_panel.visible, "she is the %s, %d squares long and bare" % [g.fleet.title(), g.hull_w])
 	check(g.tannoy.text.begins_with("I name this ship"), "the tannoy says \"%s\"" % g.tannoy.text)
-	check(g.rooms.size() == rooms and g.crew.size() == crew and g.decks == 3 and g.refit.level("lifeboats") == levels, "%d rooms, %d crew and 3 decks came across" % [rooms, crew])
 	await sleep(5.0)
 	await shot("medium_ship")
-	await click_room(g.rooms[0], "a room, on the new ship") if g.view_deck == 0 else g.show_deck(0)
+	await shut_shelf()
+	await in_hand("cabins")
+	await place("an Ocean View Cabin", open_spot("cabins"))
+	check(g.total_beds() == 4, "her first cabin")
+	await drop_tool()
+	await shut_shelf()
+	await open_fleet()
+	await click_ctrl(g.fleet_panel.commands[0], "Take command, of the first")
+	await sleep(0.6)
+	check(g.rooms.size() == rooms and g.crew.size() == crew and g.decks == 3, "%d rooms, %d crew and 3 decks, as she was left" % [g.rooms.size(), g.crew.size()])
+	await shot("back_again")

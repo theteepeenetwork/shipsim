@@ -279,7 +279,7 @@ func shelf_tenders() -> void:
 	faked("%d more Ocean View Cabins and Lifeboats for 80, and a route to Flip-Flop Cay, which takes 60 (place_room, set_level, stops): she carries %d" % [added, g.ship_size()])
 	if not await strip_says("port", "Purser's advice: Tenders, $9,000. Flip-Flop Cay takes ships carrying up to 60, and she will not sail the route as planned.", "Dry Dock"):
 		return
-	check(g.menu.cruise["voyage"].sub == "A port is too small", "the Voyage button beside it says the same: \"%s\"" % g.menu.cruise["voyage"].sub)
+	check(g.menu.cruise["voyage"].sub == "Port too small", "the Voyage button beside it says the same: \"%s\"" % g.menu.cruise["voyage"].sub)
 	await shot("strip_tenders")
 	await click_strip()
 	check(g.refit_panel.visible and g.refit_panel.page_on == 0, "the Dry Dock opens")

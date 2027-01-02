@@ -33,7 +33,7 @@ const TOOLS := [
 	["lift", "Lift", "Between decks: one car that carries eight."],
 	["bulldoze", "Bulldoze", "Click a room, or drag over walls and corridor. Half your money back."],
 ]
-const CRUISE_W := 129.0       # nine buttons across the Cruise shelf
+const CRUISE_W := 117.0       # ten buttons across the Cruise shelf
 const CRUISE := [
 	["voyage", "Voyage", "Pick the route"],
 	["tours", "Tours", "Trips ashore"],
@@ -41,6 +41,7 @@ const CRUISE := [
 	["shows", "Shows", "Fill the theatre"],
 	["prices", "Prices", "What guests pay"],
 	["dock", "Dry Dock", "Upgrade the ship"],
+	["fleet", "Fleet", "Buy another"],
 	["charter", "Charter", "Commissions"],
 	["season", "Season", "Five cruises"],      # the Gazette's cards (scripts/season.gd)
 	["fireworks", "Fireworks", "No barge yet"],      # a switch, not a door: it wants a Fireworks Barge (scripts/follies.gd)
@@ -260,6 +261,8 @@ func cruise_go(id: String) -> void:
 			g.open_prices()
 		"dock":
 			g.open_refit()
+		"fleet":
+			g.fleet_panel.show_fleet()
 		"charter":
 			g.charter_panel.show_offer()
 		"season":
@@ -345,10 +348,12 @@ func refresh(delta: float) -> void:
 		var no_theatre: bool = port and g.count_rooms("theatre") == 0
 		lock(cruise["shows"], not port or no_theatre, "Build a Theatre first." if no_theatre else "The bill is set before you sail.")
 		lock(cruise["dock"], not port, "The ship is in the water, and in use. Only while you are tied up at home.")
-		cruise["dock"].sub = "Lifeboats are full" if boats_buy else ("No bigger boats" if quiet != "" else "Upgrade the ship")
+		cruise["dock"].sub = "Boats are full" if boats_buy else ("No bigger boats" if quiet != "" else "Upgrade the ship")
 		if port and (boats_buy or quiet != ""):
 			cruise["dock"].tip = boats if boats_buy else quiet
-		cruise["voyage"].sub = "A port is too small" if route != "" else "Pick the route"
+		cruise["fleet"].sub = "Buy another" if g.fleet.ships.size() == 1 else "%d ships" % g.fleet.ships.size()
+		cruise["fleet"].tip = "" if g.fleet.ships.size() == 1 else "You are aboard %s." % g.fleet.title()
+		cruise["voyage"].sub = "Port too small" if route != "" else "Pick the route"
 		cruise["voyage"].tip = route
 		lock(cruise["charter"], g.charters.current().is_empty(), g.charters.shelf_tip(g))
 		cruise["charter"].sub = g.charters.shelf_sub()
@@ -367,7 +372,7 @@ func refresh(delta: float) -> void:
 		lock(viewb["upper"], g.view_deck == g.most_decks() - 1, "This is the top deck.")
 		var full: bool = g.decks >= g.most_decks()
 		viewb["deck"].sub = "All %d are open" % g.decks if full else "Deck %d, %s" % [g.decks + 1, g.cash(g.deck_price())]
-		lock(viewb["deck"], full or not port, "Every deck she has is open. A bigger ship from Dry Dock has more." if full else "Opening a deck is a job for the shipyard. Ask again in port.")
+		lock(viewb["deck"], full or not port, "Every deck she has is open. A bigger ship has more: see Fleet." if full else "Opening a deck is a job for the shipyard. Ask again in port.")
 	lock(btn["board"], not port, "They are coming up the gangway as we speak. Ready again when this cruise ends." if g.phase == g.PH_BOARDING else "Everyone is already aboard. Ready again when this cruise ends.")
 
 	fc_t -= delta

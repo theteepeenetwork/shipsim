@@ -29,6 +29,7 @@ const GangwayTests = preload("res://scripts/gangway_tests.gd")
 const InterfaceTests = preload("res://scripts/interface_tests.gd")
 const RowTests = preload("res://scripts/row_tests.gd")
 const PartyTests = preload("res://scripts/party_tests.gd")
+const FleetTests = preload("res://scripts/fleet_tests.gd")
 const PortTests = preload("res://scripts/port_tests.gd")
 const LeaveTests = preload("res://scripts/leave_tests.gd")
 const Seats = preload("res://scripts/seats.gd")
@@ -330,6 +331,7 @@ func save_self_test() -> void:
 	FurnitureTests.new().run(g)      # rooms of the player's own design: scripts/furniture_tests.gd
 	RowTests.new().run(g)        # a row of cabins, undo and the refunds forecast: scripts/row_tests.gd
 	PartyTests.new().run(g)      # one party to a cabin: scripts/party_tests.gd
+	FleetTests.new().run(g)      # other ships, and who sails them: scripts/fleet_tests.gd
 	PortTests.new().run(g)      # who loves which port, what it does to the ship, and a route gone stale: scripts/port_tests.gd
 	LeaveTests.new().run(g)      # shore leave, the quay and the balconies: scripts/leave_tests.gd
 	DecksTests.new().run(g)      # indoors and out, and as many decks as she will carry: scripts/decks_tests.gd
@@ -3060,7 +3062,7 @@ func charter_self_test() -> void:
 	var tf_text: String = Charters.cash(tf)
 	var answer_ok: bool = ch.size == g.ship_size() and ch.days == Ports.plan_days(g.stops).size() and ch.fee() == tf and tf >= 2400.0 and ch.forfeit() == tf * 0.25 \
 		and ask.size() == 1 and str(ask[0][0]) == "Charter offered" and str(ask[0][1]) == "The Coupon Club, " + tf_text and ch.act(g) == "Read the letter" and ch.note(g).begins_with("A charter is on offer: The Coupon Club, for %s." % tf_text) \
-		and ch.shelf_sub() == "A letter is waiting" and ch.pax_cap(g) == Charters.NO_CAP
+		and ch.shelf_sub() == "Letter waiting" and ch.pax_cap(g) == Charters.NO_CAP
 	ch.accept(g)
 	var terms: Array = ch.rows(g)
 	answer_ok = answer_ok and ch.taken and g.lbl_tannoy.text == "BING BONG: " + str(Charters.find("thrift")["accept"]) and terms.size() == 3 and str(terms[0][0]) == "Charter" and str(terms[1][0]) == "Ticket price" and str(terms[1][1]) == "Cheap or lower" \

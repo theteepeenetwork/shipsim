@@ -131,6 +131,8 @@ func act(a: Dictionary) -> bool:
 			ok = Berths.climb(g, "stairs", int(what[1]))
 		"carpet":
 			ok = carpet(int(what[1]))
+		"ship":
+			ok = another(int(what[1]))
 		"folly":
 			ok = g.follies.buy(g, str(what[1]))
 		"swap":
@@ -145,6 +147,22 @@ func act(a: Dictionary) -> bool:
 			ok = pull(str(what[1]))
 	spent += purse - g.money
 	return ok
+
+
+func another(hull: int) -> bool:
+	# A ship of his own beside the last, fitted out as the first one was; the Purser takes it from there.
+	if g.money < g.fleet.PRICES[hull] + g.fleet.FIT_OUT:
+		return false
+	var i: int = g.fleet.buy(g, hull)
+	if i < 0 or not g.fleet.command(g, i):
+		return false
+	bad = {}
+	for type in ["checkin", "buffet", "toilet", "bar", "mess", "cabins", "cabins", "cabins", "cabins"]:
+		build(type)
+	for job in ["steward", "steward", "steward", "cleaner"]:
+		g.hire(job)
+	print("   FLEET: cruise %d, %s joins, $%d left" % [g.voyage + 1, g.fleet.title(), int(g.money)])
+	return true
 
 
 func pull(type: String) -> bool:

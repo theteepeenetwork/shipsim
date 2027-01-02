@@ -39,7 +39,7 @@ const FULL_UP := "Purser's advice: nothing that will fit. She is short of %s, an
 
 # What the Purser looks at, first to last.
 const ORDER := ["steward", "relief", "engineer", "stairs", "lifeboats", "port", "stores", "theatre", "wants", "checkin", "hold", "cleaner", "officer", "sickbay", "corridor", "weather", "gangway",
-	"fresh", "week", "bargain", "trade", "cabins", "rank", "refit", "star", "minded", "folly"]
+	"fresh", "week", "bargain", "trade", "cabins", "rank", "refit", "star", "ship", "minded", "folly"]
 
 # What may be bought while the till saves up for something dearer further up the list: the cheap things a ship is short of.
 # More beds, the luxuries and the yard's odds and ends wait their turn.
@@ -87,7 +87,7 @@ const SMALL_CHANGE := 0.2       # the yard's odds and ends are named only when o
 const PAYS_IN := 3.0            # a paint job or an engine overhaul is a bargain when it comes back in this many cruises
 const LIVERY_STEP := 0.05       # what each level of Livery adds to demand and to fares
 const FUN_ROOMS := ["bar", "pool", "theatre", "casino"]
-const YARD := ["lifeboats", "hull", "engines", "hold", "livery", "quarters", "sanitation", "gangway", "stabilisers", "pilot", "tenders"]
+const YARD := ["lifeboats", "engines", "hold", "livery", "quarters", "sanitation", "gangway", "stabilisers", "pilot", "tenders"]
 const REFIT_LAST := ["sanitation", "gangway", "engines", "livery", "stabilisers", "quarters", "pilot"]      # what is left in the yard once she is built, cheapest good first
 const FOLLY_WHY := {
 	"barge": "Six points of mood for everybody on the last evening, at $1,200 a time.",
@@ -157,7 +157,7 @@ static func door_word(a: Dictionary) -> String:
 		return "Build"
 	if open.begins_with("crew:"):
 		return "Purser's Office"
-	return {"dock": "Dry Dock", "follies": "Dry Dock", "view": "View", "voyage": "Voyage", "stores": "Provisions", "swap": "Show me"}.get(open, "")
+	return {"fleet": "Fleet", "dock": "Dry Dock", "follies": "Dry Dock", "view": "View", "voyage": "Voyage", "stores": "Provisions", "swap": "Show me"}.get(open, "")
 
 
 static func item(id: String, name: String, price: float, why: String, open: String, act: Array, daily: bool = false) -> Dictionary:
@@ -371,16 +371,13 @@ func room_or_swap(g, id: String, type: String, why: String) -> Dictionary:
 
 
 func more_deck(g, id: String, what_for: String) -> Dictionary:
-	# No deck left: the next of hers to be opened, and then a bigger ship.
+	# No deck left: the next of hers to be opened.
 	var why: String = "There is no clear deck left for %s %s." % ["another" if what_for != "Toilets" else "more", what_for]
 	var dark: int = no_way_up(g)
 	if dark > 0:
 		return item(id, "Stairs", g.STAIR_COST, "%s has no way up." % g.deck_name(dark), "build:stairs", ["stairs", dark - 1])
 	if g.decks < g.most_decks():
 		return item(id, "another deck", g.deck_price(), why + " %s is there already, closed up. She has %d." % [g.deck_name(g.decks), g.most_decks()], "view", ["deck"])
-	if not g.refit.is_maxed("hull"):
-		var next: Dictionary = Ships.get_ship(g.refit.level("hull") + 1)
-		return item(id, "a bigger ship", g.refit.next_cost("hull"), why + " The yard has the %s: longer, up to %d decks, and everything comes across." % [next["name"], next["decks"]], "dock", ["refit", "hull"])
 	return {}
 
 
@@ -510,6 +507,8 @@ func rule(g, id: String) -> Dictionary:
 			return fresh(g)
 		"week":
 			return week(g)
+		"ship":
+			return another_ship(g)
 		"minded":
 			return minded(g)
 		"bargain":
@@ -640,6 +639,19 @@ func want(g, only: String = "") -> Dictionary:
 		if not a.is_empty():
 			return a
 	return {}
+
+
+func another_ship(g) -> Dictionary:
+	# This one is as big as she will get, and full: the next class up, moored beside her. Once for each class.
+	var biggest: int = g.fleet.ships.map(func(s): return int(s["class"])).max()
+	if (g.phase != g.PH_PORT and g.phase != g.PH_REPORT) or biggest >= Ships.SHIPS.size() - 1 or g.fleet.full() or rested_fill(g) < FULL:
+		return {}
+	var seated: bool = g.refit.is_maxed("lifeboats") and g.total_beds() >= g.pax_limit() - 3
+	var packed: bool = g.decks >= g.most_decks() and scan(g, "cabins").is_empty() and scan(g, "inside").is_empty()
+	if not seated and not packed:
+		return {}
+	var next: Dictionary = Ships.get_ship(biggest + 1)
+	return item("ship", "a second ship" if g.fleet.ships.size() == 1 else "another ship", g.fleet.PRICES[biggest + 1] + g.fleet.FIT_OUT, "%s has all the %s she can take. A %s one holds up to %d, the price is with her fitting out, and a captain would sail this one for a tenth." % [g.fleet.title(), "passengers" if seated else "cabins", next["size"], int(g.refit.value_at("lifeboats", int(next["boats"])))], "fleet", ["ship", biggest + 1])
 
 
 func fresh(g) -> Dictionary:
@@ -809,6 +821,8 @@ func go(g, a: Dictionary) -> void:
 		said[str(a["id"])] = g.voyage - SAID_FOR      # he has made his point: taken or not, he says no more about it for a while
 	if open == "swap":
 		g.swap_panel.show_swap(a["do"][1])
+	elif open == "fleet":
+		g.fleet_panel.show_fleet()
 	elif open == "dock" or open == "follies":
 		g.open_refit()
 		if g.refit_panel.visible:

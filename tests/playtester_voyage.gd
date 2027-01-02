@@ -1005,7 +1005,7 @@ func step_10() -> void:
 	await click_ctrl(cb, "Cruise on the bottom bar")
 	await sleep(0.4)
 	var dock = g.menu.cruise["dock"]
-	check(dock.sub == "Lifeboats are full", "Dry Dock on the shelf reads \"%s\"" % dock.sub)
+	check(dock.sub == "Boats are full", "Dry Dock on the shelf reads \"%s\"" % dock.sub)
 	await sleep(0.3)
 	check(g.menu.tip_key == "", "with its shelf open the Cruise button's tooltip gets out of the shelf's way")
 	await shot("cruise_shelf_boats")

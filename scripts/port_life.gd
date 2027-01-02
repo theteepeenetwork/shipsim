@@ -43,6 +43,7 @@ const PORTS := {
 }
 
 var on := true
+var rested := false           # for a sum that leaves news and staleness out of it (scripts/fleet.gd)
 var here := ""                # the port whose mark is on the ship
 var left := 0                 # and how many days of it there are to go
 var tired := {}               # port -> how many cruises lately have called at it
@@ -139,7 +140,7 @@ func stale(port: String) -> int:
 
 func draw(stops: Array) -> float:
 	# What this route does to bookings: under 1 when the regulars have seen it all, over 1 when it is news.
-	if not on or stops.is_empty():
+	if not on or rested or stops.is_empty():
 		return 1.0
 	var sum := 0.0
 	for s in stops:

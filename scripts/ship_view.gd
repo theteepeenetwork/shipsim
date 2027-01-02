@@ -234,7 +234,7 @@ func draw_launch(ci: CanvasItem) -> void:
 	var she: Dictionary = Ships.get_ship(g.refit.level("hull"))
 	var plate := Rect2(320, 300, 640, 104)
 	RoomArt.box(ci, plate, Color(0.05, 0.13, 0.21, 0.92 * fade), 12, Color(BRASS, fade), 2)
-	ci.draw_string(font, plate.position + Vector2(0, 52), str(she["name"]), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 34, Color(BRASS, fade))
+	ci.draw_string(font, plate.position + Vector2(0, 52), g.fleet.title(), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 34, Color(BRASS, fade))
 	ci.draw_string(font, plate.position + Vector2(0, 82), "%d decks, %d of them open, and %d squares to build on from the stern" % [she["decks"], g.decks, she["cols"]], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, Color(CREAM, fade))
 
 

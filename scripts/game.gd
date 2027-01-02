@@ -46,6 +46,8 @@ const Suites = preload("res://scripts/suites.gd")
 const Cabins = preload("res://scripts/cabins.gd")
 const ShoreLeave = preload("res://scripts/shore_leave.gd")
 const PortLife = preload("res://scripts/port_life.gd")
+const Fleet = preload("res://scripts/fleet.gd")
+const FleetPanel = preload("res://scripts/fleet_panel.gd")
 const Parties = preload("res://scripts/parties.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Forecast = preload("res://scripts/forecast.gd")
@@ -307,6 +309,8 @@ var charters = Charters.new()   # commissions: the one on offer, the one accepte
 var charter_panel = null
 var minded = Minded.new()      # where the mood went, by cause (scripts/minded.gd): a tally and nothing else
 var swap_panel = null
+var fleet = Fleet.new()       # the other ships, and the captains who sail them (scripts/fleet.gd)
+var fleet_panel = null
 var life = PortLife.new()       # what each port does to the people aboard and to who books (scripts/port_life.gd). Off for --autotest unless --ports is given
 var season = Season.new()      # the Gazette's Season: the cards, the one under way and the pennants (scripts/season.gd). Off for --autotest unless --season is given
 var season_panel = null
@@ -1432,6 +1436,7 @@ func finish_voyage() -> void:
 		cash(v_tickets + v_spend + v_exc + v_events - v_prov - v_ent - v_fees - v_upkeep - v_wages - v_refunds)]
 	v_profit = v_tickets + v_spend + v_exc + v_events - v_prov - v_ent - v_fees - v_upkeep - v_wages - v_refunds
 	t += gazette.report_line(self)
+	t += fleet.home(self)
 	if OS.get_cmdline_user_args().has("--fcdata"):
 		var st := 0
 		var dr := 0
@@ -3195,6 +3200,9 @@ func build_hud() -> void:
 	season_panel = SeasonPanel.new()
 	season_panel.g = self
 	layer.add_child(season_panel)
+	fleet_panel = FleetPanel.new()
+	fleet_panel.g = self
+	layer.add_child(fleet_panel)
 	var flags = Pennants.new()
 	flags.setup(self)
 	view.add_child(flags)      # on their line off the starboard bow
@@ -3727,7 +3735,7 @@ func suggest_spot(type: String) -> Rect2:
 
 
 func modal_open() -> bool:
-	return event_popup.visible or prices_panel.visible or menu_bg.visible or (charter_panel != null and charter_panel.visible) or (swap_panel != null and swap_panel.visible) or (season_panel != null and season_panel.visible)
+	return event_popup.visible or prices_panel.visible or menu_bg.visible or (charter_panel != null and charter_panel.visible) or (swap_panel != null and swap_panel.visible) or (season_panel != null and season_panel.visible) or (fleet_panel != null and fleet_panel.visible)
 
 
 func mood_colour(h: float) -> Color:
@@ -4243,10 +4251,9 @@ func apply_refit() -> void:
 
 
 func yard_rules() -> void:
-	# The yard sells the next ship once every deck of this one is open.
-	refit.held.clear()
-	if decks < most_decks() and not refit.is_maxed("hull"):
-		refit.held["hull"] = "Open deck %d first" % (decks + 1)
+	# What the yard will not sell this class of ship: lifeboats past what her sides will carry.
+	refit.boats_most = int(Ships.get_ship(refit.level("hull"))["boats"])
+	fleet.sync(self)
 
 
 func open_refit() -> void:
@@ -4265,22 +4272,7 @@ func _on_refit_buy(id: String) -> void:
 	apply_refit()
 	refit_panel.refresh(money)
 	career_check()
-	if id == "hull":
-		new_ship()
-		return
 	announce_text("Refit complete: %s. The shipyard sends its regards and its invoice." % str(refit.get_upgrade(id)["name"]))
-
-
-func new_ship() -> void:
-	# Everybody and everything comes across to the same squares: a bigger hull only ever grows at the bow.
-	var ship: Dictionary = Ships.get_ship(refit.level("hull"))
-	refit_panel.close()
-	menu.set_open("")
-	selected = null
-	view_deck = decks - 1
-	view.launch()
-	sfx("horn")
-	announce_text("I name this ship %s. Everything has come across, down to the last deckchair, and she has %d decks, %d of them open." % [ship["name"], ship["decks"], decks])
 
 
 func open_prices() -> void:
@@ -4478,7 +4470,7 @@ func save_data() -> Dictionary:
 		"lift_stops": lifts.keys().map(func(foot): return levels.lift_stops(foot)),
 		"signed_acts": signed_acts, "learned_rate": learned_rate, "v_prov": v_prov,
 		"exc": exc.save_state(), "prices": prices.save_state(), "refit": refit.save_state(),
-		"prov": prov.save_state(), "ent": ent.save_state(), "career": career.save_state(), "weather": weather.save_state(), "charters": charters.save_state(), "gazette": gazette.save_state(), "follies": follies.save_state(), "season": season.save_state(), "life": life.save_state()}
+		"prov": prov.save_state(), "ent": ent.save_state(), "career": career.save_state(), "weather": weather.save_state(), "charters": charters.save_state(), "gazette": gazette.save_state(), "follies": follies.save_state(), "season": season.save_state(), "life": life.save_state(), "fleet": fleet.save_state()}
 
 
 func stair_feet() -> Array:
@@ -4519,8 +4511,18 @@ func load_game(slot: int) -> bool:
 	if d.is_empty() or not (d.get("rooms") is Array):
 		announce_text("There is nothing saved in that slot.")
 		return false
+	fleet.load_state(save_dict(d, "fleet"))
+	var refund: float = apply_save(d)
+	guide.stop()      # a loaded ship has a captain who knows the ropes
+	announce_text("Welcome back, Captain. Cruise %d awaits." % (voyage + 1) if refund <= 0.0 else "Welcome back, Captain. The decks step back from the stern now, and what had nothing under it has been refunded in full: %s." % cash(refund))
+	return true
+
+
+func apply_save(d: Dictionary) -> float:
+	# The ship and the company in a save, in place of what is here: a game loaded, or another ship of the fleet got out
+	# (scripts/fleet.gd). What was refunded, for rooms that no longer fit.
 	loading = true
-	for panel in [planner, prov_panel, ent_panel, exc_panel, prices_panel, refit_panel, career_panel, charter_panel, swap_panel, season_panel]:
+	for panel in [planner, prov_panel, ent_panel, exc_panel, prices_panel, refit_panel, career_panel, charter_panel, swap_panel, season_panel, fleet_panel]:
 		if panel != null:
 			panel.visible = false
 	var refund := 0.0
@@ -4649,8 +4651,8 @@ func load_game(slot: int) -> bool:
 	name_serial = 0
 	newcomer_serial = int(save_num(d, "newcomer_serial", 0.0))
 	var saved_crew: Array = save_arr(d, "crew")
-	if not saved_crew.is_empty():
-		var on_leave: Array = save_arr(d, "ashore")
+	var on_leave: Array = save_arr(d, "ashore")
+	if not saved_crew.is_empty() or not on_leave.is_empty():
 		for it in saved_crew + on_leave:
 			var cl: Dictionary = Roster.clean(it, WAGE, d.has("pay"))      # no "pay": a save from before the specialists' wages were eased
 			if cl.is_empty() or crew.size() >= 120:
@@ -4735,9 +4737,7 @@ func load_game(slot: int) -> bool:
 	report_panel.visible = false
 	btn_next.text = "Back to port"
 	menu_bg.visible = false
-	guide.stop()      # a loaded ship has a captain who knows the ropes
-	announce_text("Welcome back, Captain. Cruise %d awaits." % (voyage + 1) if refund <= 0.0 else "Welcome back, Captain. The decks step back from the stern now, and what had nothing under it has been refunded in full: %s." % cash(refund))
-	return true
+	return refund
 
 
 func build_menu(layer: CanvasLayer) -> void:

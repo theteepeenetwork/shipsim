@@ -25,7 +25,25 @@
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
-## Ports that matter: stage 1 of the plan, waiting for the owner's approval
+## The fleet: stage 2 of the plan, waiting for the owner's approval
+
+Picture in [shots/fleet](shots/fleet). The owner chose, on 2 January 2027, to sail one ship while captains sail the rest.
+
+- **Buying a ship adds a ship.** Cruise > Fleet lists every ship you own and sells small, medium and large ones for $15,000, $30,000 and $120,000, up to six in all. She comes bare, with one deck open and no crew; fitting her out takes about $15,000 more. Nothing moves across any more, and Dry Dock no longer sells a New Ship.
+- **Take command** of any of them, in port. Each has her own decks, rooms, crew, stores, prices, route, refits, follies, stars and reputation. Money, goals, berthing rights, pennants and the people on the quay are the company's. Crew change ships through shore leave: send them ashore from one and call them back on another.
+- **The others sail the days you sail.** A captain makes what the game's own forecast says she would, on the rooms, crew, prices and route you left her, give or take a tenth, and keeps a tenth of it. About one cruise in seven something goes wrong and costs her 30%. Her reputation moves, and her route goes stale, as yours does. He will not sail at a loss, or without cabins, a Check-in or a steward: she stays in port and costs nothing. The report has a line for it.
+- **Each class has its own lifeboats:** 80 seats on the small ship, 150 on the medium and 200 on the large. Before, the small one could carry 200, so nobody needed another.
+- **The Purser** advises a second ship when this one is full, and prices her with her fitting out.
+
+Measured with six careers of 45 cruises who follow the Purser: the medium ship came at cruise 18 to 28, and the large one 16 cruises later on average (34 to 45). Under her captain the small ship usually made $6,000 to $10,000 a cruise, where her owner had been making $8,000 to $14,000, and the medium about $20,000.
+
+**Not modelled, on purpose:** what happens aboard a captain's ship. The crew earn service, but no room wears out and no stores leave her hold while you are away; the forecast's running costs stand in for both. A commission must be finished before you change ships, and a Season waits for you on the ship that took it.
+
+**Not run: the seven mouse playtests**, since before the balconies. The one for ships was rewritten for the fleet and has not been run yet.
+
+New: `fleet.gd`, `fleet_panel.gd`, `fleet_tests.gd`. Tests changed, each because the New Ship refit is gone or a button became narrower for a tenth on the shelf: `decks_tests.gd`, `season_tests.gd`, `selftests.gd` (one caption), `tests/test_refit.gd`, `test_savegame.gd`, `test_guide.gd`, `test_advice.gd`, `playtester_ships.gd`, `playtester_advice.gd`, `playtester_voyage.gd`. The seed check is identical.
+
+## Ports that matter: stage 1 of the plan, approved on 2 January 2027
 
 Picture in [shots/ports](shots/ports).
 
@@ -42,7 +60,7 @@ Off under `--autotest` unless `--ports` is given, so the seed check is identical
 
 ## Balconies for couples, and shore leave
 
-From the owner's notes after playing, 2 January 2027. Picture in [shots/leave](shots/leave). The rest of those notes are in [fleet-plan.md](fleet-plan.md), in four stages: ports that matter (built, below), then the fleet, a hull for each class and rooms with prestige (not built).
+From the owner's notes after playing, 2 January 2027. Picture in [shots/leave](shots/leave). The rest of those notes are in [fleet-plan.md](fleet-plan.md), in four stages: ports that matter and the fleet (both built, above), then a hull for each class and rooms with prestige (not built).
 
 - **Couples take the balconies first and pay double for them** (it was 60% more, whoever came). A family only ends up on a balcony when there are no couples left, and still pays 60% more. This settles the question of what makes a Balcony worth its space.
 - **Shore leave.** In port, the Purser's Office can send anybody ashore on a quarter of their pay. They stay hired, keep their stripes and wage, earn no service, never walk out, and come back when called. They do not count as hands aboard, so a Skeleton Crew season no longer means dismissing people.
@@ -204,9 +222,9 @@ Known limitations:
 | Whole-ship view, and cutaways that take the forward superstructure too | **Built.** It also did away with the tower that stood alone on the large ship |
 | Looking must not change the simulation | **Tested.** `FIDGET=--fidget tests/seed_check.sh` changes the view every step, and the cruises come out identical |
 | Ready-made structural modules in dry dock | **Advise against.** With every deck there from the start they would sell the same space twice, and an inserted section would move the squares that rooms, stairs and lifts are kept by |
-| Several ship classes, each with its own hull | **Later.** Everything aboard comes across to a bigger ship because all three share a hull. A class with another footprint needs a rule for what happens to the rooms, or has to be a second ship rather than a replacement |
+| Several ship classes, each with its own hull | **Next, as stage 3.** The fleet settled what it was waiting for: ships are now added, not replaced. Before, everything aboard came across because all three share a hull. A class with another footprint needs a rule for what happens to the rooms, or has to be a second ship rather than a replacement |
 | Expansion must not pay automatically | **Agreed, not built.** An open deck has no running cost yet. The forecast, the Purser's advice and the career would all have to know of it |
-| Small ships worth keeping | **Not true yet.** The Purser always leads on to the next ship |
+| Small ships worth keeping | **Built, with the fleet.** She goes on earning under a captain |
 
 ## Known limitations at the end of milestone 1
 
@@ -214,7 +232,7 @@ Known limitations:
 - There are no separate service lifts. Crew and passengers share.
 - On the terraces, a stairwell that would come out in a doorway is not usable on that deck.
 - Her name is on her side near the bow and on the stern, but only legible close up.
-- **The bigger ships are not needed to win.** A captain who follows the Purser's advice reaches 200 seats on the small one, with three decks. On the 20-wide ship the same captain needed the medium one.
+- **The bigger ships were not needed to win.** Settled by the fleet: the small ship stops at 80 seats.
 
 ## Prices
 

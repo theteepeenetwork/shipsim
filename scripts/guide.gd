@@ -99,7 +99,7 @@ const COPY := {
 	"report_stars": "The cruise report. Stars are how happy they went home. Happier ships sell more beds, at dearer tickets.",
 	"report_money": "Profit is tickets and spending, less everything else. Top complaints tell you what to fix first.",
 	"report_wear": "One warning. Busy rooms wear out, and by the third cruise something will say OUT OF ORDER. An engineer from the Purser's Office prevents it.",
-	"report_decks": "When she is full, View opens another deck, reached by Stairs or a lift. When all of them are open, Dry Dock sells a bigger ship.",
+	"report_decks": "When she is full, View opens another deck, reached by Stairs or a lift. When the last deck is full, Fleet sells you a second ship.",
 	"farewell": "That's the tour. The ship is yours, Captain.",
 }
 

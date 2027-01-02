@@ -159,6 +159,16 @@ func begin(game) -> void:
 		if g.shot_kind == "planner":
 			g.open_planner()
 			return
+		if g.shot_kind == "fleet":      # two more ships, one of them three cruises into a captain's hands
+			g.money = 250000.0
+			g.fleet.buy(g, 1)
+			g.fleet.buy(g, 0)
+			g.fleet.command(g, 1)
+			g.schedule = [0, 0, 0]
+			g.fleet.home(g)
+			g.view.launched = 99.0
+			g.fleet_panel.show_fleet()
+			return
 		if g.shot_kind == "tours":
 			g.open_tours()
 			return

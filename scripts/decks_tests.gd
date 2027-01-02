@@ -224,17 +224,10 @@ func opening() -> void:
 	verdict("OPENING", "3 ships whole from the start, and the same shape with every deck open")
 
 
-func aboard() -> Dictionary:
-	# Everything that has to come across when she is replaced by a bigger ship.
-	return {"rooms": g.rooms.map(func(r): return "%s %s %d %s %.1f %.1f" % [r.type, r.rect, r.door, r.entry, r.wear, r.dirt]),
-		"crew": g.crew.map(func(c): return "%s %s %d %s" % [c.name, c.role, c.wage, c.pos]), "stairs": str(g.stairs), "lifts": g.lifts.keys(),
-		"walls": g.walls.keys(), "carpets": g.carpets.keys(), "decks": g.decks,
-		"refits": g.refit.ids().filter(func(id): return id != "hull").map(func(id): return "%s %d" % [id, g.refit.level(id)]),
-		"seats": g.pax_limit(), "beds": g.total_beds(), "money": g.money}
-
-
 func next_ship() -> void:
+	# One of each class, bought beside the last (scripts/fleet.gd): every deck opened, and every door on it reached.
 	empty_ship(1, 0)
+	g.fleet.load_state({})
 	g.refit.set_level("lifeboats", 2)
 	g.refit.set_level("engines", 1)
 	g.apply_refit()
@@ -245,8 +238,6 @@ func next_ship() -> void:
 		names.append(she["name"])
 		while g.decks < g.most_decks():
 			g.money = 1e6
-			g._on_refit_buy("hull")
-			note(g.refit.level("hull") == hull and g.money == 1e6, "no new ship before deck %d" % (g.decks + 1))
 			g.deck_button()
 			g.deck_button()
 			if g.decks == 2:
@@ -265,19 +256,10 @@ func next_ship() -> void:
 		for x in range(3, 9):
 			g.paint(Vector2i(x, 7))
 		g.tool = ""
-		if hull == 2:
-			note(g.refit.is_maxed("hull"), "and no bigger one")
-			break
-		g.money = 1e6
-		var was: Dictionary = aboard()
-		var cost: float = g.refit.next_cost("hull")
-		g._on_refit_buy("hull")
-		var now: Dictionary = aboard()
-		note(g.refit.level("hull") == hull + 1 and now["money"] == 1e6 - cost, "bought, at the yard's price")
-		now["money"] = was["money"]
-		for k in was:
-			note(str(was[k]) == str(now[k]), "%s come across to %s" % [k, Ships.get_ship(hull + 1)["name"]])
-		note(g.rooms.all(func(r): return not g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty()), "every door can still be reached")
+		note(g.rooms.all(func(r): return not g.find_path(g.GANGWAY + Vector2i(1, 0), r.entry).is_empty()), "every door can be reached")
+		if hull < 2:
+			g.money = 1e6
+			note(g.fleet.command(g, g.fleet.buy(g, hull + 1)) and g.rooms.is_empty(), "then a bigger one, bare")
 	note(names[0] != names[1] and names[1] != names[2], "three names")
 	var most: int = g.rooms.size()
 	g.refit.set_level("lifeboats", 0)

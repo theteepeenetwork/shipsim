@@ -23,7 +23,8 @@ const UPGRADES := [
 	},
 	{
 		"id": "hull", "name": "New Ship", "key": "hull_cols", "base": 40.0,
-		"blurb": "The next one up. Rooms, crew, decks and refits all come across.",
+		"hidden": true,      # not for sale here: it says which ship this is, and the others are bought from the Fleet (scripts/fleet.gd)
+		"blurb": "Her class, settled when she was bought.",
 		"base_text": "Plucky Duckling: 40 squares long, 3 decks",
 		"levels": [
 			{"cost": 16000.0, "value": 50.0, "text": "Duchess of Bilge: 50 squares long, 4 decks"},
@@ -156,6 +157,11 @@ func level(id: String) -> int:
 
 
 func max_level(id: String) -> int:
+	# A ship that has more lifeboats than her class is sold now keeps them.
+	return maxi(mini(levels_of(id), boats_most), level(id)) if id == "lifeboats" else levels_of(id)
+
+
+func levels_of(id: String) -> int:
 	var u: Dictionary = get_upgrade(id)
 	if u.is_empty():
 		return 0
@@ -176,13 +182,10 @@ func next_cost(id: String) -> float:
 	return float(lv[level(id)]["cost"])
 
 
-# Why the yard will not sell this one yet, whatever is in the till: the game says so (a bigger ship, before this one has all her decks).
-var held := {}
+var boats_most := 99      # and how many times the lifeboats of a ship this size can be added to (scripts/ships.gd)
 
 
 func can_buy(id: String, money: float) -> bool:
-	if held.has(id):
-		return false
 	var c: float = next_cost(id)
 	return c >= 0.0 and money >= c
 
@@ -260,7 +263,7 @@ func summary() -> String:
 	var parts: Array = []
 	for u in UPGRADES:
 		var id: String = u["id"]
-		if level(id) > 0:
+		if level(id) > 0 and not u.get("hidden", false):
 			parts.append("%s %d/%d" % [u["name"], level(id), max_level(id)])
 	if parts.is_empty():
 		return "Factory fresh: not so much as a new doormat."
@@ -271,7 +274,7 @@ func summary() -> String:
 func tally() -> String:
 	var have := 0
 	var top := 0
-	for u in UPGRADES:
+	for u in UPGRADES.filter(func(x): return not x.get("hidden", false)):
 		have += level(u["id"])
 		top += max_level(u["id"])
 	if have >= top:
