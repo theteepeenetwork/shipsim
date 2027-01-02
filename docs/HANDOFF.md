@@ -38,7 +38,7 @@ Picture in [shots/fleet](shots/fleet). The owner chose, on 2 January 2027, to sa
 
 Measured with six careers of 45 cruises who follow the Purser: the medium ship came at cruise 18 to 28, and the large one 16 cruises later on average (34 to 45). Under her captain the small ship usually made $6,000 to $10,000 a cruise, where her owner had been making $8,000 to $14,000, and the medium about $20,000.
 
-**Not modelled, on purpose:** what happens aboard a captain's ship. The crew earn service, but no room wears out and no stores leave her hold while you are away; the forecast's running costs stand in for both. A commission must be finished before you change ships, and a Season waits for you on the ship that took it.
+**Not modelled, on purpose:** what happens aboard a captain's ship. The crew earn service, but no room wears out and no stores leave her hold while you are away; the forecast's running costs stand in for both. A commission you have accepted, and a Season, wait for you on the ship that took them; with a commission waiting she stays in port.
 
 **Not run: the seven mouse playtests**, since before the balconies. The one for ships was rewritten for the fleet and has not been run yet.
 

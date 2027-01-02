@@ -98,9 +98,23 @@ func command() -> void:
 	note(g.fleet.command(g, 0) and papers() == mine, "the first ship is exactly as she was left")
 	note(g.fleet.command(g, big) and papers() == hers, "and so is the second")
 	note(g.rooms.all(func(r): return r.rect.end.x <= g.hull_w), "every room is on deck")
-	g.charters.taken = true
-	note(not g.fleet.command(g, 0), "a commission is sailed by whoever took it")
+	# An accepted commission waits aboard the ship that took it: no captain sails it, and it is there when you come back.
+	var post: bool = g.charters.on      # off under --autotest
+	g.charters.on = true
+	g.charters.offer = str(g.charters.CHARTERS[0]["id"])
+	g.charters.accept(g)
+	var letter: String = JSON.stringify(g.charters.save_state())
+	note(g.charters.taken and g.fleet.command(g, 0) and not g.charters.taken, "a commission does not hold you aboard, and does not follow you")
+	g.schedule = [0, 0, 0]
+	var till: float = g.money
+	note(g.fleet.ships[big]["why"].contains("charter") and g.fleet.home(g).contains("stayed in port") and g.money == till, "she waits in port with it")
+	g.schedule = []
+	note(g.fleet.command(g, big) and g.charters.taken and JSON.stringify(g.charters.save_state()) == letter, "and it is there when you come back")
 	g.charters.taken = false
+	g.charters.offer = ""
+	g.charters.larder(g)
+	g.charters.on = post
+	hers = papers()
 	g.phase = g.PH_SEA
 	note(not g.fleet.command(g, 0) and g.fleet.buy(g, 0) == -1, "nor at sea")
 	g.phase = g.PH_PORT

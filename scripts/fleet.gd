@@ -92,9 +92,7 @@ func buy(g, hull: int) -> int:
 func command_lock(g, i: int) -> String:
 	if g.phase != g.PH_PORT:
 		return "In port only"
-	if i == at:
-		return "You are aboard"
-	return "Commission first" if g.charters.taken else ""
+	return "You are aboard" if i == at else ""
 
 
 func command(g, i: int) -> bool:
@@ -119,7 +117,7 @@ func command(g, i: int) -> bool:
 	var christen: bool = bool(d.get("new", false))
 	d["pay"] = 2
 	d.merge(company, true)
-	# The pennants and the tally of commissions are the company's; a card under way is the ship's, and waits for you to come back.
+	# The pennants and the tally of commissions are the company's; a card under way, and a commission accepted, are the ship's, and wait for you to come back.
 	d["season"] = (d.get("season", {}) as Dictionary).merged({"pennants": now["season"]["pennants"], "begun": now["season"]["begun"]}, true)
 	d["charters"] = (d.get("charters", {}) as Dictionary).merged({"won": now["charters"]["won"], "lost": now["charters"]["lost"], "earned": now["charters"]["earned"]}, true)
 	she["blob"] = {}
@@ -132,13 +130,15 @@ func command(g, i: int) -> bool:
 		g.sfx("fanfare")
 		g.announce_text("I name this ship %s. She is bare to the plating: start with a Check-in, some cabins and a steward." % title())
 	else:
-		g.announce_text("You have command of %s. %s sails under a captain%s." % [title(), old["name"], "" if old["why"] == "" else ", or would: " + str(old["why"])])
+		g.announce_text("You have command of %s. %s %s." % [title(), old["name"], "sails under a captain" if old["why"] == "" else "stays in port: " + str(old["why"])])
 	return true
 
 
 # ---------------------------------------------------------------- what she would do without you
 static func unfit(g) -> String:
 	# Why no captain would take her out, or "".
+	if g.charters.taken:
+		return "her charter is waiting for you"
 	if g.cabin_beds() == 0:
 		return "she has no cabins yet"
 	if g.count_rooms("checkin") == 0:
