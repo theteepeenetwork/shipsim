@@ -105,6 +105,15 @@ func quay() -> void:
 		note(g.applicants.filter(func(a): return a["job"] == job).size() >= Roster.at_least(g.count_crew(job)), "%s: %d waiting" % [job, g.applicants.filter(func(a): return a["job"] == job).size()])
 	for i in 30:
 		g.quay_refill()
+	# A crew for a second ship can be hired in one visit, and a quay that was found empty fills as the office opens.
+	var crew: int = g.crew.size()
+	g.applicants = []
+	g.quay_keep()
+	for i in 30:
+		g.hire_applicant(g.applicants.filter(func(a): return a["job"] == "steward")[0])
+	note(g.crew.size() == crew + 30 and g.WAGE.keys().all(func(job): return g.applicants.filter(func(a): return a["job"] == job).size() == 3), "thirty stewards in a row, and %d still waiting" % g.applicants.size())
+	for i in 30:
+		g.quay_refill()
 	var names: Array = g.applicants.map(func(a): return a["name"])
 	note(names.size() == Roster.QUAY_ROOM, "%d on a full quay" % names.size())
 	g.quay_refill()

@@ -152,6 +152,7 @@ func setup(game) -> void:
 func toggle() -> void:
 	visible = not visible
 	if visible:
+		g.quay_keep()
 		asking = null
 		if fresh_seen:
 			fresh = null      # they have been seen: next time the list opens at the top as usual

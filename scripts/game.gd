@@ -1602,6 +1602,7 @@ func hire_applicant(a: Dictionary) -> void:
 	c.speed = Roster.PACE_SPEED[c.pace - 1]
 	c.trait_id = str(a.get("trait", ""))
 	crew_tune(c)
+	quay_keep()
 
 
 func crew_tune(c) -> void:
@@ -1710,6 +1711,16 @@ func wage_bill() -> float:
 	for c in crew:
 		w += c.wage
 	return w + ShoreLeave.bill(self)
+
+
+func quay_keep() -> void:
+	# In port there are always a few of every job to hire: a second ship wants a whole crew at once (scripts/fleet.gd).
+	if phase != PH_PORT:
+		return
+	for job in WAGE:
+		for i in Roster.at_least(0) - applicants.filter(func(a): return a["job"] == job).size():
+			applicants.append(Roster.newcomer(newcomer_serial, job))
+			newcomer_serial += 1
 
 
 func quay_refill() -> void:
