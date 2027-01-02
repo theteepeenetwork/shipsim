@@ -39,14 +39,14 @@ const FULL_UP := "Purser's advice: nothing that will fit. She is short of %s, an
 
 # What the Purser looks at, first to last.
 const ORDER := ["steward", "relief", "engineer", "stairs", "lifeboats", "port", "stores", "theatre", "wants", "checkin", "hold", "cleaner", "officer", "sickbay", "corridor", "weather", "gangway",
-	"week", "bargain", "trade", "cabins", "rank", "refit", "star", "minded", "folly"]
+	"fresh", "week", "bargain", "trade", "cabins", "rank", "refit", "star", "minded", "folly"]
 
 # What may be bought while the till saves up for something dearer further up the list: the cheap things a ship is short of.
 # More beds, the luxuries and the yard's odds and ends wait their turn.
-const JUMPS := ["steward", "relief", "engineer", "stairs", "stores", "theatre", "wants", "checkin", "hold", "cleaner", "officer", "sickbay", "corridor", "weather", "gangway", "week", "bargain", "trade"]
+const JUMPS := ["steward", "relief", "engineer", "stairs", "stores", "theatre", "wants", "checkin", "hold", "cleaner", "officer", "sickbay", "corridor", "weather", "gangway", "fresh", "week", "bargain", "trade"]
 
 # What he does not save up for: named when the till can pay, passed over when it cannot, so that a shop never keeps beds waiting.
-const OPTIONAL := ["gangway", "stores", "weather", "week", "bargain", "trade", "refit", "minded"]
+const OPTIONAL := ["gangway", "stores", "fresh", "weather", "week", "bargain", "trade", "refit", "minded"]
 
 # Suggestions rather than wants: said on two homecomings running, and then not again for five, so that a captain who
 # would rather not is not nagged, and hears what comes after them on the list.
@@ -221,9 +221,15 @@ static func aboard(g) -> int:
 	return g.bookings()
 
 
+static func rested_fill(g) -> float:
+	# The share of beds that sell on a route that is neither news nor stale: beds are for good, and a tired route wants a
+	# change of port and not a smaller ship.
+	return clampf(g.demand * g.prices.demand_mult() * (1.0 + g.refit.value("demand_bonus")), 0.1, 1.0)
+
+
 static func wanted(g) -> int:
 	# The tickets that would sell if there were a seat for each: the beds demand fills, lifeboats or no lifeboats.
-	return int(round(g.cabin_beds() * g.fill())) + (Suites.booked(g.suite_beds(), g.reputation) if g.suite_beds() > 0 else 0)
+	return int(round(g.cabin_beds() * rested_fill(g))) + (Suites.booked(g.suite_beds(), g.reputation) if g.suite_beds() > 0 else 0)
 
 
 static func spare_gangway(g) -> bool:
@@ -500,6 +506,8 @@ func rule(g, id: String) -> Dictionary:
 			var n: int = aboard(g)
 			if g.refit.level("gangway") == 0 and gangway_saves(g, n) >= float(GANG_SAVES[0]):
 				return next_gangway(g, id, n)
+		"fresh":
+			return fresh(g)
 		"week":
 			return week(g)
 		"minded":
@@ -532,7 +540,7 @@ func rule(g, id: String) -> Dictionary:
 			var seats: int = g.pax_limit()
 			if beds > seats or (beds >= seats and g.refit.is_maxed("lifeboats")) or g.cabin_beds() == 0:
 				return {}      # beds nobody may sell already: more would be a kindness to the mice
-			if g.fill() < FULL:
+			if rested_fill(g) < FULL:
 				return {}
 			var more: int = Seats.beds_of(g, "cabins")
 			if beds + more > seats:      # every seat is spoken for: the seats first, or the new beds sail empty
@@ -632,6 +640,25 @@ func want(g, only: String = "") -> Dictionary:
 		if not a.is_empty():
 			return a
 	return {}
+
+
+func fresh(g) -> Dictionary:
+	# The route has gone stale (scripts/port_life.gd): the best of the ports open to her that has not. Not while a commission or a
+	# Season is under way, since either may have a route in mind.
+	if (g.phase != g.PH_PORT and g.phase != g.PH_REPORT) or g.life.draw(g.stops) >= 1.0 or g.charters.taken or g.season.card != "":
+		return {}
+	var pick := ""
+	var best := 0.0
+	for id in g.unlocked:
+		if id == Ports.HOME or g.life.stale(id) > 0 or Ports.validate([id], g.unlocked, g.ship_size(), Seats.reach(g)) != "":
+			continue
+		var worth: float = g.life.draw([id]) * Ports.suggested_ticket_multiplier([id])
+		if worth > best:
+			best = worth
+			pick = str(id)
+	if pick == "":
+		return {}
+	return item("fresh", "a cruise to %s" % str(Ports.get_port(pick)["name"]), 0.0, "%d%% fewer are booking the old route: they have all been." % roundi((1.0 - g.life.draw(g.stops)) * 100.0), "voyage", ["route", pick])
 
 
 func week(g) -> Dictionary:

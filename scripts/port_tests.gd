@@ -90,6 +90,15 @@ func routes() -> void:
 	var kept: Dictionary = JSON.parse_string(JSON.stringify(g.life.save_state()))
 	g.life.load_state(kept)
 	note(is_equal_approx(g.life.draw(route), 0.8) and g.life.seen == route and g.life.last_route == route, "and it is in the save")
+	# The Purser: no less custom for beds because the route is tired, and somewhere else to go.
+	g.stops = route
+	g.demand = 1.0
+	note(g.fill() < 0.9 and is_equal_approx(g.advice.rested_fill(g), 1.0), "the beds are judged by a rested route")
+	var tip: Dictionary = g.advice.fresh(g)
+	note(not tip.is_empty() and str(tip["do"][1]) == "sangria_sands", str(tip))
+	g.stops = ["sangria_sands"]
+	note(g.advice.fresh(g).is_empty(), "and nothing to say of a fresh one")
+	g.demand = 0.8
 	for i in 5:
 		g.life.sail()
 		g.life.home([])

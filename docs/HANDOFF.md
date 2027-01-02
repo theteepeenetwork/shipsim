@@ -36,6 +36,8 @@ Picture in [shots/ports](shots/ports).
 
 Measured on ten routes, four seeds of three cruises each, with the effects off and on. A good match gains (Scaffoldia $7,399 to $8,541) and a poor one costs (Longjohn Inlet $8,889 to $7,345, Flip-Flop Cay $5,658 to $3,579). Over all ten it takes about 5% off the profit. Standard errors are $250 to $1,050, so the smaller differences are chance.
 
+The first version (b857647) had a fault: a stale route lowers bookings, the Purser took that to mean there was no custom for more beds, and a captain who did as he was told stopped growing at 28 beds. He now judges beds as if the route were rested, and when it is stale he names a port that is not. Six test careers of 24 cruises climb again: 80 seats at cruise 8 to 14 (9 to 11 without the port effects) and 150 at 17 to 24, one of them not by then (15 to 21).
+
 Off under `--autotest` unless `--ports` is given, so the seed check is identical. New: `port_life.gd`, `port_tests.gd`. No existing test was changed.
 
 ## Balconies for couples, and shore leave
