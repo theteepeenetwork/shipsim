@@ -5,7 +5,7 @@
 ## What is built
 
 - The game: rules, careers, crew, voyages and all, seen at an angle in 3D (Godot 4.8, GDScript, no plugins).
-- Three ships that share one hull, 70 squares long and 14 across (5:1). The small one can be built on for 40 squares from the stern, the medium for 50 and the large for 60. Forward of that is crew space, never the player's.
+- Three classes of ship, each with her own hull, all about 5:1: small 14 squares across and 70 long, medium 18 by 90, large 22 by 110. They can be built on for 40, 60 and 76 squares from the stern. Forward of that is crew space, never the player's.
 - **Every deck is there from the first day**: 3, 4 and 5 of them. The lowest is open. The rest are closed, with blinds down, dust sheets and a rope across the doorways, until the player pays to open them, in port, in order. Opening one changes nothing about her shape.
 - Two ways to look at her. On a deck, everything above it is lifted off from bow to stern. From outside (the Ship button, or F) nothing is cut away. A closed deck can be looked at too.
 - Rooms of any shape up to 8 by 8, with a door and furniture the player chooses, or a standard room for one click.
@@ -22,10 +22,28 @@
 
 - The look is 3D, made entirely in code. Any outside art must be CC0 and listed in `CREDITS.md`. Never trace or copy the reference pictures.
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
-- The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
+- The ship is 14 squares by 70 (since 2 January 2027 that is the small one: each class has her own hull), with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
-## The fleet: stage 2 of the plan, waiting for the owner's approval
+## A hull for each class: stage 3 of the plan, waiting for approval
+
+Pictures in [shots/hulls](shots/hulls).
+
+| Class | Across | Long | Built on, from the stern | Room strips |
+|---|---|---|---|---|
+| Small | 14 | 70 | 40 | 3 deep |
+| Medium | 18 | 90 | 60 (was 50) | 5 deep |
+| Large | 22 | 110 | 76 (was 60) | 7 deep |
+
+- The cabins, the passages by the rails, the two-wide way down the middle, the stairwells, the gangways, the name on her side, the ropes and the pier all follow her size. No rule, price or lifeboat cap changed.
+- **A ship you already own keeps the hull she was built on**, 14 across, and Cruise > Fleet says "old hull". Only ships bought from now on are wider.
+- **Speed**, 200 aboard at 4x: 95 frames a second on the large hull, 135 on the old one.
+- **Careers**, six of 45 cruises: the medium ship at cruise 26 to 38 and the large at 41 to 45, as before. Over the last ten cruises the medium earns the same. The captains who reached the large ship earn about a quarter less, because everybody walks further and there is nothing yet to fill the deck with. Six careers is a small sample.
+- The 200-bed test ship, built to a plan drawn for the old hull, rates 46 to 50% on her maiden cruise against 55%. She is crammed into the after half of a much bigger deck.
+
+Test ships keep the old hull unless `--hulls` is given, so the seed check is identical. Found on the way: since the fleet, the 200-bed test ship had carried 80, because her lifeboats were counted before her class. That was the test ship, not the game, and it is mended. Test changed: `playtester_ships.gd` (the medium ship's length). New test: FLEET HULLS in `fleet_tests.gd`.
+
+## The fleet: stage 2 of the plan, approved on 2 January 2027
 
 Picture in [shots/fleet](shots/fleet). The owner chose, on 2 January 2027, to sail one ship while captains sail the rest.
 

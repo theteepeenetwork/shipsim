@@ -18,7 +18,7 @@ const SMALL := 40.0                       # up to this many aboard, one gangway 
 const SPAN := 40.0                        # and by this many more, every gangway is busy
 const FIRST := 5.0                        # the crew's head start (start_voyage() in game.gd)
 const LAST := 14.0                        # and the last few finding a Check-in and getting through it
-const ROWS := [5, 9, 3, 11, 4, 10, 2, 6, 8]      # where the others go, best first: spread along the side, clear of the first
+const ROWS := [-2, 2, -4, 4, -3, 3, -5, -1, 1]      # how far to either side of the first the others go, best first, on a ship 14 across: further on a wider one
 const SPEEDY := 10.0                      # what each gangway past the first brings in a head, in Speedy Boarding: about what the Bar loses by not having them all day
 const NAMES := ["a Second Gangway", "a Third Gangway", "a Fourth Gangway"]
 
@@ -70,10 +70,10 @@ func gates(g) -> Array:
 	rev = key
 	spots = [g.GANGWAY]
 	for pick in 2:      # first the squares nobody queues on, then any
-		for y in ROWS:
+		for row in ROWS:
 			if spots.size() >= count(g):
 				return spots
-			var c := Vector2i(g.GANGWAY.x, y)
+			var c := Vector2i(g.GANGWAY.x, g.GANGWAY.y + roundi(row * g.GH / 14.0))
 			if spots.has(c) or not g.walkable(c) or (pick == 0 and g.entries.has(c)) or g.find_path(c, g.GANGWAY).is_empty():
 				continue
 			spots.append(c)

@@ -7,9 +7,12 @@ const Kit = preload("res://scripts/kit3d.gd")
 
 const Ships = preload("res://scripts/ships.gd")
 
-const B := float(Ships.BEAM)
-const C := B * 0.5            # down the middle of her
-const L := float(Ships.LENGTH)
+static var B: float:
+	get: return Ships.BEAM
+static var C: float:          # down the middle of her
+	get: return Ships.BEAM * 0.5
+static var L: float:
+	get: return Ships.LENGTH
 const STOREY := 1.5
 const KEEL := -3.3         # the water
 const WHITE := "f3f0e8"
@@ -506,7 +509,7 @@ static func foredeck(k: Kit, aft: float, paint: Array) -> void:
 				k.tube(Vector3(px, sheer(px), C + side * half_at(px, sheer(px))), Vector3(x, y, C + side * w), 0.075, WHITE)
 	loft(k, near, far, TEAK, Vector3.UP)
 	loft(k, inn, low, CREASE, Vector3(0, 0, 1))      # the inside of the far bulwark
-	k.tube(Vector3(L - 0.8, sheer(L) - 0.4, C), Vector3(L - 0.6, sheer(L) + 1.9, 10), 0.05, WHITE)
+	k.tube(Vector3(L - 0.8, sheer(L) - 0.4, C), Vector3(L - 0.6, sheer(L) + 1.9, C), 0.05, WHITE)
 	k.box(Vector3(L - 1.25, sheer(L) + 1.35, C), Vector3(1.1, 0.55, 0.03), paint[0], 0.0)
 	var ax: float = L * 0.925      # the anchor in its pocket
 	var az: float = C + half_at(ax, -0.9)

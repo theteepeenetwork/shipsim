@@ -12,11 +12,13 @@ const KEEL := -3.3
 const TOP := -0.14            # the quay is level with the lowest deck
 const EDGE := -1.9            # the quay across her stern ends here,
 const PIER := -2.2            # the pier along her far side here,
-const HEAD := 46.0            # and the pier itself at her shoulder,
+static var HEAD: float:       # and the pier itself at her shoulder, however long she is,
+	get: return roundf(Liner.shoulder())
 const BEACH := 38.0           # with the town a little short of that
 const CRUISE := 6.0           # squares a second at full speed, on the game's clock
 const PICK_UP := 10.0         # seconds to get there
-const GONE := 100.0           # by which time the land is out of sight
+static var GONE: float:       # by which time the land is out of sight
+	get: return HEAD + 54.0
 const CAY := Vector3(19, -36, 10.5)      # where the tenders run there is no quay, but a landing on an island: where, and how far across
 const JETTY := Vector3(6.4, KEEL, -21.0)
 const SEA := {      # by region: deep and light water, in harbour
@@ -106,16 +108,16 @@ static func quay(k: Kit) -> void:
 	k.box(Vector3((EDGE + HEAD) * 0.5, TOP - 0.02, PIER - 1.15), Vector3(HEAD - EDGE - 1.0, 0.03, 0.1), "e5b93f", 0.005)
 	for i in 8:      # the joints in the paving
 		k.box(Vector3(EDGE - 16.0, TOP - 0.02, -1.0 + i * 5.0), Vector3(31, 0.028, 0.06), "c5bba9", 0.005)
-	for i in 9:
+	for i in int(HEAD / 5.0):
 		k.box(Vector3(2.0 + i * 5.0, TOP - 0.02, PIER - 8.0), Vector3(0.06, 0.028, 15), "c5bba9", 0.005)
 	for i in 7:
 		bollard(k, Vector3(EDGE - 0.6, TOP, 0.5 + i * 5.0))
 		k.box(Vector3(EDGE + 0.12, -1.0, 2.0 + i * 5.0), Vector3(0.3, 0.8, 0.5), "3a2f3a", 0.1)      # tyres, for the paintwork
-	for i in 8:
+	for i in int(HEAD / 5.5):
 		bollard(k, Vector3(3.0 + i * 5.5, TOP, PIER - 0.6))
 	for z in [-0.6, 13.6, 21.0, 28.0]:
 		lamp(k, Vector3(EDGE - 1.8, TOP, z))
-	for i in 5:
+	for i in int(HEAD / 9.0):
 		lamp(k, Vector3(5.0 + i * 9.0, TOP, PIER - 1.9))
 	for spot in [[-4.8, 14.6, 0.0], [-6.4, 15.6, 90.0], [-5.6, 23.4, 0.0], [31.5, -6.0, 90.0], [34.0, -7.2, 0.0], [37.0, -5.6, 90.0]]:
 		supplies(k, Vector3(spot[0], TOP, spot[1]), spot[2])
@@ -384,8 +386,9 @@ static func prop(k: Kit, what: String) -> bool:
 				wheels(k, [x - 0.4, x + 0.4], 0.38, 0.13)
 		"tender":
 			Liner.lifeboat(k, 0, 0.22, 0)
-		"ropes":      # from her quarters to the bollards
-			for z in [[0.6, 0.5], [13.4, 15.5], [2.4, 5.5], [11.6, 10.5]]:
+		"ropes14", "ropes18", "ropes22":      # from her quarters to the bollards
+			var wide := float(what.trim_prefix("ropes"))
+			for z in [[0.6, 0.5], [wide - 0.6, wide + 1.5], [2.4, 5.5], [wide - 2.4, wide - 3.5]]:
 				var a := Vector3(0.4, -0.75, z[0])
 				var b := Vector3(EDGE - 0.6, TOP + 0.22, z[1])
 				var mid: Vector3 = (a + b) * 0.5 + Vector3(0, -0.3, 0)

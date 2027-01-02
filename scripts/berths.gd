@@ -9,7 +9,6 @@ extends RefCounted
 
 const Ships = preload("res://scripts/ships.gd")
 const Cabins = preload("res://scripts/cabins.gd")
-const ACROSS := Ships.WELLS
 
 
 static func open_decks(g) -> Array:
@@ -51,13 +50,15 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 		decks.erase(first)
 		decks.push_front(first)
 	var size: Vector2i = g.DEFS[type]["size"]
+	var spine: Array = Ships.SPINE
+	var rail: int = Ships.RAILS[1]
 	for d in decks:
 		var tries: Array = []
 		var last: Array = []
 		var spread := false
 		if Ships.OUTDOORS.has(type):
 			for x in range(Ships.starts(d) + 1, Ships.wall_at(d)):
-				tries.append_array([[x, 9, 2], [x, 1, 0]])
+				tries.append_array([[x, g.GH - 5, 2], [x, 1, 0]])
 		else:
 			if Cabins.SEASIDE.has(type):
 				for inset in 4:
@@ -67,15 +68,23 @@ static func slot(g, type: String, bad: Dictionary = {}, first: int = -1) -> Arra
 				spread = not g.BERTHS.has(type)
 			for x in range(Ships.wall_at(d) + 1, g.hull_w):
 				var blocks := false
-				for q in ACROSS:
+				for q in Ships.WELLS:
 					blocks = blocks or (q >= x and q < x + size.x)
 				if not blocks:
-					tries.append_array([[x, 6 - size.y, 0], [x, 8, 2], [x, 3, 2], [x, 11 - size.y, 0]] if size.y < 4 else [[x, 3, 2], [x, 7, 0]])
+					tries.append_array([[x, spine[0] - size.y, 0], [x, spine[1] + 1, 2], [x, 3, 2], [x, rail - size.y, 0]] if size.y <= spine[0] - 3 else [[x, 3, 2], [x, rail - size.y, 0]])
 			if spread and size.y == 2:      # the rails, when the middle is full
 				last = range(Ships.wall_at(d) + 1, g.hull_w).map(func(x): return [x, 0, 0]) + range(Ships.wall_at(d) + 1, g.hull_w).map(func(x): return [x, g.GH - 2, 2])
 		var alike: Array = g.rooms.filter(func(r): return r.type == type and g.deck_of(r.rect.position) == d) if spread else []
 		var best: Array = []
 		var apart := -1.0
+		if spread and Ships.BEAM > 14:      # on a long deck, as far apart as the cabins go and no further: nobody walks to the bow for the Toilets
+			var reach := 0
+			for r in g.rooms:
+				if g.BERTHS.has(r.type) and g.deck_of(r.rect.position) == d:
+					reach = maxi(reach, r.rect.end.x + 4)
+			var close: Array = tries.filter(func(t): return t[0] <= reach)
+			var far: Array = tries.filter(func(t): return t[0] > reach)
+			tries = close if close.any(func(t): return g.can_place(type, Vector2i(t[0], t[1] + d * g.DECK_OFF), t[2])) else far
 		for t in tries:
 			var c := Vector2i(t[0], t[1] + d * g.DECK_OFF)
 			if bad.has(c) or not g.can_place(type, c, t[2]) or g.find_path(g.GANGWAY + Vector2i(1, 0), g.entry_for(Rect2i(c, size), t[2])[0]).is_empty():
@@ -102,7 +111,7 @@ static func stair_spot(g, tool: String, from: int) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var most := 0
 	for row in Ships.WELL_ROWS:
-		for x in ACROSS:
+		for x in Ships.WELLS:
 			var c := Vector2i(x, row + from * g.DECK_OFF)
 			if not g.is_deck(c):
 				continue

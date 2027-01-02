@@ -50,6 +50,9 @@ func begin(game) -> void:
 	if args.has("--career"):      # the test captain's career (scripts/career_captain.gd): an --autotest with everything a player meets switched on
 		args.append_array(PackedStringArray(["--autotest", "--wear", "--sick", "--rowdy", "--weather", "--stars", "--follies"]))
 	g.autotest = args.has("--autotest")
+	g.new_hulls = not g.autotest or args.has("--hulls")      # test ships keep the hull all three used to share, so the old layouts and balance runs still hold
+	g.wide = g.new_hulls
+	g.apply_refit()
 	g.test_callout = args.has("--callout")
 	g.test_latehire = args.has("--latehire")
 	g.wear_on = not g.autotest or args.has("--wear")

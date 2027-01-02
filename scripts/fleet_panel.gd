@@ -82,7 +82,7 @@ func _ship(i: int) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 0)
 	words.add_child(top)
-	_label(top, 17, UITheme.INK, w * 0.56).text = "%s, %s" % [she["name"], str(Ships.get_ship(int(she["class"]))["size"])]
+	_label(top, 17, UITheme.INK, w * 0.56).text = "%s, %s" % [she["name"], str(Ships.get_ship(int(she["class"]))["size"]) + (", old hull" if facts.get("old", false) else "")]
 	var figures := _label(top, 13, UITheme.INK.lightened(0.25), w * 0.44)
 	figures.text = "%d beds, %d crew, reputation %d%%" % [int(facts["beds"]), int(facts["crew"]), int(g.reputation if here else float(blob["reputation"]))]
 	figures.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -129,7 +129,7 @@ func _offer(hull: int) -> void:
 	col.add_theme_constant_override("separation", 3)
 	slip.add_child(col)
 	_label(col, 17, UITheme.BRASS, SLIP_W - 24.0).text = "A %s ship, %s" % [she["size"], g.cash(f.PRICES[hull])]
-	_label(col, 13, UITheme.CREAM, SLIP_W - 24.0).text = "%d decks, %d squares long, lifeboats for up to %d. She comes bare: allow about %s to fit her out." % [she["decks"], she["cols"], int(g.refit.value_at("lifeboats", int(she["boats"]))), g.cash(f.FIT_OUT)]
+	_label(col, 13, UITheme.CREAM, SLIP_W - 24.0).text = "%d decks, %d squares by %d to build on, lifeboats for up to %d. She comes bare: allow about %s to fit her out." % [she["decks"], Ships.cols(hull, g.new_hulls), she["hull"][0] if g.new_hulls else 14, int(g.refit.value_at("lifeboats", int(she["boats"]))), g.cash(f.FIT_OUT)]
 	var lock: String = f.why_not(g, hull)
 	var b := _button(col, lock if lock != "" else ("Really buy her?" if asking == hull else "Buy"), SLIP_W - 24.0, _buy.bind(hull))
 	b.disabled = lock != ""

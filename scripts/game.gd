@@ -73,12 +73,12 @@ const Decks = preload("res://scripts/decks.gd")
 
 # ---------------------------------------------------------------- layout
 const TILE := 30
-const GW := 60
-const GH := Ships.BEAM
+var GW := 60                     # the grid: as wide and as deep as the ship in hand wants it (reshape)
+var GH := 14
 const ORIGIN := Vector2(10, 44)
-const GANGWAY := Vector2i(0, 7)
-const DECK_OFF := GH + 2          # each deck is the same grid this many rows further down than the one below it
-const GT := DECK_OFF * (Ships.MOST - 1) + GH     # rows in the whole grid, all the decks there could be
+var GANGWAY := Vector2i(0, 7)
+var DECK_OFF := 16          # each deck is the same grid this many rows further down than the one below it
+var GT := 78                     # rows in the whole grid, all the decks there could be
 const STAIR_COST := 300.0
 const STAIR_TIME := 2.0       # seconds to climb a flight with nobody in the way
 const STAIR_GAP := 1.2        # stairs are single file: one person may set off each way this often
@@ -264,7 +264,9 @@ var v_stair_wait := 0.0      # longest anyone queued at the foot of the stairs
 var v_lift_wait := 0.0       # longest anyone stood waiting for a lift
 var deck_ask := false
 var stairs_warned := false
-var hull_w := GW             # columns of deck the hull has (Dry Dock extends it)
+var wide := true              # whether she has the hull of her class, or the one all three used to share (scripts/ships.gd)
+var new_hulls := true         # and whether the yard builds them so
+var hull_w := 60             # columns of deck the hull has (Dry Dock extends it)
 var v_fees := 0.0
 var v_exc := 0.0
 var loss_warned := false
@@ -360,7 +362,7 @@ var astar := AStarGrid2D.new()
 var crew_drain := 1.0         # what the Crew Quarters do for tired feet, as of this step
 var occ := {}                # Vector2i -> people standing there right now
 var heat := {}               # Vector2i -> accumulated crowding this voyage
-var nav_rows := GT            # how far down the grid the last survey went
+var nav_rows := 78            # how far down the grid the last survey went
 var weighted: Array = []
 var weight_t := 0.0
 
@@ -440,10 +442,10 @@ var last_report := ""
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	RenderingServer.set_default_clear_color(Color(0.13, 0.38, 0.55))
-	astar.region = Rect2i(0, 0, GW, GT)
 	astar.cell_size = Vector2(1, 1)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.update()
+	Ships.take(0, true)
+	reshape()
 	levels.setup(self)
 	rebuild_nav()
 	view = ShipView.new()
@@ -472,6 +474,19 @@ func _process(delta: float) -> void:
 
 
 # ================================================================ grid
+func reshape() -> void:
+	# A hull of another size is another grid. Only ever with nothing aboard: a ship keeps the one she was built with.
+	GH = Ships.BEAM
+	DECK_OFF = Ships.STRIDE
+	GW = maxi(60, Ships.LENGTH - 20)
+	GT = DECK_OFF * (Ships.MOST - 1) + GH
+	GANGWAY = Vector2i(0, GH / 2)
+	nav_rows = GT
+	astar.region = Rect2i(0, 0, GW, GT)
+	astar.update()
+	gangs.spots = [GANGWAY]
+
+
 func deck_of(c: Vector2i) -> int:
 	return clampi(int(c.y / float(DECK_OFF)), 0, Ships.MOST - 1)
 
@@ -4255,7 +4270,9 @@ func bookings() -> int:
 
 
 func apply_refit() -> void:
-	hull_w = clampi(int(refit.value("hull_cols")), 20, GW)
+	if Ships.take(refit.level("hull"), wide):
+		reshape()
+	hull_w = Ships.cols(refit.level("hull"), wide)
 	yard_rules()
 	prov.capacity = Provisions.DEFAULT_CAPACITY + int(refit.value("hold_bonus"))
 	rebuild_nav()
@@ -4477,7 +4494,7 @@ func save_data() -> Dictionary:
 		"walls": SaveGame.cells_to(walls.keys()), "carpets": SaveGame.cells_to(carpets.keys()),
 		"stewards": count_crew("steward"), "cleaners": count_crew("cleaner"), "engineers": count_crew("engineer"), "officers": count_crew("officer"), "last_rowdy": last_rowdy,
 		"crew": who, "ashore": ashore.map(papers), "applicants": applicants, "newcomer_serial": newcomer_serial, "pay": 2,
-		"decks": decks, "upper_deck": upper_deck, "stairs": SaveGame.cells_to(stair_feet()), "lifts": SaveGame.cells_to(lifts.keys()),
+		"wide": wide, "decks": decks, "upper_deck": upper_deck, "stairs": SaveGame.cells_to(stair_feet()), "lifts": SaveGame.cells_to(lifts.keys()),
 		"lift_stops": lifts.keys().map(func(foot): return levels.lift_stops(foot)),
 		"signed_acts": signed_acts, "learned_rate": learned_rate, "v_prov": v_prov,
 		"exc": exc.save_state(), "prices": prices.save_state(), "refit": refit.save_state(),
@@ -4576,6 +4593,7 @@ func apply_save(d: Dictionary) -> float:
 	exc.load_state(save_dict(d, "exc"))
 	prices.load_state(save_dict(d, "prices"))
 	refit.load_state(save_dict(d, "refit"))
+	wide = d.get("wide") is bool and bool(d["wide"])      # a ship from before each class had a hull of its own keeps the one she has
 	apply_refit()      # sets the hold size, so before the hold is filled
 	prov.load_state(save_dict(d, "prov"))
 	ent.load_state(save_dict(d, "ent"))

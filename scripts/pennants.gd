@@ -6,6 +6,7 @@ extends Node2D
 # colour and badge. The drawing is all static, so Goals and the Season's own panel hang the same flags. Redrawn only while
 # there are pennants to fly, and nothing here touches the game's random numbers.
 
+const Ships = preload("res://scripts/ships.gd")
 const Season = preload("res://scripts/season.gd")
 
 const INK := Color(0.07, 0.1, 0.16)
@@ -32,7 +33,7 @@ func _process(_delta: float) -> void:
 func ends() -> Array:
 	# A dressing line from the flagstaff on the foredeck back to the near rail.
 	var up: float = (g.most_decks() if g.outside else g.view_deck) * 1.5
-	return [g.view.iso.see(Vector3(69.3, 3.4, 7)), g.view.iso.see(Vector3(g.hull_w - 7.0, up + 1.5, 14.4))]
+	return [g.view.iso.see(Vector3(Ships.LENGTH - 0.7, 3.4, Ships.BEAM * 0.5)), g.view.iso.see(Vector3(g.hull_w - 7.0, up + 1.5, Ships.BEAM + 0.4))]
 
 
 func _draw() -> void:

@@ -11,7 +11,7 @@ extends RefCounted
 
 const TILE := 30.0
 const ORIGIN := Vector2(10, 44)      # the same as game.gd's
-const DECK_ROWS := 16                # and as its DECK_OFF
+const Ships = preload("res://scripts/ships.gd")
 const STOREY := 1.5                  # from one deck to the next, in squares
 const ACROSS := 0.70710678           # a true isometric view: 45 degrees round, 35.264 degrees down
 const DOWN := 0.40824829
@@ -24,13 +24,13 @@ var origin := Vector2(100, 420)      # where the corner of the lowest deck lands
 
 
 static func deck_at(flat: Vector2) -> int:
-	return maxi(0, int(floorf((flat.y - ORIGIN.y) / TILE / DECK_ROWS)))
+	return maxi(0, int(floorf((flat.y - ORIGIN.y) / TILE / Ships.STRIDE)))
 
 
 static func place(flat: Vector2, up: float = 0.0) -> Vector3:
 	# Flat pixels to where that is in the 3D world.
 	var d: int = deck_at(flat)
-	return Vector3((flat.x - ORIGIN.x) / TILE, d * STOREY + up, (flat.y - ORIGIN.y) / TILE - d * DECK_ROWS)
+	return Vector3((flat.x - ORIGIN.x) / TILE, d * STOREY + up, (flat.y - ORIGIN.y) / TILE - d * Ships.STRIDE)
 
 
 func see(at: Vector3) -> Vector2:
@@ -45,7 +45,7 @@ func from_view(at: Vector2, deck: int = 0, up: float = 0.0) -> Vector2:
 	var q: Vector2 = (at - origin) / zoom
 	var sum: float = q.x / ACROSS
 	var diff: float = (q.y + (deck * STOREY + up) * RISE) / DOWN
-	return Vector2(sum - diff, sum + diff) * 0.5 * TILE + ORIGIN + Vector2(0, deck * DECK_ROWS * TILE)
+	return Vector2(sum - diff, sum + diff) * 0.5 * TILE + ORIGIN + Vector2(0, deck * Ships.STRIDE * TILE)
 
 
 func quad(r: Rect2, up: float = 0.0) -> PackedVector2Array:

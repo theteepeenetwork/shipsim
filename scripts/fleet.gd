@@ -83,7 +83,7 @@ func buy(g, hull: int) -> int:
 		return -1
 	g.money -= PRICES[hull]
 	var she: Dictionary = entry(new_name(hull), hull)
-	she["blob"] = {"rooms": [], "decks": 1, "refit": {"levels": {"hull": hull}}, "engineers": 0, "officers": 0, "stops": ["flipflop_cay"], "demand": 0.8, "reputation": 60.0, "rating": -1.0, "facts": {"beds": 0, "crew": 0}, "new": true}
+	she["blob"] = {"rooms": [], "decks": 1, "refit": {"levels": {"hull": hull}}, "engineers": 0, "officers": 0, "stops": ["flipflop_cay"], "demand": 0.8, "reputation": 60.0, "rating": -1.0, "wide": g.new_hulls, "facts": {"beds": 0, "crew": 0}, "new": true}
 	she["why"] = "she has no cabins yet"
 	ships.append(she)
 	return ships.size() - 1
@@ -171,7 +171,7 @@ static func assess(g) -> Dictionary:
 
 static func facts(g) -> Dictionary:
 	# What the Fleet says of a ship besides her name.
-	return {"beds": g.total_beds(), "crew": g.crew.size()}
+	return {"beds": g.total_beds(), "crew": g.crew.size(), "old": not g.wide and g.refit.level("hull") > 0}
 
 
 static func read(rows: Array, rep: float) -> Array:

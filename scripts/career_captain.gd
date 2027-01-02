@@ -12,6 +12,7 @@ extends RefCounted
 
 const Advice = preload("res://scripts/advice.gd")
 const Ports = preload("res://scripts/ports.gd")
+const Ships = preload("res://scripts/ships.gd")
 const Seats = preload("res://scripts/seats.gd")
 const Swap = preload("res://scripts/swap.gd")
 const Cabins = preload("res://scripts/cabins.gd")
@@ -93,12 +94,12 @@ func carpet(squares: int) -> bool:
 	var where: Array = []
 	for d in g.decks:
 		for x in range(2, g.hull_w - 2):
-			where.append_array([Vector2i(x, d * g.DECK_OFF + 6), Vector2i(x, d * g.DECK_OFF + 7)])
+			where.append_array([Vector2i(x, d * g.DECK_OFF + Ships.SPINE[0]), Vector2i(x, d * g.DECK_OFF + Ships.SPINE[1])])
 	for d in g.decks:
 		for x in range(2, g.hull_w - 4):
-			where.append_array([Vector2i(x, d * g.DECK_OFF + 2), Vector2i(x, d * g.DECK_OFF + 11)])
-		for x in Berths.ACROSS:
-			for y in range(3, 11):
+			where.append_array([Vector2i(x, d * g.DECK_OFF + Ships.RAILS[0]), Vector2i(x, d * g.DECK_OFF + Ships.RAILS[1])])
+		for x in Ships.WELLS:
+			for y in range(3, Ships.RAILS[1]):
 				where.append(Vector2i(x, d * g.DECK_OFF + y))
 	g.tool = "carpet"
 	for c in where:

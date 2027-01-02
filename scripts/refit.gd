@@ -25,10 +25,10 @@ const UPGRADES := [
 		"id": "hull", "name": "New Ship", "key": "hull_cols", "base": 40.0,
 		"hidden": true,      # not for sale here: it says which ship this is, and the others are bought from the Fleet (scripts/fleet.gd)
 		"blurb": "Her class, settled when she was bought.",
-		"base_text": "Plucky Duckling: 40 squares long, 3 decks",
+		"base_text": "Small: 40 squares by 14, 3 decks",
 		"levels": [
-			{"cost": 16000.0, "value": 50.0, "text": "Duchess of Bilge: 50 squares long, 4 decks"},
-			{"cost": 34000.0, "value": 60.0, "text": "Queen Mildred the Second: 60 squares long, 5 decks"},
+			{"cost": 16000.0, "value": 50.0, "text": "Medium: 60 squares by 18, 4 decks"},
+			{"cost": 34000.0, "value": 60.0, "text": "Large: 76 squares by 22, 5 decks"},
 		],
 	},
 	{

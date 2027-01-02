@@ -29,8 +29,9 @@ const DUST := "b9b8b2"       # a closed deck, and the covers on it
 const TEAK := "ecc592"
 const HALL := "dccdb4"      # the carpet indoors
 const RUNNER := "bfae95"    # and along the passages
-const L_NAME := 50.8          # where her name is along her side
-const BEAM := float(Ships.BEAM)
+const L_NAME := 0.7257        # how far along her side her name is
+static var BEAM: float:
+	get: return Ships.BEAM
 const KEEL := -3.3          # the water, below the lowest deck
 const KINDS := ["regular", "pensioner", "family", "party", "roller", "culture", "pincher", "steward", "cleaner", "engineer", "officer", "swell"]
 
@@ -719,7 +720,7 @@ func boats() -> int:
 
 func hull(d: int) -> void:
 	var gates: Array = g.gangs.gates(g) if g.view.at_quay() else []
-	var key := "%s|%s|%s|%d|%d|%d|%d|%s|%s" % [g.fleet.title() + str(balconies()), g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
+	var key := "%s|%s|%s|%d|%d|%d|%d|%s|%s" % ["%s %d" % [g.fleet.title(), Ships.BEAM] + str(balconies()), g.follies.has("funnel"), g.outside, g.decks, g.hull_w, d, boats(), str(gates), str(g.levels.openings.keys())]
 	if key == hull_key:
 		return
 	hull_key = key
@@ -733,8 +734,10 @@ func hull(d: int) -> void:
 	side.modulate = Color(paint[0])
 	plate.pixel_size = minf(0.0068, 0.145 / plate.text.length())
 	side.pixel_size = minf(0.0096, 0.15 / side.text.length())
-	var at := Vector2(L_NAME, Liner.half_at(L_NAME, -0.9))      # on her side, turned to lie along it
-	var lean: float = at.y - Liner.half_at(L_NAME + 1.0, -0.9)
+	var along: float = L_NAME * Liner.L
+	plate.position.z = BEAM * 0.5
+	var at := Vector2(along, Liner.half_at(along, -0.9))      # on her side, turned to lie along it
+	var lean: float = at.y - Liner.half_at(along + 1.0, -0.9)
 	side.position = Vector3(at.x, -0.9, Liner.C + at.y + 0.2)
 	side.rotation.y = atan(lean)
 	if g.follies.has("funnel"):      # and the real one is gilded to match
@@ -959,7 +962,7 @@ func harbour(at: float) -> void:
 	berth = port
 	if port != "":
 		ashore = Harbour.region(port)
-		var place: String = ("island:" if here["anchored"] else "harbour:") + ashore
+		var place: String = "island:" + ashore if here["anchored"] else "harbour:%d:%s" % [int(Harbour.HEAD), ashore]
 		if place != shown:
 			shown = place
 			if not meshes.has(place):
@@ -1005,7 +1008,7 @@ func harbour(at: float) -> void:
 				lay(live, "prop:tender", spot + Vector3(0, sin(at * 2.0 + i) * 0.04, 0), rad_to_deg(atan2(-way_on.z, way_on.x)) + (0.0 if out else 180.0))
 		return
 	if alongside:
-		lay(live, "prop:ropes", Vector3.ZERO)
+		lay(live, "prop:ropes%d" % Ships.BEAM, Vector3.ZERO)
 	# A luggage train up and down the pier, and whoever is waiting to come aboard.
 	var x: float = pingpong(round, 34.0)
 	lay(live, "prop:trolley", from + Vector3(1.0 + x, Harbour.TOP, -4.6), 0.0 if fposmod(round, 68.0) < 34.0 else 180.0)

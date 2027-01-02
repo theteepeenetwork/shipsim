@@ -14,6 +14,7 @@ func run(game) -> void:
 	var was: Array = [g.life.on, g.advice.on]
 	buying()
 	command()
+	hulls()
 	captains()
 	advised()
 	g.life.on = was[0]
@@ -128,6 +129,50 @@ func command() -> void:
 	g.fleet.load_state({"at": 3, "ships": ["rubbish", {"blob": 7}, {"name": 5, "blob": {}}]})
 	note(g.fleet.ships.size() == 1 and g.fleet.at == 0, "junk in a save is one ship")
 	verdict("FLEET COMMAND", "there and back, and through a save")
+
+
+func hulls() -> void:
+	# Each class has a hull of her own (scripts/ships.gd): the deck, the ways through it and the save must all agree on it.
+	ship()
+	var size := Vector2i(g.GH, g.hull_w)
+	g.new_hulls = true
+	for hull in 3:
+		g.money = 1e6
+		var i: int = g.fleet.buy(g, hull)
+		note(g.fleet.command(g, i), "class %d takes her captain" % hull)
+		var want: Array = Ships.get_ship(hull)["hull"]
+		note(g.GH == want[0] and g.hull_w == want[2] and g.wide, "class %d is %d by %d" % [hull, g.GH, g.hull_w])
+		note(g.astar.region.size == Vector2i(g.GW, g.GT) and g.GW >= g.hull_w, "class %d: the grid covers her" % hull)
+		g.charters.taken = false
+		g.money = 1e6
+		while g.decks < g.most_decks():
+			g.open_deck()
+			note(Berths.climb(g, "stairs", g.decks - 2), "class %d: stairs to deck %d" % [hull, g.decks])
+		for d in g.decks:      # both ends of both passages and of the middle can be walked to
+			for y in [Ships.RAILS[0], Ships.SPINE[0], Ships.SPINE[1], Ships.RAILS[1]]:
+				var c := Vector2i(g.hull_w - 1, y + d * g.DECK_OFF)
+				while not g.is_deck(c):
+					c.x -= 1
+				note(not g.find_path(g.GANGWAY, c).is_empty(), "class %d: no way to %s" % [hull, str(c)])
+		for side in [[0, 0], [g.GH - 2, 2]]:      # a cabin against either rail, and one of everything that is not a cabin
+			note(g.place_room("cabins", Vector2i(20, side[0]), side[1], true) != null, "class %d: a cabin at row %d" % [hull, side[0]])
+		for type in ["checkin", "buffet", "toilet", "bar", "pool"]:
+			var at: Array = Berths.slot(g, type)
+			note(not at.is_empty() and g.place_room(type, at[0], at[1], true) != null, "class %d: a berth for the %s" % [hull, type])
+		g.refit.set_level("gangway", g.refit.max_level("gangway"))
+		note(g.gangs.gates(g).size() == 4, "class %d: four gangways" % hull)
+		var before: String = papers()
+		var home: int = g.fleet.at
+		note(g.fleet.command(g, 0) and Vector2i(g.GH, g.hull_w) == size, "class %d: back to the first ship, as she was" % hull)
+		note(g.fleet.command(g, home) and papers() == before, "class %d: and there again, with nothing moved" % hull)
+		g.fleet.command(g, 0)
+	var blob: Dictionary = g.fleet.ships[3]["blob"]      # a ship from before this keeps the hull she was built on
+	blob.erase("wide")
+	blob["rooms"] = []
+	note(g.fleet.command(g, 3) and g.GH == 14 and g.hull_w == 60 and not g.wide, "an old large ship is still 14 by 60")
+	g.fleet.command(g, 0)
+	g.new_hulls = false
+	verdict("FLEET HULLS", "14 by 40, 18 by 60, 22 by 76, and the old ones as they were")
 
 
 func captains() -> void:

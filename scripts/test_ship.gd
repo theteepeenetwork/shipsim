@@ -151,11 +151,14 @@ func build() -> void:
 	for a in args:
 		if a.begins_with("--hull="):      # 0, 1 or 2: the small, medium or large ship
 			g.refit.set_level("hull", int(a.get_slice("=", 1)))
+	g.apply_refit()      # her class says how many lifeboats she can hang
 	while not career and beds_planned(plan) > int(g.refit.value("pax_limit")) and not g.refit.is_maxed("lifeboats"):
 		g.refit.set_level("lifeboats", g.refit.level("lifeboats") + 1)
 	if args.has("--fewboats") or args.has("--playtest=advice"):
 		g.refit.set_level("lifeboats", 0)     # the ship a new player has: beds outrun the seats
 	g.apply_refit()
+	if big and g.wide:      # the cabins first, so that everything else can be put where they are
+		plan = plan.slice(0, 2) + plan.slice(2).filter(func(p): return g.BERTHS.has(p[0])) + plan.slice(2).filter(func(p): return not g.BERTHS.has(p[0]))
 	if (not starter and not nodesk and not big) or extras.has("desk"):
 		plan.append(["desk", Vector2i(18, 8), 2])
 	if extras.has("casino"):
@@ -259,8 +262,8 @@ func build() -> void:
 				for x in range(2, 58):
 					for y in ([2, 11] if x < 55 else [6, 7]):
 						g.paint(Vector2i(x, deck + y))
-				for x in Berths.ACROSS:
-					for y in range(3, 11):
+				for x in Ships.WELLS:
+					for y in range(3, Ships.RAILS[1]):
 						g.paint(Vector2i(x, deck + y))
 		g.tool = "wall"
 		for x in range(13, 15):
@@ -332,7 +335,7 @@ func add_room(type: String) -> bool:
 	for deck in range(0, g.decks * g.DECK_OFF, g.DECK_OFF):
 		for d in [0, 2]:
 			for x in range(3, g.hull_w):
-				for y in range(3, 11 - size.y):
+				for y in range(3, Ships.RAILS[1] - size.y):
 					var c := Vector2i(x, deck + y)
 					if not g.can_place(type, c, d):
 						continue

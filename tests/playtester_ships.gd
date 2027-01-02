@@ -190,7 +190,7 @@ func next_ship() -> void:
 	await click_ctrl(g.fleet_panel.commands[1], "Take command")
 	await sleep(1.0)
 	await shot("launch")
-	check(g.hull_w == int(Ships.get_ship(1)["cols"]) and g.rooms.is_empty() and g.crew.is_empty() and g.decks == 1 and not g.fleet_panel.visible, "she is the %s, %d squares long and bare" % [g.fleet.title(), g.hull_w])
+	check(g.hull_w == Ships.cols(1, true) and g.rooms.is_empty() and g.crew.is_empty() and g.decks == 1 and not g.fleet_panel.visible, "she is the %s, %d squares long and bare" % [g.fleet.title(), g.hull_w])
 	check(g.tannoy.text.begins_with("I name this ship"), "the tannoy says \"%s\"" % g.tannoy.text)
 	await sleep(5.0)
 	await shot("medium_ship")

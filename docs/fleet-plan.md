@@ -1,6 +1,6 @@
 # Plan: a fleet, rooms with prestige, and ports that matter
 
-2 January 2027. From the owner's notes after playing. **Stage 1 is built and was approved on 2 January 2027. Stage 2 is built and waiting for the owner's approval. The rest is not built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
+2 January 2027. From the owner's notes after playing. **Stage 1 is built and was approved on 2 January 2027. Stage 2, the fleet, is built and was approved the same day. Stage 3, a hull for each class, is built and waits for approval. Stage 4 is not built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
 
 ## What the owner asked for
 
@@ -45,9 +45,9 @@ What was built, and the prices, are in [the handoff](HANDOFF.md).
 | Work and risk | Moderate: a ship is already a saved file | A rewrite of the rules, which assume one ship, and much slower on a big fleet |
 
 
-## Stage 3: a hull for each class
+## Stage 3: a hull for each class (built, 2 January 2027)
 
-Sizes are first guesses*. The small ship stays as she is.
+What was built and measured is in [the handoff](HANDOFF.md). The small ship stays as she is.
 
 | Class | Squares across | Long | Strips for rooms |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Sizes are first guesses*. The small ship stays as she is.
 | Medium | 18 | 90 | 5 deep |
 | Large | 22 | 110 | 7 deep |
 
-The view, the sea, the quay and the speed of the game have to be checked at the largest size before any rooms are made for it.
+The view, the sea, the quay and the speed of the game were checked at the largest size.
 
 ## Stage 4: rooms with prestige
 
