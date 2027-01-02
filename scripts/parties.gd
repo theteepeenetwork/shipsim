@@ -8,7 +8,8 @@ extends RefCounted
 
 const PaxTypes = preload("res://scripts/passenger_types.gd")
 
-const CROWDS := ["family", "party"]      # who travels by the cabinful
+const Cabins = preload("res://scripts/cabins.gd")
+const CROWDS := Cabins.CROWDS
 const CABINFUL := 4
 
 
@@ -79,11 +80,11 @@ static func book(rooms: Array, kinds: Array, mix: Array) -> Array:
 				out.append({"room": mine[i], "type": id, "size": all[i]})
 				if id != "":
 					left[id] -= int(all[i])
-	# The rest are drawn from everybody else, friends who fill a cabin between them first.
+	# The rest are drawn from everybody else. Couples have the balconies before anything, and then friends who fill a cabin between them.
 	var rest: Array = left.keys().filter(func(id): return not CROWDS.has(id))
-	for big in [true, false]:
+	for turn in 3:
 		for one in out:
-			if one["type"] == "" and (int(one["size"]) > 2) == big:
+			if one["type"] == "" and (0 if one["room"].type == "balcony" else (1 if int(one["size"]) > 2 else 2)) == turn:
 				var id: String = draw(left, rest)
 				if id == "":
 					id = draw(left, left.keys())

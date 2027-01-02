@@ -1,6 +1,6 @@
 # Handoff: where things stand
 
-1 January 2027. For ChatGPT, which reviews the design, and Claude, which builds it. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
+2 January 2027. For ChatGPT, which reviews the design, and Claude, which builds it. Start here, then read [the brief](redesign/redesign-brief.md) and [the plan](redesign/improvement-plan.md) ([with pictures](redesign/improvement-plan.pdf)).
 
 ## What is built
 
@@ -24,6 +24,19 @@
 - Old saves do not have to load in the redesigned game. This replaces what the plan says about saves.
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
+
+## Balconies for couples, and shore leave
+
+From the owner's notes after playing, 2 January 2027. Picture in [shots/leave](shots/leave). The rest of those notes (a fleet, rooms with prestige, ports that matter) are planned, not built: [fleet-plan.md](fleet-plan.md).
+
+- **Couples take the balconies first and pay double for them** (it was 60% more, whoever came). A family only ends up on a balcony when there are no couples left, and still pays 60% more. This settles the question of what makes a Balcony worth its space.
+- **Shore leave.** In port, the Purser's Office can send anybody ashore on a quarter of their pay. They stay hired, keep their stripes and wage, earn no service, never walk out, and come back when called. They do not count as hands aboard, so a Skeleton Crew season no longer means dismissing people.
+- During that season one button cuts the crew to what the card allows, keeping the longest-serving and some of every job. Another calls everybody back. Once the season is over, the homecoming announcement says who is still ashore.
+- **The quay refills.** At least four people turn up each time she comes home (it was three), and one for every 20 seats on a bigger ship: ten at 200 seats. Whichever job is short comes first. A full quay (60, it was 40) used to stop changing; now the newcomer who has waited longest makes way.
+
+Measured on a ship with some of every cabin, 16 seeds of three cruises, standard error in brackets: profit $9,106 (283) before and $9,480 (374) after, rating 67 (2) and 69 (1). No more than chance on a ship with four Balconies. A ship with none plays exactly as before: the seed check is identical.
+
+New: `shore_leave.gd`, `leave_tests.gd`, `--select=office:ashore` for the picture. Tests changed, each because the price of a balcony changed: `decks_tests.gd`, `party_tests.gd`, `row_tests.gd`.
 
 ## One party to a cabin
 
@@ -59,7 +72,7 @@ Two points from the design review of `main` at ac3fcb6 (issue 2), chosen by the 
 
 New: `cabin_row.gd`, `undo.gd`, `row_tests.gd`, `--row=x,y,x,y` for a picture, and a seventh step in `playtester_rooms.gd`. No existing check was changed.
 
-Raised in the same review and **not decided**: what makes a Balcony worth its space, and a running cost for open decks.
+Raised in the same review and **not decided**: a running cost for open decks.
 
 ## Milestone 6: the interface
 

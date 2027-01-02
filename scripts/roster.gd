@@ -7,8 +7,9 @@ extends RefCounted
 
 const PACE_WORDS := ["Dawdles", "Ambles", "Steady", "Brisk", "Scurries"]
 const PACE_SPEED := [58.0, 65.0, 72.0, 79.0, 86.0]      # the old range was 66 to 78; the average is the same
-const NEWCOMERS := 3          # fresh applicants each time the ship comes home
-const QUAY_ROOM := 40         # no more than this many wait at once
+const NEWCOMERS := 4          # fresh applicants each time the ship comes home, at the least
+const SEATS_EACH := 20        # and one for every so many she carries
+const QUAY_ROOM := 60         # no more than this many wait at once
 
 const FIRST := ["Ida", "Rupert", "Shanice", "Fergus", "Lin", "Brenda", "Amit", "Ken", "Alma", "Desmond", "Maureen", "Tariq",
 	"Edna", "Lionel", "Chidi", "Pauline", "Arthur", "Mei", "Derek", "Nora", "Sanjay", "Betty", "Oswald", "Grace", "Vernon",
@@ -173,6 +174,15 @@ static func job_plural(job: String) -> String:
 static func spare_name(i: int) -> String:
 	# A name for crew who had none: every pair is different for the first 1,480.
 	return "%s %s" % [FIRST[i % FIRST.size()], LAST[(i + int(i / float(FIRST.size())) * 7) % LAST.size()]]
+
+
+static func newcomers(seats: int) -> int:
+	return maxi(NEWCOMERS, ceili(seats / float(SEATS_EACH)))
+
+
+static func at_least(aboard: int) -> int:
+	# How many of a job the quay tries to have waiting, for a ship with this many of them.
+	return maxi(3, ceili(aboard / 3.0))
 
 
 static func newcomer_job(serial: int) -> String:

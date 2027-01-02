@@ -117,7 +117,7 @@ func sailing() -> void:
 	var turns: Array = []
 	for p in g.pax:
 		note(p.cabin != null and p.cabin.residents.has(p) and p.cabin.residents.all(func(q): return q.type == p.type), "nobody shares with a stranger")
-		paid += g.ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth)
+		paid += g.ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth, p.type)
 		if turns.is_empty() or turns[-1] != p.cabin:
 			turns.append(p.cabin)
 	note(is_equal_approx(paid, g.v_tickets), "$%d in fares, and $%d taken" % [int(paid), int(g.v_tickets)])

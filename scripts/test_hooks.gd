@@ -318,6 +318,11 @@ func frame(delta: float) -> void:
 				g.office.tab = "crew"
 			elif bits.size() > 1:
 				g.office.tab = "crew"
+				if bits[1] == "ashore":      # office:ashore: a Skeleton Crew season, and some of them already on leave
+					g.season.on = true
+					g.season.card = "skeleton"
+					for i in 4:
+						g.ShoreLeave.send(g, g.crew[1])
 				if bits[1] == "dismiss":
 					g.office.asking = g.crew[int(bits[2])]
 				elif bits[1] == "rises":      # a ship with some service behind it

@@ -46,7 +46,7 @@ const CARDS := [
 		"blurb": "A ship is supposed to be the point. Prove it.",
 		"won": "Nobody asked where they were. Nobody was anywhere."},
 	{"id": "skeleton", "title": "Skeleton Crew", "mean": 60, "form": 0, "conds": [["over", "<=", 0, "Cruises with too many crew"]],
-		"ask": "Never more than one hand for every four aboard.",
+		"ask": "Never more than one hand for every four aboard. The rest can go on shore leave.",
 		"blurb": "Economy is a virtue. So is sleep, but you cannot have both.",
 		"won": "It was done with a handful of people and a great deal of running."},
 	{"id": "people", "title": "The People's Ship", "mean": 70, "form": -1, "conds": [["dear", "<=", 0, "Cruises above Cheap"]],

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Ports = preload("res://scripts/ports.gd")
 const Cabins = preload("res://scripts/cabins.gd")
+const PaxTypes = preload("res://scripts/passenger_types.gd")
 const Events = preload("res://scripts/events.gd")
 const Engineering = preload("res://scripts/engineering.gd")
 const Sickbay = preload("res://scripts/sickbay.gd")
@@ -225,7 +226,7 @@ static func sums(g) -> Dictionary:
 		income += Suites.extra_income(swells, g.quote_ticket(), days, spend)
 		refunds += float(fury["share"]) * swells * (Suites.fare(g.quote_ticket()) * Suites.REFUND - g.quote_ticket() * 0.5)
 	# A balcony is dearer, and no window cheaper; and whoever is furious wants half of what they paid themselves.
-	var dearer: float = Cabins.extra(Cabins.sold(g, n - swells) if g.phase == g.PH_PORT else g.v_cabins)
+	var dearer: float = Cabins.extra(Cabins.sold(g, n - swells), couples(g, n - swells)) if g.phase == g.PH_PORT else g.v_dearer
 	income += dearer * g.quote_ticket()
 	refunds += float(fury["share"]) * dearer * g.quote_ticket() * 0.5
 	var lux: Dictionary = g.lux.takings_guess(g, n, days, swells)      # the Spa and the Captain's Table, on a ship that has them
@@ -253,6 +254,19 @@ static func sums(g) -> Dictionary:
 		"yard": yard, "lurgy": lurgy, "tender": (Ports.itinerary_fees(g.stops, g.ship_size(), Seats.reach(g)) - Ports.itinerary_fees(g.stops)) * g.refit.value("port_fee_mult"), "weather": g.weather.cost_ahead(g), "rough": rough, "after": float(toll["after"]), "saved": g.weather.saving(g, fares, refunds), "luxury": float(lux["total"]), "spa": float(lux["spa"]), "table": float(lux["table"]),
 		"net": income - costs - refunds - surprises - yard - lurgy - rough,
 		"beds_needed": int(ceil(fixed / maxf(1.0, per_bed)))}
+
+
+static func couples(g, n: int) -> float:
+	# How many of the next cruise's n guests will come in twos, and so pay a couple's price for a balcony.
+	var share := 0.0
+	if not g.plain_pax:
+		var w: Dictionary = PaxTypes.mix_weights(g.mix_ctx())
+		var all := 0.0
+		for id in w:
+			all += float(w[id])
+			share += float(w[id]) if Cabins.CROWDS.has(id) else 0.0
+		share /= maxf(0.0001, all)
+	return n * (1.0 - share)
 
 
 static func net(g) -> int:

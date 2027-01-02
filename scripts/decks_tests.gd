@@ -433,7 +433,7 @@ func cabins() -> void:
 	note(ship.balconies() == [[0, 0, 17, 21], [0, 2, 14, 18]], "and show on her outside where they are inside: %s" % str(ship.balconies()))
 	ship.free()
 	note(g.cabin_beds() == 12 and Cabins.sold(g, 6) == ["balcony", "balcony", "balcony", "balcony", "cabins", "cabins"] and Cabins.sold(g, 12).count("inside") == 4 and Cabins.sold(g, 99).size() == 12, "the best go first")
-	note(is_equal_approx(Cabins.extra(Cabins.sold(g, 12)), 4 * 0.6 - 4 * 0.2), "four dearer fares and four cheaper")
+	note(is_equal_approx(Cabins.extra(Cabins.sold(g, 12)), 4 * 1.0 - 4 * 0.2), "four dearer fares and four cheaper")
 	for flag in ["crew_warned", "stairs_warned", "loss_warned", "prov_warned", "wear_warned"]:
 		g.set(flag, true)
 	g.reputation = 100.0
@@ -446,7 +446,7 @@ func cabins() -> void:
 		g.spawn_passenger()
 	for p in g.pax:
 		note(p.cabin != null and p.cabin.type == p.berth, "everybody sleeps in what they paid for")
-		due += g.ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth)
+		due += g.ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth, p.type)
 	note(g.phase == g.PH_BOARDING and g.pax.size() == g.v_n and g.v_n > 4 and is_equal_approx(due, g.v_tickets), "tickets for %d come to $%d, and $%d was taken (%s)" % [g.pax.size(), int(due), int(g.v_tickets), g.lbl_tannoy.text])
 	note(guess > g.v_n * g.quote_ticket(), "and the forecast knew")
 	g.pax.clear()

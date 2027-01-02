@@ -4,6 +4,8 @@ extends "res://scripts/furniture_tests.gd"
 #
 # Run with the others by `--autotest --savetest` (scripts/selftests.gd calls run()). One line for each subject, ending in PASS or FAIL.
 
+const Forecast = preload("res://scripts/forecast.gd")
+
 
 func run(game) -> void:
 	g = game
@@ -136,9 +138,7 @@ func refunds() -> void:
 		for i in mix.size():
 			g.place_room(mix[i], Vector2i(20 + i * 4, 3 if mix[i] == "inside" else 0), 0, true)
 		var fc: Dictionary = g.forecast()
-		var paid := 0.0
-		for kind in Cabins.sold(g, int(fc["pax"])):
-			paid += Cabins.fare(kind) * g.quote_ticket()
+		var paid: float = (int(fc["pax"]) + Cabins.extra(Cabins.sold(g, int(fc["pax"])), Forecast.couples(g, int(fc["pax"])))) * g.quote_ticket()      # couples pay more for a balcony than a family does
 		note(int(fc["pax"]) > 0 and is_equal_approx(float(fc["refunds"]), float(fc["furious"]) / float(fc["pax"]) * paid * 0.5), "%s: $%.2f set aside for fares of $%.2f" % [str(mix), float(fc["refunds"]), paid])
 		got.append(roundi(float(fc["refunds"])))
 	verdict("REFUNDS", str(got))

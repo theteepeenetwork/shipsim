@@ -261,7 +261,7 @@ func fill_build(t: String) -> void:
 
 func fare_words(type: String) -> String:
 	var f: float = Cabins.fare(type)
-	return money(g.quote_ticket() * f) + ("" if f == 1.0 else (", %d%% more" % roundi((f - 1.0) * 100.0) if f > 1.0 else ", %d%% less" % roundi((1.0 - f) * 100.0)))
+	return money(g.quote_ticket() * f) + (", twice the fare" if f == 2.0 else "" if f == 1.0 else (", %d%% more" % roundi((f - 1.0) * 100.0) if f > 1.0 else ", %d%% less" % roundi((1.0 - f) * 100.0)))
 
 
 func fill_room(r) -> void:

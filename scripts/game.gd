@@ -44,6 +44,7 @@ const Sickbay = preload("res://scripts/sickbay.gd")
 const Order = preload("res://scripts/order.gd")
 const Suites = preload("res://scripts/suites.gd")
 const Cabins = preload("res://scripts/cabins.gd")
+const ShoreLeave = preload("res://scripts/shore_leave.gd")
 const Parties = preload("res://scripts/parties.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Forecast = preload("res://scripts/forecast.gd")
@@ -212,6 +213,7 @@ var carpets := {}            # Vector2i -> true
 var last_paint := Vector2i(-99, -99)
 var pax: Array = []
 var crew: Array = []
+var ashore: Array = []      # crew on leave in port: still hired, on part pay, and not aboard (scripts/shore_leave.gd)
 var v_wages := 0.0
 var v_refunds := 0.0
 var unchecked_n := 0         # passengers aboard who have not checked in yet
@@ -323,6 +325,7 @@ var has_theatre := false
 var no_shows := false
 var pax_mix: Array = []      # type ids still to board this cruise
 var cabin_mix: Array = []    # and the kind of cabin each of them booked, in step with it
+var v_dearer := 0.0          # the ordinary fares the kinds of cabin they booked bring in over one each
 var room_mix: Array = []     # and the very cabin, one party to each (scripts/parties.gd)
 var v_cabins: Array = []     # the kinds of cabin, kept for the length of the cruise
 var mix_all: Array = []      # everyone booked this cruise, for the HUD
@@ -1205,6 +1208,9 @@ func start_voyage() -> void:
 			room_mix.append(one["room"])
 	v_cabins = cabin_mix.duplicate()
 	mix_all = pax_mix.duplicate()
+	v_dearer = 0.0
+	for i in v_cabins.size():
+		v_dearer += Cabins.fare(v_cabins[i], mix_all[i]) - 1.0
 	for i in v_suite_n:
 		mix_all.append(Suites.GUEST)      # and the Suites with their own
 	weather.sail(self)      # the course is fixed, and the long way round paid for
@@ -1216,7 +1222,7 @@ func start_voyage() -> void:
 		fc_sailed["dry"] = weather.dry_run(self, func(): return float(forecast()["net"]))
 	v_tickets = 0.0
 	for i in mix_all.size():      # the lists are in step: this passenger, that cabin
-		v_tickets += ticket_price * float(PaxTypes.get_type(mix_all[i])["fare"]) * (Cabins.fare(v_cabins[i]) if i < v_cabins.size() else 1.0)
+		v_tickets += ticket_price * float(PaxTypes.get_type(mix_all[i])["fare"]) * (Cabins.fare(v_cabins[i], mix_all[i]) if i < v_cabins.size() else 1.0)
 	v_suite_fares = v_suite_n * Suites.fare(ticket_price)
 	v_spend = 0.0
 	v_upkeep = weather.v_cost      # fuel for the long way round is billed with the rest of the running costs
@@ -1284,6 +1290,10 @@ func sim_step(dt: float) -> void:
 			var pay: float = c.wage / DAY_LEN * dt
 			money -= pay
 			v_wages += pay
+		if not ashore.is_empty():
+			var waiting_pay: float = ShoreLeave.bill(self) / DAY_LEN * dt
+			money -= waiting_pay
+			v_wages += waiting_pay
 	weight_t -= dt
 	if weight_t <= 0.0:
 		weight_t = 0.5
@@ -1657,7 +1667,7 @@ func crew_homecoming(first: String = "") -> void:
 			if autotest:
 				pay_rise(c)      # nobody is at the desk to say no
 		crew_tune(c)
-	var t := "" if first == "" else first + " "
+	var t := ("" if first == "" else first + " ") + ShoreLeave.reminder(self)
 	if gone.size() == 1:
 		t += "%s has left for a ship that pays. " % gone[0]
 	elif gone.size() > 1:
@@ -1675,7 +1685,8 @@ func crew_homecoming(first: String = "") -> void:
 
 
 func dismiss(c) -> void:
-	# Let one person go. They do not come back to the quay.
+	# Let one person go, from the ship or from shore leave. They do not come back to the quay.
+	ashore.erase(c)
 	if not crew.has(c):
 		return
 	crew_release(c)
@@ -1688,15 +1699,24 @@ func wage_bill() -> float:
 	var w := 0.0
 	for c in crew:
 		w += c.wage
-	return w
+	return w + ShoreLeave.bill(self)
 
 
 func quay_refill() -> void:
-	# A few hopefuls turn up each time the ship comes home, if there is room on the quay.
-	for i in Roster.NEWCOMERS:
+	# Hopefuls turn up each time the ship comes home, more of them for a bigger ship, and first whichever job the quay is short of.
+	# On a full quay the newcomer who has waited longest gives up their place, so there is always somebody new to look at.
+	for i in Roster.newcomers(ship_size()):
+		var role: String = Roster.newcomer_job(newcomer_serial)
+		for short in WAGE:
+			if applicants.filter(func(a): return a["job"] == short).size() < Roster.at_least(count_crew(short)):
+				role = short
+				break
 		if applicants.size() >= Roster.QUAY_ROOM:
-			return
-		applicants.append(Roster.newcomer(newcomer_serial, Roster.newcomer_job(newcomer_serial)))
+			var tired: int = applicants.find_custom(func(a): return a["face"] == "" and applicants.filter(func(o): return o["job"] == a["job"]).size() > Roster.at_least(count_crew(a["job"])))
+			if tired < 0:
+				return
+			applicants.remove_at(tired)
+		applicants.append(Roster.newcomer(newcomer_serial, role))
 		newcomer_serial += 1
 
 
@@ -2686,7 +2706,7 @@ func leave_ship(p) -> void:
 			v_suite_happy += 1
 		elif word < 0:
 			v_suite_cross += 1
-	var paid: float = ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth)
+	var paid: float = ticket_price * float(p.T["fare"]) * Cabins.fare(p.berth, p.type)
 	var back := 0.0
 	if p.happy < REFUND_BELOW:
 		# Furious passengers march to the complaints desk and get their fare back.
@@ -4417,10 +4437,9 @@ func open_career() -> void:
 
 # ================================================================ save and load
 func save_data() -> Dictionary:
-	var who: Array = []      # everyone aboard by name; the two counts beside it are for older versions of the game
-	for c in crew:
-		who.append({"name": c.name, "job": c.role, "quip": c.quip, "face": c.face, "pace": c.pace, "speed": c.speed,
-			"trait": c.trait_id, "trips": c.trips, "wage": c.wage, "ask": c.ask, "waited": c.waited, "put_off": c.put_off})
+	var papers := func(c): return {"name": c.name, "job": c.role, "quip": c.quip, "face": c.face, "pace": c.pace, "speed": c.speed,
+		"trait": c.trait_id, "trips": c.trips, "wage": c.wage, "ask": c.ask, "waited": c.waited, "put_off": c.put_off}
+	var who: Array = crew.map(papers)      # everyone aboard by name; the two counts beside it are for older versions of the game
 	var rs: Array = []
 	for r in rooms:
 		rs.append({"type": r.type, "cell": SaveGame.cell_to(r.rect.position), "door": r.door, "wear": r.wear})
@@ -4430,7 +4449,7 @@ func save_data() -> Dictionary:
 		"ticket_price": ticket_price, "rating": rating, "unlocked": unlocked, "stops": stops, "rooms": rs,
 		"walls": SaveGame.cells_to(walls.keys()), "carpets": SaveGame.cells_to(carpets.keys()),
 		"stewards": count_crew("steward"), "cleaners": count_crew("cleaner"), "engineers": count_crew("engineer"), "officers": count_crew("officer"), "last_rowdy": last_rowdy,
-		"crew": who, "applicants": applicants, "newcomer_serial": newcomer_serial, "pay": 2,
+		"crew": who, "ashore": ashore.map(papers), "applicants": applicants, "newcomer_serial": newcomer_serial, "pay": 2,
 		"decks": decks, "upper_deck": upper_deck, "stairs": SaveGame.cells_to(stair_feet()), "lifts": SaveGame.cells_to(lifts.keys()),
 		"lift_stops": lifts.keys().map(func(foot): return levels.lift_stops(foot)),
 		"signed_acts": signed_acts, "learned_rate": learned_rate, "v_prov": v_prov,
@@ -4499,6 +4518,7 @@ func load_game(slot: int) -> bool:
 	deck_ask = false
 	stairs_warned = false
 	crew.clear()
+	ashore.clear()
 	pax.clear()
 	reset_lifts()
 	schedule = []
@@ -4605,7 +4625,8 @@ func load_game(slot: int) -> bool:
 	newcomer_serial = int(save_num(d, "newcomer_serial", 0.0))
 	var saved_crew: Array = save_arr(d, "crew")
 	if not saved_crew.is_empty():
-		for it in saved_crew:
+		var on_leave: Array = save_arr(d, "ashore")
+		for it in saved_crew + on_leave:
 			var cl: Dictionary = Roster.clean(it, WAGE, d.has("pay"))      # no "pay": a save from before the specialists' wages were eased
 			if cl.is_empty() or crew.size() >= 120:
 				continue
@@ -4625,6 +4646,9 @@ func load_game(slot: int) -> bool:
 			crew_tune(c)
 			var sp = it.get("speed")
 			c.speed = clampf(float(sp), 50.0, 95.0) if (sp is float or sp is int) else float(Roster.PACE_SPEED[int(c.pace) - 1])
+			if on_leave.any(func(a): return is_same(a, it)):
+				crew.erase(c)
+				ashore.append(c)
 	else:
 		# A save from before crew had names: it holds two counts. Everyone gets a name now.
 		for i in clampi(int(save_num(d, "stewards", 0.0)), 0, 60):

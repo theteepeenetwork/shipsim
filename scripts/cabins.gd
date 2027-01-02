@@ -14,12 +14,14 @@ const SEASIDE := ["cabins", "balcony", "suite"]           # against the ship's s
 const TERRACE := ["balcony", "suite"]                     # and with a balcony along it
 const SLEEPS := {"inside": 4, "cabins": 4, "balcony": 2, "suite": 2}      # at the most, however big: a cabin is not a dormitory
 const SIZE := {"inside": Vector2i(2, 3), "cabins": Vector2i(3, 2), "balcony": Vector2i(4, 2), "suite": Vector2i(6, 2)}
-const FARE := {"inside": 0.8, "cabins": 1.0, "balcony": 1.6}
+const FARE := {"inside": 0.8, "cabins": 1.0, "balcony": 2.0}
+const CROWDS := ["family", "party"]                        # who travels by the cabinful; everybody else comes as couples
+const CROWD_BALCONY := 1.6                                # a balcony is for two: a couple pays double for one, a parent and child less
 const CHEER := {"inside": -3.0, "cabins": 0.0, "balcony": 5.0}
 const ABOUT := {
 	"inside": "No window, so it goes anywhere indoors. Cheap to build and run; its guests pay less and start a little glum.",
 	"cabins": "A double bed, a bunk and a washroom, with windows on the sea. It stands against the ship's side.",
-	"balcony": "Two guests, who pay more and start cheerful. It stands against the ship's side, balcony outwards.",
+	"balcony": "What couples ask for first, and pay double for. They start cheerful. It stands against the ship's side, balcony outwards.",
 }
 
 
@@ -49,8 +51,8 @@ static func size_of(type: String) -> Vector2i:
 	return SIZE[type]
 
 
-static func fare(type: String) -> float:
-	return float(FARE.get(type, 1.0))
+static func fare(type: String, who: String = "") -> float:
+	return CROWD_BALCONY if type == "balcony" and CROWDS.has(who) else float(FARE.get(type, 1.0))
 
 
 static func cheer(type: String) -> float:
@@ -74,12 +76,12 @@ static func sold(g, guests: int) -> Array:
 	return out
 
 
-static func extra(kinds: Array) -> float:
-	# How many ordinary fares these bring in over one each.
+static func extra(kinds: Array, couples: float = INF) -> float:
+	# How many ordinary fares these bring in over one each, with this many guests who come as couples to have the balconies.
 	var n := 0.0
 	for kind in kinds:
 		n += fare(kind) - 1.0
-	return n
+	return n - maxf(0.0, kinds.count("balcony") - couples) * (fare("balcony") - CROWD_BALCONY)
 
 
 static func find_pair(rooms: Array, width: int) -> Array:

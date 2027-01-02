@@ -12,6 +12,7 @@ const ShelfButton = preload("res://scripts/shelf_button.gd")
 const Roster = preload("res://scripts/roster.gd")
 const Engineering = preload("res://scripts/engineering.gd")
 const Order = preload("res://scripts/order.gd")
+const ShoreLeave = preload("res://scripts/shore_leave.gd")
 const JOBS := ["steward", "cleaner", "engineer", "officer"]      # officer: the Master-at-Arms
 
 const TOP := 40.0
@@ -25,8 +26,8 @@ const CORK := Color("b5824d")
 const INK := Color("2b2118")
 const SKY := Color("4a9db5")
 const BOX := Rect2(180, 56, 920, 632)
-const ROW := 48.0             # nine whole rows fit the list: nobody is left half showing below the fold
-const LIST := Rect2(209, 225, 862, 432)
+const ROW := 48.0             # eight whole rows fit the list: nobody is left half showing below the fold
+const LIST := Rect2(209, 225, 862, 384)      # and under it a strip for shore leave
 
 var g
 var tab := "hire"            # hire or crew
@@ -116,6 +117,11 @@ func setup(game) -> void:
 	b["next"].chosen.connect(step.bind(1))
 	b["hire"].chosen.connect(hire)
 
+	make("cut", "plain", "", R(672, 614, 216, 40), self)
+	make("recall", "plain", "Call everyone back", R(896, 614, 168, 40), self)
+	b["cut"].chosen.connect(func(): ShoreLeave.cut_to(g, ShoreLeave.target(g)))
+	b["recall"].chosen.connect(func(): ShoreLeave.recall_all(g))
+
 	list = Control.new()
 	list.position = LIST.position - Vector2(0, TOP)
 	list.size = LIST.size
@@ -188,12 +194,12 @@ func on_break(c) -> bool:
 func shown() -> Array:
 	match filt:
 		"steward", "cleaner", "engineer", "officer":
-			return g.crew.filter(func(c): return c.role == filt)
+			return (g.crew + g.ashore).filter(func(c): return c.role == filt)
 		"break":
 			return g.crew.filter(on_break)
 		"rise":
 			return g.crew.filter(func(c): return c.ask > 0.0)
-	return g.crew.duplicate()
+	return g.crew + g.ashore      # those on leave come last
 
 
 func cash(v: float) -> String:
@@ -205,7 +211,7 @@ func refresh() -> void:
 	if t_next > 0.0:
 		return
 	t_next = 0.25
-	if asking != null and not g.crew.has(asking):
+	if asking != null and not g.crew.has(asking) and not g.ashore.has(asking):
 		asking = null
 	var hiring: bool = tab == "hire"
 	var w: Array = waiting(job)
@@ -232,6 +238,10 @@ func refresh() -> void:
 		b["f_" + f].title = names[f]
 		b["f_" + f].active = filt == f
 	list.visible = not hiring
+	var most: int = ShoreLeave.target(g)
+	b["cut"].visible = not hiring and g.phase == g.PH_PORT and most >= 0 and g.crew.size() > most
+	b["cut"].title = "Skeleton Crew: cut to %d" % most
+	b["recall"].visible = not hiring and g.phase == g.PH_PORT and not g.ashore.is_empty()
 	if fresh != null and not g.crew.has(fresh):
 		fresh = null
 	if not hiring and fresh != null and not fresh_seen and not shown().has(fresh):
@@ -485,6 +495,15 @@ func draw_crew_frame() -> void:
 	draw_rect(R(209, 187, 862, 38), FILL)
 	for h in [["Name", 221.0], ["Job", 490.0], ["Energy", 590.0], ["Doing now", 746.0], ["Let go", 955.0]]:
 		draw_string(bold, P(h[1], 211), h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CREAM)
+	draw_rect(R(209, 609, 862, 48), FILL)
+	var n: int = g.ashore.size()
+	var line := "Shore leave: a quarter of their pay, and they come back when called."
+	if n > 0:
+		line = "%d on shore leave, for %s a day." % [n, cash(ShoreLeave.bill(g))]
+	var room: float = 440.0 if b["cut"].visible else (670.0 if b["recall"].visible else 840.0)
+	var said: Array = wrap_words(line, font, 14, room)
+	for i in said.size():
+		draw_string(font, P(221, (638.0 if said.size() == 1 else 629.0) + i * 18.0), said[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CREAM)
 	draw_rect(R(207, 185, 866, 474), INK, false, 2.0)
 
 
@@ -514,6 +533,15 @@ func wait_words(c) -> String:
 	return "Leaves after this cruise." if Roster.PATIENCE - c.waited <= 1 else "Will ask once more."
 
 
+func leave_rect(i: int) -> Rect2:
+	return Rect2(640, i * ROW - scroll + 6.0, 100, 34)
+
+
+func can_leave(c) -> bool:
+	# A button for going ashore, or for coming back. Whoever wants a rise has that settled first: their two buttons are in its place.
+	return g.phase == g.PH_PORT and (g.ashore.has(c) or c.ask <= 0.0)
+
+
 func dismiss_rect(i: int) -> Rect2:
 	return Rect2(746, i * ROW - scroll + 6.0, 76, 34)
 
@@ -532,7 +560,8 @@ func draw_list() -> void:
 			list.draw_rect(Rect2(0, y, LIST.size.x, ROW - 1.0), Color(MINT, 0.28))      # the new hand, so the eye finds them
 		face(list, Rect2(12, y + 4.0, 38, 38), c)
 		list.draw_string(bold, Vector2(60, y + 20.0), c.name, HORIZONTAL_ALIGNMENT_LEFT, 212, 15, INK)
-		var asks: bool = c.ask > 0.0
+		var away: bool = g.ashore.has(c)
+		var asks: bool = c.ask > 0.0 and not away
 		if asks:
 			var left: int = Roster.PATIENCE - c.waited
 			var wants: String = "Wants %s. Leaves %s." % [cash(c.wage + c.ask), "after this cruise" if left <= 1 else "in %d cruises" % left]
@@ -556,7 +585,7 @@ func draw_list() -> void:
 				served += "  ·  " + Roster.trait_name(c.trait_id)
 			list.draw_string(font, Vector2(sx, y + 38.0), served, HORIZONTAL_ALIGNMENT_LEFT, 276.0 - sx, 12, Color(INK, 0.85))
 		list.draw_string(font, Vector2(281, y + 20.0), Roster.job_name(c.role), HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if c.role != "officer" else 12, INK)
-		list.draw_string(font, Vector2(281, y + 38.0), "%s a day" % cash(c.wage), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(INK, 0.85))
+		list.draw_string(font, Vector2(281, y + 38.0), "%s a day" % cash(c.wage * (ShoreLeave.SHARE if away else 1.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(INK, 0.85))
 		var br := Rect2(381, y + 16.0, 88, 14)
 		list.draw_rect(br, Color.WHITE)
 		var colr := Color("2f8f7a")
@@ -569,7 +598,7 @@ func draw_list() -> void:
 		list.draw_string(font, Vector2(479, y + 28.0), "%d%%" % int(c.energy), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 		var undecided: bool = asks and not c.put_off      # two buttons to choose from, where what they are doing would be
 		if not undecided:
-			list.draw_string(font, Vector2(537, y + 28.0), fitted(g.details.crew_doing(c), 120.0 if asks else 200.0, 14), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+			list.draw_string(font, Vector2(537, y + 28.0), "On leave" if away else "Aboard" if can_leave(c) else fitted(g.details.crew_doing(c), 120.0 if asks else 200.0, 14), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
 		else:
 			var wr: Rect2 = wait_rect(i)
 			var wover: bool = wr.has_point(mouse) and hover_row == i
@@ -580,6 +609,14 @@ func draw_list() -> void:
 			var pover: bool = pr.has_point(mouse) and hover_row == i
 			list.draw_style_box(ShelfButton.box(Color("98e0d1") if pover else MINT, Color("4f9d8d"), 2, 8), pr)
 			list.draw_string(bold, Vector2(pr.position.x, pr.position.y + 22.0), "Pay %s" % cash(c.wage + c.ask), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, PANEL)
+		if can_leave(c):
+			var lr: Rect2 = leave_rect(i)
+			var lover: bool = lr.has_point(mouse) and hover_row == i
+			if away:
+				list.draw_style_box(ShelfButton.box(Color("98e0d1") if lover else MINT, Color("4f9d8d"), 2, 8), lr)
+			else:
+				list.draw_style_box(ShelfButton.box(Color("3c5f7a") if lover else FILL, Color("b9cbd6") if lover else EDGE, 2, 8), lr)
+			list.draw_string(bold if away else font, Vector2(lr.position.x, lr.position.y + 22.0), "Call back" if away else "Shore leave", HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, 14, PANEL if away else CREAM)
 		var dr: Rect2 = dismiss_rect(i)
 		var over: bool = dr.has_point(mouse) and hover_row == i
 		list.draw_style_box(ShelfButton.box(Color("3c5f7a") if over else FILL, Color("b9cbd6") if over else EDGE, 2, 8), dr)
@@ -605,10 +642,14 @@ func list_input(e: InputEvent) -> void:
 				scroll = clampf(e.position.y / LIST.size.y, 0.0, 1.0) * max_scroll()
 			else:
 				var i: int = int((e.position.y + scroll) / ROW)
-				if i >= 0 and i < rows.size() and rows[i].ask > 0.0 and pay_rect(i).has_point(e.position):
+				if i >= 0 and i < rows.size() and can_leave(rows[i]) and leave_rect(i).has_point(e.position):
+					if not ShoreLeave.recall(g, rows[i]):
+						ShoreLeave.send(g, rows[i])
+					t_next = 0.0
+				elif i >= 0 and i < rows.size() and g.crew.has(rows[i]) and rows[i].ask > 0.0 and pay_rect(i).has_point(e.position):
 					g.pay_rise(rows[i])
 					t_next = 0.0
-				elif i >= 0 and i < rows.size() and rows[i].ask > 0.0 and not rows[i].put_off and wait_rect(i).has_point(e.position):
+				elif i >= 0 and i < rows.size() and g.crew.has(rows[i]) and rows[i].ask > 0.0 and not rows[i].put_off and wait_rect(i).has_point(e.position):
 					g.put_off_rise(rows[i])
 					t_next = 0.0
 				elif i >= 0 and i < rows.size() and dismiss_rect(i).has_point(e.position):
@@ -636,7 +677,8 @@ func draw_modal() -> void:
 	while fs > 13 and bold.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 286.0:
 		fs -= 1
 	modal.draw_string(bold, P(549, 349), q, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CREAM)
-	var left: int = g.count_crew(asking.role) - 1
+	var away: bool = g.ashore.has(asking)
+	var left: int = g.count_crew(asking.role) - (0 if away else 1)
 	var need := 0
 	for r in g.rooms:
 		if (g.STAFFED if asking.role == "steward" else (Engineering.WEAR if asking.role == "engineer" else (Order.DRINK if asking.role == "officer" else g.DIRT))).has(r.type):
@@ -648,4 +690,4 @@ func draw_modal() -> void:
 	var wages: float = g.wage_bill()
 	var lw: float = font.get_string_size("Daily wage bill: ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	modal.draw_string(font, P(445, 428), "Daily wage bill: ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CREAM)
-	modal.draw_string(bold, P(445 + lw, 428), "%s to %s" % [cash(wages), cash(wages - asking.wage)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MINT)
+	modal.draw_string(bold, P(445 + lw, 428), "%s to %s" % [cash(wages), cash(wages - asking.wage * (ShoreLeave.SHARE if away else 1.0))], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MINT)
