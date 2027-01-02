@@ -62,6 +62,7 @@ func begin(game) -> void:
 	g.follies.setup(args, g.autotest)
 	g.advice.setup(args, g.autotest)
 	g.season.setup(args, g.autotest)
+	g.life.setup(args, g.autotest)
 	for a in args:
 		if a.begins_with("--shot="):
 			g.shot_kind = a.get_slice("=", 1)

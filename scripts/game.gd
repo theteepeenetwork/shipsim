@@ -45,6 +45,7 @@ const Order = preload("res://scripts/order.gd")
 const Suites = preload("res://scripts/suites.gd")
 const Cabins = preload("res://scripts/cabins.gd")
 const ShoreLeave = preload("res://scripts/shore_leave.gd")
+const PortLife = preload("res://scripts/port_life.gd")
 const Parties = preload("res://scripts/parties.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Forecast = preload("res://scripts/forecast.gd")
@@ -306,6 +307,7 @@ var charters = Charters.new()   # commissions: the one on offer, the one accepte
 var charter_panel = null
 var minded = Minded.new()      # where the mood went, by cause (scripts/minded.gd): a tally and nothing else
 var swap_panel = null
+var life = PortLife.new()       # what each port does to the people aboard and to who books (scripts/port_life.gd). Off for --autotest unless --ports is given
 var season = Season.new()      # the Gazette's Season: the cards, the one under way and the pennants (scripts/season.gd). Off for --autotest unless --season is given
 var season_panel = null
 var detail = Detail.new()       # how much of the show to put on (scripts/detail.gd): looks only, never the rules
@@ -1174,6 +1176,7 @@ func start_voyage() -> void:
 	v_suite_n = mini(suite_bookings(), v_n)
 	swells_to_board = v_suite_n
 	schedule = Ports.plan_days(stops)
+	life.sail()
 	ticket_price = quote_ticket()
 	v_fees = 0.0
 	v_mood = prices.arrival_mood() + refit.value("arrival_mood") + (3.0 if refit.level("gangway") > 0 else 0.0)
@@ -1418,6 +1421,7 @@ func finish_voyage() -> void:
 	minded.close(self)
 	gazette.record(self)      # the Shipping Gazette prints its stars, and the next fare follows them
 	demand = clampf(0.2 + reputation / 100.0, 0.2, 1.0)
+	life.home(stops)
 	ticket_price = quote_ticket()
 	phase = PH_REPORT
 	var stars: int = gazette.header_stars(clampi(int(round(rating / 20.0)), 1, 5))
@@ -1451,6 +1455,7 @@ func finish_voyage() -> void:
 		t += Order.report_line(v_rowdy, v_escorted) + "\n"
 	if v_suite_n > 0:
 		t += Suites.report_line(v_suite_n, v_suite_happy, v_suite_cross, v_suite_rep) + "\n"
+	t += life.report_line()
 	if weather.report_line() != "":
 		t += weather.report_line() + "\n"
 	t += lux.report_line(self) + charters.settle(self) + season.settle(self)      # a commission is judged: the fee or the forfeit, and a line for the report; and the Season has one more cruise in its log
@@ -2173,7 +2178,7 @@ func order_state() -> String:
 
 func have_one(p, type: String) -> void:
 	# Somebody has just walked out of a room: the Bar and the Casino top them up, the Buffet soaks some of it up.
-	var more: float = Order.drink(type, p.type)
+	var more: float = Order.drink(type, p.type) * life.drink()
 	if more > 0.0:
 		p.tipsy = Order.add(p.tipsy, more)
 		if not p.rowdy and Order.rowdy(p.tipsy):
@@ -2745,7 +2750,7 @@ func step_pax(p, dt: float) -> void:
 		for k in DECAY:
 			if merry or (poorly and Sickbay.avoids(k)):
 				continue      # too ill to be bored: fun and shopping wait until they are better
-			var left: float = maxf(0.0, float(needs[k]) - float(DECAY[k]) * float(mult[k]) * dt)
+			var left: float = maxf(0.0, float(needs[k]) - float(DECAY[k]) * float(mult[k]) * life.need(k) * dt)
 			needs[k] = left
 			if left < CRITICAL and k != "shop":
 				miserable = true
@@ -2930,10 +2935,10 @@ func leave_room(p) -> void:
 		if r.dirt > FILTHY * float(p.T["dirt_tolerance"]):
 			complain(p, "Disgusting state of the %s" % DEFS[r.type]["name"], 3.0)
 		var was_dirt: float = r.dirt
-		r.dirt = minf(100.0, r.dirt + float(DIRT[r.type]) * float(p.T["mess"]) * refit.value("dirt_mult") * follies.dirt(r.type))
+		r.dirt = minf(100.0, r.dirt + float(DIRT[r.type]) * float(p.T["mess"]) * refit.value("dirt_mult") * life.dirt() * follies.dirt(r.type))
 		if sick_on:
 			if p.ill:
-				r.dirt = minf(100.0, was_dirt + float(DIRT[r.type]) * float(p.T["mess"]) * refit.value("dirt_mult") * follies.dirt(r.type) * Sickbay.mess(r.type))
+				r.dirt = minf(100.0, was_dirt + float(DIRT[r.type]) * float(p.T["mess"]) * refit.value("dirt_mult") * life.dirt() * follies.dirt(r.type) * Sickbay.mess(r.type))
 			elif not p.immune and was_dirt >= FILTHY:
 				# The dice only come out in a filthy room, so a clean ship never rolls them.
 				if Sickbay.catches(r.type, was_dirt, FILTHY, DIRT, sick_force if sick_force >= 0.0 else randf()):
@@ -3756,7 +3761,22 @@ func open_planner() -> void:
 	planner.fee_mult = float(refit.value("port_fee_mult"))
 	planner.reach = Seats.reach(self)
 	planner.ship_text = Seats.ship_text(total_beds(), pax_limit())
+	planner.life = life
+	planner.guess = route_guess
 	planner.open(money, unlocked, ship_size(), reputation, stops)
+
+
+func route_guess(route: Array) -> Dictionary:
+	# What the forecast would say of this route, for the chart: the one she is set to sail is put back before anybody looks.
+	if total_beds() == 0 or Ports.validate(route, unlocked, ship_size(), Seats.reach(self)) != "":
+		return {}
+	var was: Array = stops
+	stops = route
+	var fc: Dictionary = forecast()
+	var out := {"net": int(float(fc["net"])), "pax": int(fc["pax"]), "fare": quote_ticket(), "mix": PaxTypes.mix_weights(mix_ctx())}
+	stops = was
+	exc.fit(Ports.tender_stops(stops, ship_size(), Seats.reach(self)), ship_size())
+	return out
 
 
 func _on_itinerary(new_stops: Array) -> void:
@@ -3780,6 +3800,7 @@ func start_day(first: bool = false) -> void:
 	season.day_begins(self)
 	var d: Dictionary = schedule[day - 1]
 	if d["type"] != "port":
+		life.day_begins(self)
 		announce("sail" if first else "day")
 		weather.day_begins(self)
 		# Port tomorrow: people start thinking about excursions today.
@@ -3792,12 +3813,13 @@ func start_day(first: bool = false) -> void:
 				announce_text("%s tomorrow. Excursions are on sale at the Tour Desk." % str(Ports.get_port(str(tomorrow["port"]))["name"]))
 		return
 	port_today = Ports.get_port(d["port"])
+	life.day_begins(self)
 	weather.day_begins(self)
 	var by_tender: bool = exc.tender.has(str(port_today["id"]))      # too big to berth: at anchor, for double the fee (scripts/ports.gd)
 	var fee: float = float(port_today["fee"]) * refit.value("port_fee_mult") * (Ports.TENDER_FEE if by_tender else 1.0)
 	money -= fee
 	v_fees += fee
-	announce_text(("Anchored off %s. Berth fee $%d, double for the anchorage. The tenders are running." if by_tender else "Arrived in %s. Berth fee $%d. Gangway open.") % [port_today["name"], int(fee)])
+	announce_text(("Anchored off %s. Berth fee $%d, double for the anchorage. The tenders are running." if by_tender else "Arrived in %s. Berth fee $%d. Gangway open.") % [port_today["name"], int(fee)] + life.said(str(port_today["id"])))
 	if autotest:
 		auto_provision()      # the test purser restocks at every port
 	for p in pax:
@@ -4060,7 +4082,9 @@ func mix_ctx() -> Dictionary:
 	for r in rooms:
 		var kind: String = "cabins" if Cabins.KINDS.has(r.type) else r.type      # a cabin is a cabin
 		counts[kind] = int(counts.get(kind, 0)) + 1
-	return PaxTypes.make_ctx(stops, prices.fare_mult(), reputation, counts)
+	var ctx: Dictionary = PaxTypes.make_ctx(stops, prices.fare_mult(), reputation, counts)
+	ctx["calls"] = life.calls(stops)
+	return ctx
 
 
 func forecast_mix(n: int) -> Array:
@@ -4173,7 +4197,7 @@ func fuel_per_bed() -> float:
 
 func fill() -> float:
 	# Share of beds that sell: reputation, nudged by the fare level and the paint job.
-	return clampf(demand * prices.demand_mult() * (1.0 + refit.value("demand_bonus")), 0.1, 1.0)
+	return clampf(demand * prices.demand_mult() * (1.0 + refit.value("demand_bonus")) * life.draw(stops), 0.1, 1.0)
 
 
 func pax_limit() -> int:
@@ -4454,7 +4478,7 @@ func save_data() -> Dictionary:
 		"lift_stops": lifts.keys().map(func(foot): return levels.lift_stops(foot)),
 		"signed_acts": signed_acts, "learned_rate": learned_rate, "v_prov": v_prov,
 		"exc": exc.save_state(), "prices": prices.save_state(), "refit": refit.save_state(),
-		"prov": prov.save_state(), "ent": ent.save_state(), "career": career.save_state(), "weather": weather.save_state(), "charters": charters.save_state(), "gazette": gazette.save_state(), "follies": follies.save_state(), "season": season.save_state()}
+		"prov": prov.save_state(), "ent": ent.save_state(), "career": career.save_state(), "weather": weather.save_state(), "charters": charters.save_state(), "gazette": gazette.save_state(), "follies": follies.save_state(), "season": season.save_state(), "life": life.save_state()}
 
 
 func stair_feet() -> Array:
@@ -4550,6 +4574,7 @@ func load_game(slot: int) -> bool:
 	gazette.load_state(save_dict(d, "gazette"))      # and one from before the Gazette or the follies: one star, and none
 	follies.load_state(save_dict(d, "follies"))
 	season.load_state(save_dict(d, "season"))
+	life.load_state(save_dict(d, "life"))
 	season_panel.pending = false
 	seats.home()
 	unlocked = []

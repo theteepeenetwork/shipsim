@@ -67,10 +67,13 @@ static var seeded := false      # --seed: roll_mix draws its seed from the globa
 #   appeal       float  Ports.itinerary_appeal(stops), 0..100 (default 50).
 #   price_level  float  ticket price / the normal quote; 1.0 = normal (default 1.0).
 #   reputation   float  0..100 (default 60).
+#   calls        Array of {name, loves, dreads}, one for each port call, from port_life.gd (default: nobody minds which port).
 #   rooms        Dictionary room type -> count built (default {}; missing type = 0).
 # make_ctx(stops, price_level, reputation, rooms) builds one from an itinerary.
 
 const DEFAULT_ID := "regular"
+const BOOK_LOVED := 1.35         # how many more of a type book a cruise that only calls where they love to go
+const BOOK_DREADED := 0.7
 const NEEDS := ["food", "loo", "fun", "rest", "shop"]
 const PREF_ROOMS := ["buffet", "toilet", "bar", "theatre", "shop", "pool", "cabins"]
 const PREF_WALK := 10.0          # tiles of extra walk a pref of 2.0 is worth in pick_room
@@ -346,6 +349,20 @@ static func _factors(ctx: Dictionary) -> Array:
 			var adj: String = REGION_ADJ.get(best_r, best_r.capitalize())
 			r_text = "%s cruises %s %s" % [adj, "attract" if f_region >= 1.0 else "put off", crowd]
 		out.append({"id": id, "kind": "region", "f": f_region, "text": r_text})
+		# ---- and the very ports, each loved by some and dreaded by others (scripts/port_life.gd)
+		var calls: Array = ctx.get("calls", [])
+		if not calls.is_empty():
+			var sum := 0.0
+			var best := ""
+			var worst := ""
+			for call in calls:
+				if call["loves"].has(id):
+					best = str(call["name"])
+				elif call["dreads"].has(id):
+					worst = str(call["name"])
+				sum += BOOK_LOVED if call["loves"].has(id) else (BOOK_DREADED if call["dreads"].has(id) else 1.0)
+			var f_port: float = sum / calls.size()
+			out.append({"id": id, "kind": "port", "f": f_port, "text": "%s attracts %s" % [best, crowd] if f_port >= 1.0 and best != "" else "%s puts off %s" % [worst, crowd]})
 		# ---- how long
 		var f_days: float = clampf(pow(maxf(1.0, float(days)) / 4.0, float(m["days"])), 0.5, 2.0)
 		var d_text := "%s cruises (%d days) %s %s" % ["Long" if days > 4 else "Short", days, "attract" if f_days >= 1.0 else "put off", crowd]

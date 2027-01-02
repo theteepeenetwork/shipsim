@@ -6,6 +6,8 @@ extends Control
 
 const Ports = preload("res://scripts/ports.gd")
 
+const PaxTypes = preload("res://scripts/passenger_types.gd")
+const PortLife = preload("res://scripts/port_life.gd")
 const UITheme = preload("res://scripts/ui_theme.gd")
 
 signal itinerary_confirmed(stops: Array)
@@ -84,10 +86,15 @@ var palms: Array = []
 var sb_plaque: StyleBoxFlat
 var sb_badge: StyleBoxFlat
 
+var life = null                # scripts/port_life.gd: who loves which port, and how stale each is. Set by the game before open()
+var guess := Callable()       # and what the forecast makes of a route: {net, pax, fare, mix}, or {}
+
 var lbl_port: Label
 var lbl_port_status: Label
 var lbl_port_desc: Label
 var lbl_port_stats: Label
+var lbl_taste: Label
+var lbl_mark: Label
 var lbl_excursions: Label
 var btn_unlock: Button
 var lbl_days: Label
@@ -183,29 +190,31 @@ func _build_panel() -> void:
 	lbl_port = _label(panel, Vector2(14, 10), Vector2(w, 28), 20, UITheme.BRASS)
 	UITheme.heading(lbl_port, 20)
 	lbl_port_status = _label(panel, Vector2(14, 40), Vector2(w, 18), 12, C_DIM)
-	lbl_port_desc = _label(panel, Vector2(14, 62), Vector2(w, 38), 12)
-	lbl_port_stats = _label(panel, Vector2(14, 104), Vector2(w, 36), 12, C_GOOD)      # two lines: the fee and appeal, then how big a ship it takes and how this one gets in
-	lbl_excursions = _label(panel, Vector2(14, 142), Vector2(w, 124), 12)
-	btn_unlock = _button(panel, "", Vector2(14, 268), Vector2(w, 30), _on_unlock)
+	lbl_port_desc = _label(panel, Vector2(14, 60), Vector2(w, 36), 12)
+	lbl_port_stats = _label(panel, Vector2(14, 98), Vector2(w, 36), 12, C_GOOD)      # two lines: the fee and appeal, then how big a ship it takes and how this one gets in
+	lbl_taste = _label(panel, Vector2(14, 138), Vector2(w, 36), 12)
+	lbl_mark = _label(panel, Vector2(14, 176), Vector2(w, 18), 12, UITheme.BRASS)
+	lbl_excursions = _label(panel, Vector2(14, 200), Vector2(w, 124), 12)
+	btn_unlock = _button(panel, "", Vector2(14, 326), Vector2(w, 28), _on_unlock)
 
 	var rule := ColorRect.new()
-	rule.position = Vector2(14, 303)
+	rule.position = Vector2(14, 360)
 	rule.size = Vector2(w, 1)
 	rule.color = Color(UITheme.BRASS, 0.55)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(rule)
-	var head := _label(panel, Vector2(14, 308), Vector2(w, 22), 15, UITheme.BRASS)
+	var head := _label(panel, Vector2(14, 364), Vector2(w, 22), 15, UITheme.BRASS)
 	UITheme.heading(head, 15)
 	head.text = "ITINERARY"
-	lbl_days = _label(panel, Vector2(14, 332), Vector2(w, 174), 12)
-	lbl_totals = _label(panel, Vector2(14, 508), Vector2(w, 54), 12, C_GOOD)
-	lbl_problem = _label(panel, Vector2(14, 564), Vector2(w, 38), 12, C_BAD)
-	btn_undo = _button(panel, "Undo last stop", Vector2(14, 608), Vector2(w / 2.0 - 4.0, 30), _on_undo)
-	btn_clear = _button(panel, "Clear route", Vector2(14 + w / 2.0 + 4.0, 608), Vector2(w / 2.0 - 4.0, 30), _on_clear)
-	btn_sail = _button(panel, "Use this itinerary", Vector2(14, 646), Vector2(w, 42), _on_sail)
+	lbl_days = _label(panel, Vector2(14, 388), Vector2(w, 88), 12)
+	lbl_totals = _label(panel, Vector2(14, 478), Vector2(w, 126), 12, C_GOOD)
+	lbl_problem = _label(panel, Vector2(14, 604), Vector2(w, 34), 12, C_BAD)
+	btn_undo = _button(panel, "Undo last stop", Vector2(14, 640), Vector2(w / 2.0 - 4.0, 28), _on_undo)
+	btn_clear = _button(panel, "Clear route", Vector2(14 + w / 2.0 + 4.0, 640), Vector2(w / 2.0 - 4.0, 28), _on_clear)
+	btn_sail = _button(panel, "Use this itinerary", Vector2(14, 674), Vector2(w, 38), _on_sail)
 	btn_sail.add_theme_font_size_override("font_size", 16)
 	UITheme.primary(btn_sail)
-	UITheme.quiet(_button(panel, "Cancel", Vector2(14, 696), Vector2(w, 30), _on_cancel))
+	UITheme.quiet(_button(panel, "Cancel", Vector2(14, 716), Vector2(w, 26), _on_cancel))
 
 
 func _money(v: float) -> String:
@@ -248,7 +257,10 @@ func _refresh() -> void:
 		ex_text += "%s\n     %s / %s, %d seats, fun %d/10, risk %d%%, %d%% of day\n" % [
 			ex["name"], _money(price), _money(cost), int(floor(float(ex["capacity"]) * (Ports.TENDER_SEATS if way == "tender" else 1.0))), int(ex["appeal"]),
 			int(round(risk * 100.0)), int(round(dur * 100.0))]
-	lbl_excursions.text = ex_text
+	lbl_excursions.text = ex_text.strip_edges()
+	var life_on: bool = life != null and life.on and PortLife.PORTS.has(shown)
+	lbl_taste.text = "" if not life_on else "Love it: %s\nWould rather not: %s" % [PortLife.crowds(PortLife.PORTS[shown]["loves"]), PortLife.crowds(PortLife.PORTS[shown]["dreads"])]
+	lbl_mark.text = "" if not life_on else "Afterwards, " + _lower(str(PortLife.PORTS[shown]["short"]))
 	# The unlock button belongs to the clicked port, not the hovered one, so it cannot
 	# change under the mouse on the way to pressing it.
 	var sp: Dictionary = Ports.get_port(selected)
@@ -259,33 +271,67 @@ func _refresh() -> void:
 		btn_unlock.text = "Unlock %s for %s" % [sp["name"], _money(sc)] if money >= sc \
 			else "Unlock for %s (you have %s)" % [_money(sc), _money(money)]
 
-	# ---- the route
+	# ---- the route: the days she calls somewhere, since the rest are all at sea
 	var days: Array = Ports.plan_days(stops)
 	var text := ""
 	var port_days := 0
 	for i in days.size():
 		var d: Dictionary = days[i]
-		var what := "At sea"
 		if d["type"] == "port":
-			var dp: Dictionary = Ports.get_port(d["port"])
-			what = str(dp["name"]) + {"berth": "", "tender": "  (by tender)", "": "  (TOO SMALL)"}[Ports.access(str(d["port"]), beds, reach)]
+			var id: String = str(d["port"])
 			port_days += 1
-		elif i == days.size() - 1:
-			what = "At sea, home by morning"
-		text += "Day %d:  %s\n" % [i + 1, what]
+			if port_days > 5:
+				continue      # too long to sail, and the problem below says so
+			var tag := ""
+			if life != null and life.on and PortLife.PORTS.has(id):
+				tag = "   New!" if not life.seen.has(id) else ("   Getting stale" if life.stale(id) > 0 else "")
+			text += "Day %d:  %s%s%s\n" % [i + 1, str(Ports.get_port(id)["name"]), {"berth": "", "tender": "  (by tender)", "": "  (TOO SMALL)"}[Ports.access(id, beds, reach)], tag]
 	if stops.is_empty():
-		text += "\nA cruise to nowhere. Click a port on the chart\nto give the brochure something to say."
+		text = "A cruise to nowhere. Click a port on the chart\nto give the brochure something to say."
 	lbl_days.text = text
-	var mult: float = Ports.suggested_ticket_multiplier(stops)
-	lbl_totals.text = "%d days (%d in port, %d at sea)   Berth fees %s\nBrochure appeal %d/100\nSuggested ticket price x%.2f" % [
-		days.size(), port_days, days.size() - port_days, _money(Ports.itinerary_fees(stops, beds, reach) * fee_mult),
-		int(round(Ports.itinerary_appeal(stops))), mult]
+	lbl_totals.text = "%d days, %d in port and %d at sea. Berth fees %s" % [days.size(), port_days, days.size() - port_days, _money(Ports.itinerary_fees(stops, beds, reach) * fee_mult)] + _outlook()
 	var problem: String = Ports.validate(stops, unlocked, beds, reach)
 	lbl_problem.text = problem
 	btn_sail.disabled = problem != ""
 	btn_undo.disabled = stops.is_empty()
 	btn_clear.disabled = stops.is_empty()
 	queue_redraw()
+
+
+func _lower(t: String) -> String:
+	return t.left(1).to_lower() + t.substr(1)
+
+
+func _outlook() -> String:
+	# Who would book this route, what they would think of it, and what it would make against the last one.
+	var now: Dictionary = guess.call(stops) if guess.is_valid() else {}
+	if now.is_empty():
+		return "\nBrochure appeal %d/100. Suggested ticket price x%.2f" % [int(round(Ports.itinerary_appeal(stops))), Ports.suggested_ticket_multiplier(stops)]
+	var mix: Dictionary = now["mix"]
+	var who: Array = mix.keys()
+	who.sort_custom(func(a, b): return float(mix[a]) > float(mix[b]))
+	var out := "\nBrochure appeal %d/100. Ticket about %s" % [int(round(Ports.itinerary_appeal(stops))), _money(float(now["fare"]))]
+	out += "\n%d would book: %s" % [int(now["pax"]), ", ".join(PackedStringArray(who.slice(0, 3).map(func(id): return "%s %d%%" % [str(PaxTypes.get_type(id)["short"]), roundi(float(mix[id]) * 100.0)])))]
+	if life == null or not life.on:
+		return out
+	var glad := 0.0
+	var cross := 0.0
+	for id in who:
+		for s in stops:
+			glad += float(mix[id]) * maxi(0, life.taste(id, s)) / stops.size()
+			cross += float(mix[id]) * maxi(0, -life.taste(id, s)) / stops.size()
+	if not stops.is_empty():
+		out += "\nPleased to be there: %d%%. Would rather not: %d%%" % [roundi(glad * 100.0), roundi(cross * 100.0)]
+	var line: String = life.draw_words(stops)
+	if line != "":
+		out += "\n" + line
+	out += "\nProfit about %s" % _money(float(now["net"]))
+	if life.last_route != stops and not (life.last_route.is_empty() and life.seen.is_empty()):
+		var then: Dictionary = guess.call(life.last_route)
+		if not then.is_empty():
+			var by: int = int(now["net"]) - int(then["net"])
+			out += ", %s %s than the last route" % [_money(absf(by)), "better" if by >= 0 else "worse"]
+	return out
 
 
 # ---------------------------------------------------------------- buttons

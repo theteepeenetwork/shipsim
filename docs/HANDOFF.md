@@ -25,9 +25,22 @@
 - The ship is 14 squares by 70, one hull for all three sizes, with every deck aboard from the start and opened as the player pays. Approved by the owner on 31 December 2026.
 - Stop at the end of each milestone for the owner to approve the look, from the running game.
 
+## Ports that matter: stage 1 of the plan, waiting for the owner's approval
+
+Picture in [shots/ports](shots/ports).
+
+- **Every kind of passenger loves some ports and would rather not see others.** It moves their mood the morning she calls (5 points up, 6 down), more or fewer of them book a cruise that goes there, and a passenger's card says which.
+- **Every port leaves its mark on the ship**, on the day of the call and the day after. Sand from Flip-Flop Cay dirties rooms, Sangria Sands fills the Bar and brings back singers, Crumblios sends them to their cabins footsore, and so on for all eleven. The tannoy says so on arrival and the ship's card keeps it up.
+- **A route goes stale.** From the third cruise running to one port, bookings drop 5% a cruise, to 20% at worst. A rest cures it. A port she has never called at brings 10% more.
+- **The chart says all this before you choose**: who loves the port and who does not, what it does afterwards, who would book, how many would be pleased to be there, and the profit against the last route.
+
+Measured on ten routes, four seeds of three cruises each, with the effects off and on. A good match gains (Scaffoldia $7,399 to $8,541) and a poor one costs (Longjohn Inlet $8,889 to $7,345, Flip-Flop Cay $5,658 to $3,579). Over all ten it takes about 5% off the profit. Standard errors are $250 to $1,050, so the smaller differences are chance.
+
+Off under `--autotest` unless `--ports` is given, so the seed check is identical. New: `port_life.gd`, `port_tests.gd`. No existing test was changed.
+
 ## Balconies for couples, and shore leave
 
-From the owner's notes after playing, 2 January 2027. Picture in [shots/leave](shots/leave). The rest of those notes (a fleet, rooms with prestige, ports that matter) are planned, not built: [fleet-plan.md](fleet-plan.md).
+From the owner's notes after playing, 2 January 2027. Picture in [shots/leave](shots/leave). The rest of those notes are in [fleet-plan.md](fleet-plan.md), in four stages: ports that matter (built, below), then the fleet, a hull for each class and rooms with prestige (not built).
 
 - **Couples take the balconies first and pay double for them** (it was 60% more, whoever came). A family only ends up on a balcony when there are no couples left, and still pays 60% more. This settles the question of what makes a Balcony worth its space.
 - **Shore leave.** In port, the Purser's Office can send anybody ashore on a quarter of their pay. They stay hired, keep their stripes and wage, earn no service, never walk out, and come back when called. They do not count as hands aboard, so a Skeleton Crew season no longer means dismissing people.

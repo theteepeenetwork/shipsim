@@ -399,6 +399,16 @@ func fill_room(r) -> void:
 	btn_act.tip = "You get %s back, half its price." % money(r.worth * 0.5)
 
 
+func port_ahead() -> String:
+	# The port she is at or has just left, or else the next on the route.
+	if g.life.here != "":
+		return g.life.here
+	for i in range(maxi(0, g.day - 1), g.schedule.size()):
+		if g.schedule[i]["type"] == "port":
+			return str(g.schedule[i]["port"])
+	return ""
+
+
 func fill_pax(p) -> void:
 	var ty: Dictionary = PaxTypes.get_type(p.type)
 	title = "Passenger"
@@ -433,6 +443,10 @@ func fill_pax(p) -> void:
 	row("One of the", str(ty.get("short", "Regulars")))
 	if p.cabin != null and not p.cabin.dead:
 		row("Travelling as", Parties.words(p.type, p.cabin.residents.size()))
+	var next_port: String = port_ahead()
+	var taste: int = g.life.taste(p.type, next_port) if g.life.on else 0
+	if taste != 0:
+		row(str(Ports.get_port(next_port)["name"]), "Loves it" if taste > 0 else "Would rather not", MINT if taste > 0 else LOSS)
 	if Suites.is_guest(p.type):
 		row("Staying in", "A Suite, at %s times the fare" % Suites.mult_text())
 		var word: int = Suites.verdict(p.happy)
@@ -551,6 +565,9 @@ func fill_forecast() -> void:
 		row("Passengers", "%d, lifeboats full" % int(fc["pax"]), LOSS)
 	else:
 		row("Passengers", "%d, for %d beds" % [int(fc["pax"]), g.total_beds()])
+	if g.phase == g.PH_PORT and g.life.draw_words(g.stops) != "":
+		row("The route", "Somewhere new" if g.life.draw(g.stops) > 1.0 else "Going stale: %d%% fewer book" % roundi((1.0 - g.life.draw(g.stops)) * 100.0), MINT if g.life.draw(g.stops) > 1.0 else LOSS)
+		items[-1]["spare"] = g.life.draw(g.stops) > 1.0
 	if g.suite_beds() > 0:
 		var sold: int = int(fc.get("suite_pax", 0))
 		row("Suites", "%d of %d beds sold, at %s each" % [sold, g.suite_beds(), money(Suites.fare(g.quote_ticket()))] if sold > 0 else Suites.booking_text(g.suite_beds(), g.reputation, g.suite_bookings()), LOSS if sold == 0 else CREAM)
@@ -618,6 +635,8 @@ func fill_forecast() -> void:
 		items.append({"k": "text", "v": g.boats_tip()})
 	if g.weather.on and g.weather.advice(g) != "":
 		items.append({"k": "text", "v": g.weather.advice(g)})
+	if g.life.here != "":
+		items.append({"k": "text", "v": "After %s. %s." % [str(Ports.get_port(g.life.here)["name"]), str(g.life.PORTS[g.life.here]["short"])]})
 	var worn: String = Engineering.hint(g.rooms, g.count_crew("engineer"))
 	if worn != "" and roundi(float(fc["yard"])) == 0:
 		items.append({"k": "text", "v": worn})

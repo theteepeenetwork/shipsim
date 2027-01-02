@@ -1,6 +1,6 @@
 # Plan: a fleet, rooms with prestige, and ports that matter
 
-2 January 2027. From the owner's notes after playing. **Nothing here is built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
+2 January 2027. From the owner's notes after playing. **Stage 1 is built and waiting for the owner's approval; the rest is not built yet**, and figures marked * are first guesses, to be set by measuring. Balconies for couples and shore leave came from the same notes and are built: see [the handoff](HANDOFF.md).
 
 ## What the owner asked for
 
@@ -18,9 +18,9 @@ The ship is 14 squares across. Down each side go two squares of cabins and one o
 
 All three ships share that hull for one reason: today everything aboard moves across to the next ship, square for square. **With a fleet nothing moves across, so each class can have a hull of its own.** That is why the fleet comes before the bigger rooms.
 
-## Stage 1: ports that matter
+## Stage 1: ports that matter (built, 2 January 2027)
 
-Today a port changes the fare, the crowd that books and the trips on sale, but the game hardly says so, and nobody aboard feels it.
+Before this a port changed the fare, the crowd that books and the trips on sale, but the game hardly said so, and nobody aboard felt it. What was built is in [the handoff](HANDOFF.md).
 
 - Each kind of passenger has places they love and places they dread. Calling there lifts or lowers their mood that day, and the card says why.
 - Each port has one effect aboard, such as a cold one that fills the Spa and Bar and empties the Pool, or a party port that brings back rowdy passengers.
@@ -34,7 +34,7 @@ Today a port changes the fare, the crowd that books and the trips on sale, but t
 - A fleet screen shows each ship, where she is, and what she made.
 - Prices rise so that the medium ship takes a good run with the small one, and the large takes the profits of two or three.*
 
-**To decide: what the other ships do while you sail one.**
+**Decided by the owner, 2 January 2027: you sail one, captains sail the rest** (the first column).
 
 | | You sail one, captains sail the rest | Every ship live at once |
 |---|---|---|
@@ -42,7 +42,6 @@ Today a port changes the fare, the crowd that books and the trips on sale, but t
 | Trouble aboard the others | In their report | Happens while you look elsewhere |
 | Work and risk | Moderate: a ship is already a saved file | A rewrite of the rules, which assume one ship, and much slower on a big fleet |
 
-Recommended: the first.
 
 ## Stage 3: a hull for each class
 
